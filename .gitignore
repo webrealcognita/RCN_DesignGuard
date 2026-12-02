@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/quality_gate/
+quality_gate/.env
+data/projects/*
+!data/projects/.gitkeep
+
+# Generated outputs
+reports/
+*.zip
+.env

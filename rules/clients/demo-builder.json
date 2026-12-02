@@ -1,0 +1,18 @@
+{
+  "library": {"id": "demo-builder", "name": "Demo Builder Co - drafting standards (fictional training)", "layer": "client",
+              "version": "training-1", "status": "training", "source": "FICTIONAL client standard for prototype training only."},
+  "rules": [
+    {"id": "DB-01", "title": "Revision shown in title block", "type": "text_present", "patterns": ["\\bREV(ISION)?\\s*[:.]?\\s*[A-Z0-9]\\b"],
+     "requirement": "Revision in title block", "severity": "medium", "clause": "Demo Builder Drafting Standard s1.2 (fictional)",
+     "corrective_action": "Add the current revision to every title block."},
+    {"id": "DB-02", "title": "Standard ceiling height 2550 mm", "type": "min", "measure": "ceiling_height_m", "value": 2.55,
+     "severity": "medium", "clause": "Demo Builder Drafting Standard s4.1 (fictional)",
+     "corrective_action": "Change ceiling heights to the builder's 2550 mm standard unless the client has approved a variation."},
+    {"id": "DB-03", "title": "Drawing scale noted", "type": "text_present", "patterns": ["SCALE\\s*[:]?\\s*1\\s*:\\s*\\d+"],
+     "requirement": "Scale noted on each sheet", "severity": "low", "clause": "Demo Builder Drafting Standard s1.4 (fictional)",
+     "corrective_action": "Add the drawing scale to each sheet."},
+    {"id": "DB-04", "title": "North point labelled", "type": "text_present", "patterns": ["\\bNORTH\\b", "TRUE\\s+N"],
+     "requirement": "Labelled north point on site plan", "severity": "low", "clause": "Demo Builder Drafting Standard s2.1 (fictional)",
+     "corrective_action": "Add a labelled north point (\"NORTH\") to the site plan."}
+  ]
+}

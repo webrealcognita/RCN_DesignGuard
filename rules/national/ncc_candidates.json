@@ -1,0 +1,17 @@
+{
+  "library": {
+    "id": "ncc-candidates", "name": "NCC / ABCB Housing Provisions - candidate rules", "layer": "national",
+    "version": "0.1-draft", "status": "draft",
+    "source": "Prototype candidates only. Adopted NCC edition, state variations and clause references MUST be confirmed by a qualified reviewer before validation."
+  },
+  "rules": [
+    {"id": "NCC-RH-01", "title": "Minimum ceiling height - habitable rooms", "type": "min", "measure": "ceiling_height_m",
+     "value": 2.4, "severity": "high",
+     "clause": "NCC Vol. Two / ABCB Housing Provisions - room heights (clause ref. to be confirmed)",
+     "corrective_action": "Increase habitable room ceiling height to at least 2.4 m, or document an applicable concession (e.g. sloping ceilings) for reviewer assessment."},
+    {"id": "NCC-EE-01", "title": "Minimum NatHERS energy rating (new dwelling)", "type": "min", "measure": "energy_rating_stars",
+     "value": 7, "severity": "high", "applies_when": {"state": ["VIC"]},
+     "clause": "NCC 2022 energy efficiency as adopted in VIC (confirm pathway; NSW uses BASIX)",
+     "corrective_action": "Revise thermal design (glazing, insulation, orientation) with the energy assessor to achieve at least 7 stars."}
+  ]
+}

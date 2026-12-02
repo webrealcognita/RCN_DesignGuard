@@ -1,0 +1,151 @@
+/* RCN AI Quality Gate: maps Quality Gate markup onto the shared DesignGuard design system (/styles.css).
+   Colours come only from DesignGuard tokens, so light/dark mode and theme switching work automatically. */
+
+.qg [hidden] { display: none !important; }
+.qg main > section { display: grid; gap: 20px; min-width: 0; }
+.qg .green { background: linear-gradient(135deg, #00A59E, #2DD67F); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Sidebar: logo is a link here, active nav uses a class */
+.qg .logo { text-decoration: none; }
+.qg .nav { text-decoration: none; width: 100%; font: inherit; font-size: 14px; }
+.qg .nav.active { background: var(--sb-active-bg); color: var(--sb-strong); font-weight: 600; }
+.qg .nav.active::before { height: 24px; }
+.qg .nav.active svg { stroke: var(--sb-accent); }
+.qg .integrations { display: grid; gap: 8px; padding: 0 12px; font-size: 12.5px; color: var(--sb-muted); line-height: 1.4; }
+.smallDot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--sb-faint); margin-right: 8px; vertical-align: middle; }
+.smallDot.on { background: var(--pass); }
+
+/* Top bar */
+.qg .top { justify-content: flex-start; }
+.qg .topright { margin-left: auto; gap: 10px; flex-wrap: nowrap; }
+.qg .enginePill { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.qg .role { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.qg .role select { width: auto; min-width: 170px; margin: 0; }
+.qg .top .theme { display: grid; }
+
+/* Page header banner (same as DesignGuard page headers) */
+.qg .heading { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;
+  padding: 26px 28px; border-radius: 16px; background: var(--hero-bg); border: 1px solid var(--hero-border); box-shadow: var(--hero-shadow); }
+.qg .heading::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #00A59E, #2DD67F, #00A59E);
+  background-size: 200% 100%; animation: flow 6s linear infinite; }
+.qg .heading > * { position: relative; }
+.qg .heading h1 { margin: 4px 0 4px; font-size: clamp(24px, 2.4vw, 30px); font-weight: 800; letter-spacing: -.025em; color: var(--hero-text); line-height: 1.15; }
+.qg .heading p { margin: 0; color: var(--hero-muted); }
+.qg .heading .jobref { font-size: 12px; color: var(--hero-eyebrow); margin: 6px 0 0; }
+
+/* Buttons: Quality Gate uses .primary / .subtle / .danger on plain <button> */
+.qg main button:not(.back), .qg main a.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+  border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; text-decoration: none; position: relative; overflow: hidden; isolation: isolate;
+  color: var(--heading); border: 1px solid var(--border); background: linear-gradient(180deg, var(--surface), var(--subtle));
+  box-shadow: 0 1px 2px rgba(7,23,28,.06), inset 0 1px 0 var(--btn-hi);
+  transition: transform .2s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease), background-color .2s var(--ease); }
+.qg main button:not(.back):hover { transform: translateY(-1px); border-color: var(--border-strong); box-shadow: 0 6px 16px rgba(7,23,28,.09), inset 0 1px 0 var(--btn-hi); }
+.qg main button:not(.back):active { transform: scale(.97); }
+.qg main button.primary { color: #fff; border-color: #00665F; background: linear-gradient(180deg, #0A8C82 0%, #00776F 55%, #006A63 100%);
+  box-shadow: 0 1px 2px rgba(0,60,56,.3), 0 6px 16px rgba(0,119,111,.22), inset 0 1px 0 rgba(255,255,255,.22); }
+.qg main button.primary:hover { border-color: #00665F; box-shadow: 0 2px 4px rgba(0,60,56,.3), 0 12px 26px rgba(0,119,111,.30), inset 0 1px 0 rgba(255,255,255,.26); }
+.qg main button.primary.cta { min-height: 48px; padding: 0 22px; font-size: 15px; color: #07171C; border: 0; background: var(--grad); box-shadow: 0 8px 24px rgba(0,165,158,.28); }
+.qg main button.danger { color: var(--fail); }
+.qg main button.danger:hover { background: var(--fail-bg); border-color: var(--fail-line); }
+.qg main button:disabled, .qg main button:disabled:hover { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.qg .compactButton { min-height: 34px !important; padding: 0 12px !important; font-size: 12.5px !important; }
+.qg .back { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: var(--link); }
+.qg .back:hover { text-decoration: underline; }
+.qg .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+/* KPI tiles: Quality Gate uses <small> label, <b> number, <em> note */
+.qg .kpi small { font-size: 13px; color: var(--muted); font-weight: 600; }
+.qg .kpi em { font-size: 12px; font-style: normal; color: var(--link); }
+
+/* Cards */
+.qg .surface { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 22px; min-width: 0;
+  transition: box-shadow .3s var(--ease), border-color .3s var(--ease); }
+.qg .surface h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--heading); }
+.qg .surface h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--heading); }
+.qg .surface p { color: var(--muted); }
+.qg .panelHeader, .qg .sectionTitle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.qg .panelHeader p { margin: 2px 0 0; font-size: 13px; }
+.qg .sectionTitle span { color: var(--muted); font-size: 12px; }
+.qg .twoCols { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.qg .col2 { display: grid; gap: 20px; min-width: 0; }
+.qg .muted { color: var(--muted); font-size: 13px; }
+.qg .thin { border: 0; border-top: 1px solid var(--row); margin: 16px 0; }
+
+/* Tables */
+.qg .jobTable { overflow-x: auto; margin: 0 -22px -22px; }
+.qg .jobTable table { min-width: 720px; }
+.qg .jobTable > :not(table) { margin: 0; padding: 4px 22px 22px; color: var(--muted); }
+.qg table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.qg th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--subtle); padding: 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.qg td { padding: 14px 12px; border-bottom: 1px solid var(--row); vertical-align: top; }
+.qg th:first-child, .qg td:first-child { padding-left: 22px; } .qg th:last-child, .qg td:last-child { padding-right: 22px; }
+.qg .jobTable tbody tr { cursor: pointer; } .qg .jobTable tbody tr:hover td { background: var(--subtle); }
+.qg td strong { font-size: 14px; color: var(--heading); }
+.qg td small { display: block; color: var(--muted); }
+
+/* Status chips (always text + colour) */
+.qg .status, .qg .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  white-space: nowrap; background: var(--chip); color: var(--muted); margin-right: 4px; }
+.qg .status.done, .qg .pill.good { background: var(--pass-bg); color: var(--pass); }
+.qg .status.pending, .qg .pill.warn { background: var(--verify-bg); color: var(--verify); }
+.qg .status.urgent, .qg .pill.bad { background: var(--fail-bg); color: var(--fail); }
+.qg .enginePill { background: transparent; border: 1px solid var(--border); font-weight: 500; }
+
+/* Workflow stepper */
+.qg .gate { display: flex; gap: 6px; overflow-x: auto; padding: 4px; border-radius: 12px; background: var(--chip); }
+.qg .gate span { flex: 1; min-width: 116px; padding: 10px 8px; border-radius: 9px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted);
+  transition: background-color .3s var(--ease), color .3s var(--ease); }
+.qg .gate .past { background: var(--teal-soft); color: var(--link); }
+.qg .gate .active { background: linear-gradient(135deg, #00A59E, #00776F); color: #fff; box-shadow: 0 6px 16px rgba(0,119,111,.25); }
+
+/* Forms (inputs/selects pick up the shared field styles from /styles.css) */
+.qg .form { max-width: none; }
+.qg .formGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 18px; }
+.qg .form label, .qg .formGrid label, .qg .stack label, .qg .inlineForms label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+.qg main :is(input:not([type=checkbox]):not([type=file]), select) { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; font-size: 14px; }
+.qg main textarea { width: 100%; min-width: 0; min-height: 88px; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; display: block; }
+/* Checkbox + sentence on one line (e.g. the intake attestation) */
+.qg main label:has(> input[type=checkbox]) { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; font-weight: 500; color: var(--text); line-height: 1.5; cursor: pointer; }
+.qg main label:has(> input[type=checkbox]) > input[type=checkbox] { margin-top: 1px; }
+.qg .formGrid .checkbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text); grid-column: 1 / -1; }
+.qg .formGrid .checkbox:has(input:checked) { border-color: var(--teal); background: var(--teal-soft); }
+.qg .hint { display: block; flex-basis: 100%; margin: 0 0 0 30px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.qg .drop { display: grid; gap: 10px; margin: 20px 0 6px; padding: 26px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.qg .drop input[type=file] { font: inherit; font-size: 13px; color: var(--text); }
+.qg .drop input[type=file]::file-selector-button { margin-right: 12px; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--heading); font: inherit; font-weight: 650; cursor: pointer; }
+.qg .stack { display: grid; gap: 10px; }
+.qg .inlineForms { display: grid; grid-template-columns: 90px 1fr; gap: 10px; margin-top: 12px; }
+.qg .inlineForms textarea, .qg .inlineForms button { grid-column: span 2; }
+
+/* Tasks, rows, notes */
+.qg .task { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 10px 0; background: var(--surface);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease); }
+.qg .task:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--border-strong); }
+.qg .taskTop { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.qg .taskTitle { font-weight: 700; color: var(--heading); }
+.qg .task p { margin: 6px 0; font-size: 13px; }
+.qg .task small { color: var(--muted); }
+.qg .cardRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--row); }
+.qg .cardRow:last-child { border-bottom: 0; }
+.qg .cardRow strong { font-size: 13px; color: var(--heading); }
+.qg .cardRow p { margin: 2px 0; font-size: 12px; }
+.qg .help { margin: 12px 0; padding: 12px 14px; border-radius: 10px; background: var(--teal-soft); font-size: 13px; color: var(--text); }
+.qg .help strong { color: var(--link); }
+.qg .notice { padding: 12px 16px; border-radius: 12px; border: 1px solid var(--verify-line); background: var(--verify-bg); color: var(--verify);
+  white-space: pre-wrap; animation: pop .45s var(--spring) both; }
+.qg .notice.ok { border-color: var(--pass-line); background: var(--pass-bg); color: var(--pass); }
+.qg .noticeBox { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; padding: 12px; border-radius: 10px;
+  background: var(--subtle); border: 1px solid var(--row); font-family: var(--mono); font-size: 12px; color: var(--text); }
+.qg .qgfoot { text-align: center; font-size: 12px; color: var(--muted); padding: 8px 0 0; }
+
+/* Responsive */
+@media (max-width: 1180px) { .qg .twoCols { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .qg .enginePill { display: none; }
+  .qg .role { font-size: 0; } .qg .role select { min-width: 0; max-width: 46vw; font-size: 14px; }
+  .qg .heading { padding: 20px; }
+  .qg .jobTable { margin: 0 -16px -16px; }
+  .qg .surface { padding: 16px; }
+}

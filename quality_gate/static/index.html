@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RCN AI Quality Gate</title>
+  <script>try{var t=localStorage.getItem("dg_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="icon" href="/brand/realcognita-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <!-- Shared Realcognita design system (DesignGuard), then Quality Gate mappings -->
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/qg/static/styles.css">
+</head>
+<body>
+  <div class="app qg">
+    <nav class="side" id="sidenav" aria-label="Main">
+      <a class="logo" href="/qg/" aria-label="Quality Gate by Realcognita, job pipeline" title="Job pipeline">
+        <img class="mark" src="/brand/realcognita-mark.png" alt="" width="34" height="35">
+        <span class="lockup"><b>Quality Gate</b><small>by realcognita</small></span>
+      </a>
+      <div class="navgrp">
+        <span class="eyebrow">WORKSPACE</span>
+        <button class="nav active" id="navQueue" onclick="showQueue()" title="Jobs &amp; work queue">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">Jobs &amp; work queue</span></button>
+        <button class="nav" id="navNew" onclick="showNew()" title="New client intake">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">New client intake</span></button>
+      </div>
+      <div class="navgrp">
+        <span class="eyebrow">REALCOGNITA</span>
+        <a class="nav" href="/" title="DesignGuard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/><path d="M9 7h6M9 11h6"/></svg><span class="lbl">DesignGuard</span></a>
+        <a class="nav" href="/qg/docs" target="_blank" rel="noopener" title="API reference">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></svg><span class="lbl">API reference</span></a>
+      </div>
+      <div class="navgrp projgrp">
+        <span class="eyebrow">INTEGRATION</span>
+        <div id="integrations" class="integrations">Connecting...</div>
+      </div>
+      <div class="sidefoot">
+        <div class="build"><span class="live"><i aria-hidden="true"></i>Local pilot</span><span class="vpill mono">v0.1</span></div>
+        <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Demo sign-in only · synthetic drawings</p>
+      </div>
+    </nav>
+
+    <div class="content">
+      <header class="top">
+        <button class="menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidenav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <span class="pill mono enginePill"><span class="smallDot on" aria-hidden="true"></span><span id="engine">Rules-first engine</span></span>
+        <div class="row topright">
+          <label class="role">Demo role
+            <select id="actor"><option value="admin">Administrator</option><option value="intake">Intake Coordinator</option><option value="draftsman">Draftsperson</option><option value="lead">Team Leader</option><option value="quality">QA / QC</option></select></label>
+          <button class="menu theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        </div>
+      </header>
+
+      <main tabindex="-1">
+        <div id="error" class="notice" hidden></div>
+
+        <section id="dashboard">
+          <div class="heading"><div><h1>Quality Gate <span class="green">Command Centre</span></h1>
+            <p>One controlled workflow from incoming redlines to checked client delivery.</p></div>
+            <button class="primary cta" onclick="showNew()">＋ Register job</button></div>
+          <div class="kpis" id="kpis"></div>
+          <div class="surface"><div class="panelHeader"><div><h2>Job pipeline</h2><p>Follow every scope change, review and handover.</p></div>
+            <button class="subtle" onclick="loadQueue()">↻ Refresh</button></div>
+            <div id="queue" class="jobTable"></div></div>
+        </section>
+
+        <section id="newJob" hidden>
+          <div class="heading"><div><h1>Register incoming markup</h1>
+            <p>Original documents are archived with a checksum and revision trail.</p></div>
+            <button class="subtle" onclick="showQueue()">← All jobs</button></div>
+          <form id="intakeForm" class="surface form"><div class="formGrid">
+            <label>Client<select name="client" required><option>Simonds Homes</option><option>Toll Brothers</option><option>Other client</option></select></label>
+            <label>Client job reference<input name="job_ref" required placeholder="SIM-2027-01482"></label>
+            <label>Project / plan description<input name="name" required placeholder="Plan 2045 • Lot 62 revisions"></label>
+            <label>State / region / division<input name="region" required placeholder="VIC / Melbourne East or TX / Dallas"></label>
+            <label>Client approval email<input name="requester_email" type="email" required placeholder="authorised.client@company.com"></label>
+            <label>RDMS job identifier<input name="rdms_job_id" placeholder="RDMS-2027-01482 (optional)"></label>
+            <label>Client due date<input name="due_at" type="date"></label>
+            <label class="checkbox"><input name="ai_consent" type="checkbox" value="true"> Client has approved AI processing of these documents <span class="hint">Check only after explicit permission; AI sends page images to your configured provider.</span></label>
+          </div>
+          <label class="drop">Original drawing / markup PDF, PNG, JPG, CSV or XLSX (up to 12 files, 20 MB each)<input name="files" required type="file" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx" multiple></label>
+          <div class="actions"><button class="primary" type="submit">Register &amp; secure files</button><button type="button" class="subtle" onclick="showQueue()">Cancel</button></div></form>
+        </section>
+
+        <section id="jobPage" hidden>
+          <div class="heading"><div><button class="back" onclick="showQueue()">← Job pipeline</button><p class="jobref mono" id="jobRefLabel">JOB CONTROL</p>
+            <h1 id="jobTitle"></h1><p id="jobSubtitle"></p></div><div id="jobBadge"></div></div>
+          <div class="gate" id="gate"></div>
+          <div class="twoCols">
+            <div class="col2"><div class="surface" id="stagePanel"></div><div class="surface" id="taskPanel"></div><div class="surface" id="docPanel"></div></div>
+            <div class="col2"><div class="surface" id="qualityPanel"></div><div class="surface" id="hoursPanel"></div><div class="surface" id="messagesPanel"></div><div class="surface" id="auditPanel"></div></div>
+          </div>
+        </section>
+        <footer class="qgfoot">RCN AI Quality Gate · Local prototype · Human authorisation required for all technical releases</footer>
+      </main>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <script src="/theme.js"></script>
+  <script>
+    // Same entry screen and mobile drawer behaviour as DesignGuard.
+    try { if (sessionStorage.getItem("dg_entered") !== "1") location.replace("/signin.html"); } catch (_) {}
+    (() => {
+      const btn = document.getElementById("menuBtn");
+      const set = (open) => { document.body.classList.toggle("nav-open", open); btn.setAttribute("aria-expanded", String(open)); };
+      btn.onclick = () => set(!document.body.classList.contains("nav-open"));
+      document.getElementById("scrim").onclick = () => set(false);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+      document.querySelectorAll(".side .nav").forEach((n) => n.addEventListener("click", () => set(false)));
+    })();
+  </script>
+  <script src="/qg/static/app.js"></script>
+</body>
+</html>

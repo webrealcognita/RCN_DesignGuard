@@ -1,0 +1,276 @@
+"""Assessment engine: resolve evidence -> check applicability -> evaluate rules -> findings.
+
+Status meanings (core invariant - do not weaken):
+  FAIL    validated rule breached by consistent evidence (confirmed breach)
+  REVIEW  draft / unvalidated rule appears breached -> professional assessment required
+  VERIFY  evidence missing, undetectable or conflicting -> never treated as compliant
+  PASS    evidence meets the rule (indicative only when the rule is a draft)
+The engine never declares a design "compliant".
+"""
+import re
+from collections import Counter
+from datetime import datetime
+
+from .exprs import MissingInput, eval_expr
+from .measures import DERIVED, MEASURES, label, unit
+from .rules import load_for_project
+
+TOL = 0.005
+NUMERIC = ("min", "max", "min_expr", "max_expr")
+STATUS_ORDER = {"FAIL": 0, "REVIEW": 1, "VERIFY": 2, "PASS": 3}
+SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+def fmt(v, u=""):
+    if v is None:
+        return "Not found"
+    s = f"{v:.2f}".rstrip("0").rstrip(".")
+    if u == "%":
+        return f"{s}%"
+    return f"{s} {u}".strip()
+
+
+def loc(e: dict) -> str:
+    if e.get("source") == "Manual input":
+        return "Manual input"
+    s = e.get("source", "")
+    if e.get("page") and not s.lower().endswith(".dxf"):
+        s += f" p.{e['page']}"
+    if e.get("point"):
+        s += f" (x={e['point'][0]:.1f}, y={e['point'][1]:.1f})"
+    return s
+
+
+# ---------------------------------------------------------------- evidence resolution
+def resolve(project: dict) -> dict:
+    files, manual = project.get("files", []), project.get("manual", {})
+    out = {}
+    for key, m in MEASURES.items():
+        ev = [{**e, "source": f["name"]} for f in files for e in f.get("measures", {}).get(key, [])]
+        vals = [e["value"] for e in ev]
+        agg = m.get("aggregate", "conflict")
+        dv, conflict, used = None, False, ev
+        if vals:
+            if agg in ("min", "max"):
+                dv = min(vals) if agg == "min" else max(vals)
+                used = [e for e in ev if abs(e["value"] - dv) < TOL]
+            elif max(vals) - min(vals) <= TOL:
+                dv = vals[0]
+            else:
+                conflict = True
+        mv = manual.get(key)
+        r = {"key": key, "label": m["label"], "unit": m["unit"], "drawing_value": dv,
+             "drawing_values": ev, "manual_value": mv, "conflict": conflict, "derived": False}
+        if mv is not None:
+            r.update(value=mv, source="manual",
+                     evidence=[{"source": "Manual input", "text": f"{fmt(mv, m['unit'])} entered by drafter"}] + used)
+            r["discrepancy"] = bool(vals) and (conflict or abs(dv - mv) > TOL)
+        elif dv is not None:
+            r.update(value=dv, source="drawing", evidence=used)
+        else:
+            r.update(value=None, source=None, evidence=ev, reason="conflict" if conflict else "missing")
+        out[key] = r
+
+    for key, d in DERIVED.items():
+        ins = [out[i] for i in d["inputs"]]
+        r = {"key": key, "label": d["label"], "unit": d["unit"], "derived": True, "inputs": list(d["inputs"])}
+        if all(i["value"] is not None for i in ins) and ins[1]["value"]:
+            r.update(value=d["fn"](*[i["value"] for i in ins]), source="derived",
+                     evidence=[e for i in ins for e in i.get("evidence", [])])
+        else:
+            bad = [i for i in ins if i["value"] is None]
+            r.update(value=None, source=None, evidence=[], missing_inputs=[i["label"] for i in bad],
+                     reason="conflict" if any(i.get("reason") == "conflict" for i in bad) else "missing")
+        out[key] = r
+    return out
+
+
+# ---------------------------------------------------------------- applicability
+def applies(rule: dict, p: dict) -> bool:
+    for k, allowed in (rule.get("applies_when") or {}).items():
+        allowed = [str(a).upper() for a in allowed]
+        if k == "overlays_any":
+            if not {o.upper() for o in p.get("overlays", [])} & set(allowed):
+                return False
+            continue
+        val = str(p.get(k, "")).upper()
+        if not any(val == a or (a.endswith("*") and val.startswith(a[:-1])) for a in allowed):
+            return False
+    return True
+
+
+# ---------------------------------------------------------------- rule evaluation
+def _base(rule):
+    return {k: rule.get(k) for k in ("id", "title", "layer", "library", "library_status", "clause",
+                                     "severity", "validated", "measure", "type")} | {
+        "rule_id": rule["id"], "severity": rule.get("severity", "medium")}
+
+
+def _verify_missing(rule, m, base):
+    lbl, clause = m["label"], rule.get("clause", "the requirement")
+    if m.get("reason") == "conflict":
+        vals = "; ".join(f"{fmt(e['value'], m['unit'])} ({loc(e)})" for e in m.get("drawing_values", []))
+        expl = (f"The documentation states conflicting values for {lbl.lower()}"
+                f"{': ' + vals if vals else ''}. Compliance with {clause} cannot be determined "
+                f"until the conflict is resolved.")
+        fix = f"Resolve the conflicting {lbl.lower()} values (see the conflict item), then re-run the assessment."
+    elif m.get("derived"):
+        expl = (f"{lbl} could not be calculated because {', '.join(m.get('missing_inputs') or ['inputs'])} "
+                f"{'is' if len(m.get('missing_inputs') or []) == 1 else 'are'} missing or conflicting. "
+                f"Compliance with {clause} cannot be confirmed.")
+        fix = f"Show {' and '.join(m.get('missing_inputs') or [])} on the drawings or enter verified measurements."
+    else:
+        expl = (f"No dimensioned {lbl.lower()} was found in the uploaded documentation and no verified "
+                f"measurement was entered. Compliance with {clause} cannot be confirmed.")
+        fix = rule.get("verify_action") or (f"Dimension the {lbl.lower()} on the drawings or enter a verified "
+                                            f"measurement, then re-run the assessment.")
+    return base | {"status": "VERIFY", "actual": "Conflicting" if m.get("reason") == "conflict" else "Not found",
+                   "evidence": m.get("evidence", []), "explanation": expl, "corrective_action": fix}
+
+
+def evaluate_rule(rule: dict, M: dict, texts: dict) -> dict:
+    base = _base(rule)
+    t = rule["type"]
+    clause = rule.get("clause", "the requirement")
+    draft_note = (" This rule is a DRAFT that has not yet been validated by a qualified reviewer, so this is a "
+                  "potential issue for professional assessment, not a confirmed breach.")
+
+    if t in NUMERIC:
+        m = M.get(rule["measure"])
+        if m is None:
+            return base | {"status": "VERIFY", "requirement": "-", "actual": "-", "evidence": [],
+                           "explanation": f"Rule configuration error: unknown measure '{rule['measure']}'.",
+                           "corrective_action": "Fix the rule library entry."}
+        u = m["unit"]
+        is_min = t.startswith("min")
+        limit_note = ""
+        if t in ("min", "max"):
+            limit = float(rule["value"])
+        else:
+            try:
+                limit = eval_expr(rule["expr"], {k: v["value"] for k, v in M.items()})
+            except MissingInput as e:
+                base["requirement"] = rule.get("expr_label", rule["expr"])
+                return _verify_missing(rule, M[e.name], base) if e.name in M else base | {
+                    "status": "VERIFY", "actual": "-", "evidence": [],
+                    "explanation": f"The limit depends on '{e.name}', which is not available.",
+                    "corrective_action": "Provide the missing input."}
+            limit_note = f" (calculated: {rule.get('expr_label', rule['expr'])})"
+        base["requirement"] = ("min. " if is_min else "max. ") + fmt(limit, u)
+        if m["value"] is None:
+            return _verify_missing(rule, m, base)
+
+        actual, tol = m["value"], float(rule.get("tolerance", 0))
+        ok = actual >= limit - tol - 1e-9 if is_min else actual <= limit + tol + 1e-9
+        src = {"manual": " (drafter-entered measurement)", "derived": " (calculated from drawing values)"}.get(
+            m["source"], "")
+        base |= {"actual": fmt(actual, u), "evidence": m.get("evidence", [])}
+        if ok:
+            expl = f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, meeting the {base['requirement']} required by {clause}{limit_note}."
+            if not rule["validated"]:
+                expl += " (Draft rule - result is indicative only.)"
+            return base | {"status": "PASS", "explanation": expl, "corrective_action": ""}
+        diff_u = "percentage points" if u == "%" else u
+        expl = (f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, which is "
+                f"{fmt(abs(actual - limit), diff_u)} {'below the minimum' if is_min else 'above the maximum'} "
+                f"of {fmt(limit, u)} required by {clause}{limit_note}.")
+        if rule.get("explanation"):
+            expl += " " + rule["explanation"]
+        status = "FAIL" if rule["validated"] else "REVIEW"
+        if status == "REVIEW":
+            expl += draft_note
+        return base | {"status": status, "explanation": expl,
+                       "corrective_action": rule.get("corrective_action", "Amend the design to meet the requirement.")}
+
+    if t == "required":
+        m = M.get(rule["measure"])
+        base["requirement"] = f"{label(rule['measure'])} documented"
+        if m and m["value"] is not None:
+            return base | {"status": "PASS", "actual": fmt(m["value"], m["unit"]), "evidence": m["evidence"],
+                           "explanation": f"{m['label']} is documented ({fmt(m['value'], m['unit'])}).",
+                           "corrective_action": ""}
+        return _verify_missing(rule, m or {"label": rule["measure"], "unit": ""}, base)
+
+    if t == "text_present":
+        base["requirement"] = rule.get("requirement", "Shown on drawings")
+        hits = []
+        for fname, pages in texts.items():
+            for i, txt in enumerate(pages, start=1):
+                mt = next((re.search(p, txt, re.I) for p in rule["patterns"] if re.search(p, txt, re.I)), None)
+                if mt:
+                    hits.append({"source": fname, "page": i, "text": mt.group(0)})
+        if hits:
+            return base | {"status": "PASS", "actual": f"Detected: \"{hits[0]['text']}\"", "evidence": hits[:3],
+                           "explanation": f"{rule['title']} - detected in {loc(hits[0])}.", "corrective_action": ""}
+        return base | {"status": "VERIFY", "actual": "Not detected", "evidence": [],
+                       "explanation": (f"{rule['title']}: not detected in the extracted drawing text. It may be "
+                                       f"missing, or shown only graphically (symbols are not yet machine-readable). "
+                                       f"Required by {clause}."),
+                       "corrective_action": rule.get("corrective_action", "Confirm the item is shown; add it if missing.")}
+
+    return base | {"status": "VERIFY", "requirement": "-", "actual": "-", "evidence": [],
+                   "explanation": f"Unsupported rule type '{t}'.", "corrective_action": "Fix the rule library entry."}
+
+
+def conflict_finding(m: dict) -> dict:
+    u, lbl = m["unit"], m["label"]
+    vals = "; ".join(f"{fmt(e['value'], u)} ({loc(e)})" for e in m["drawing_values"])
+    mv = m.get("manual_value")
+    if not m["conflict"] and mv is not None:
+        title = f"Drawing vs entered value mismatch - {lbl.lower()}"
+        expl = (f"The drawings show {lbl.lower()} as {vals}, but the drafter entered {fmt(mv, u)}. The assessment "
+                f"used the entered value; the drawing annotation must be corrected or the measurement re-checked.")
+    else:
+        title = f"Conflicting drawing information - {lbl.lower()}"
+        expl = f"{lbl} is stated inconsistently across the documentation: {vals}."
+        expl += (f" The drafter-entered value of {fmt(mv, u)} was used for assessment." if mv is not None
+                 else " Rules that depend on this value cannot be assessed until it is resolved.")
+    return {"rule_id": "SYS-CONFLICT", "id": "SYS-CONFLICT", "title": title, "layer": "system",
+            "library": "Documentation consistency", "library_status": "system", "clause": "Documentation consistency check",
+            "severity": "high", "validated": True, "measure": m["key"], "type": "conflict", "status": "VERIFY",
+            "requirement": "One consistent value", "actual": vals, "evidence": m["drawing_values"],
+            "explanation": expl,
+            "corrective_action": f"Coordinate all sheets so the {lbl.lower()} is stated consistently, confirm the "
+                                 f"correct value and re-issue the affected drawings."}
+
+
+def assess(project: dict, texts: dict) -> dict:
+    M = resolve(project)
+    rules = load_for_project(project)
+    findings, not_applicable = [], []
+    for rule in rules:
+        if applies(rule, project):
+            findings.append(evaluate_rule(rule, M, texts))
+        else:
+            not_applicable.append({"rule_id": rule["id"], "title": rule["title"], "layer": rule.get("layer")})
+    for m in M.values():
+        if not m["derived"] and (m.get("conflict") or m.get("discrepancy")):
+            findings.append(conflict_finding(m))
+
+    findings.sort(key=lambda f: (STATUS_ORDER[f["status"]], SEVERITY_ORDER.get(f.get("severity"), 1)))
+    for i, f in enumerate(findings, start=1):
+        f["fid"] = f"F-{i:03d}"
+        f["location"] = "; ".join(dict.fromkeys(loc(e) for e in f.get("evidence", []) if loc(e))) or "Not located"
+
+    c = Counter(f["status"] for f in findings)
+    if c["FAIL"]:
+        outcome = ("ACTION_REQUIRED", "Action required - breaches of validated rules found. Do not issue.")
+    elif c["REVIEW"] or c["VERIFY"]:
+        outcome = ("REVIEW_REQUIRED", "Review required - potential issues and unverified items need "
+                                      "professional assessment before issue.")
+    else:
+        outcome = ("NO_BREACHES", "No breaches found against the configured rules. "
+                                  "This is not a certification of compliance.")
+    applied = [r for r in rules if applies(r, project)]
+    return {
+        "assessed_at": datetime.now().isoformat(timespec="seconds"),
+        "outcome": outcome[0], "outcome_text": outcome[1],
+        "summary": {s: c.get(s, 0) for s in STATUS_ORDER},
+        "rules_applied": len(applied),
+        "rules_validated": sum(1 for r in applied if r["validated"]),
+        "rules_draft": sum(1 for r in applied if not r["validated"]),
+        "not_applicable": not_applicable,
+        "findings": findings,
+        "measures": {k: {kk: v.get(kk) for kk in ("label", "unit", "value", "source", "reason", "conflict",
+                                                     "discrepancy", "derived")} for k, v in M.items()},
+    }

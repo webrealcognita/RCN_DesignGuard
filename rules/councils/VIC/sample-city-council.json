@@ -1,0 +1,17 @@
+{
+  "library": {"id": "sample-city-council", "name": "Sample City Council (fictional training)", "layer": "council",
+              "version": "training-1", "status": "training", "source": "FICTIONAL values for prototype training only."},
+  "rules": [
+    {"id": "SCC-H-01", "title": "Maximum building height - Schedule 1 to GRZ (fictional)", "type": "max",
+     "measure": "building_height_m", "value": 9.0, "severity": "high", "applies_when": {"zone": ["GRZ1"]},
+     "clause": "Sample City Planning Scheme - Schedule 1 to Clause 32.08 (fictional)",
+     "corrective_action": "Reduce overall height (e.g. lower roof pitch or upper ceiling height) to 9.0 m or less, or seek planning advice on a permit pathway."},
+    {"id": "SCC-S-01", "title": "Minimum front setback (fictional)", "type": "min", "measure": "front_setback_m",
+     "value": 4.0, "severity": "high", "clause": "Sample City Planning Scheme - Schedule 1 to Clause 32.08 (fictional)",
+     "corrective_action": "Move the dwelling back to achieve a front setback of at least 4.0 m."},
+    {"id": "SCC-D-01", "title": "Site levels to AHD shown", "type": "text_present", "patterns": ["\\bAHD\\b", "\\bRL\\s*\\d"],
+     "requirement": "Existing and proposed levels (RL/AHD)", "severity": "medium",
+     "clause": "Sample City Council lodgement checklist item 4 (fictional)",
+     "corrective_action": "Add existing and proposed levels (RL to AHD), including FFL and boundary corner levels, to the site plan."}
+  ]
+}

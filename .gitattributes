@@ -1,0 +1,7 @@
+# Keep binary and CAD files byte-for-byte (no line-ending conversion)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.woff2 binary
+*.dxf -text
