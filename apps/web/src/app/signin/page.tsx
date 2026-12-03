@@ -27,7 +27,7 @@ function Logo({ width }: { width: number }) {
   );
 }
 
-export default async function SignInPage({ searchParams }: { searchParams: { next?: string } }) {
+export default async function SignInPage({ searchParams }: { searchParams: { next?: string | string[] } }) {
   const next = safeNext(searchParams.next);
   if (await getSession()) redirect(next);
 

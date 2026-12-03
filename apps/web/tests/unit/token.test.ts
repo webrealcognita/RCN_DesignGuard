@@ -14,8 +14,9 @@ describe("session token", () => {
 
   test("tampered token rejected", async () => {
     const t = await signSession({ sub: "u1", sid: "s1" });
-    const last = t.slice(-1);
-    const bad = t.slice(0, -1) + (last === "A" ? "B" : "A");
+    // Flip a character mid-signature; the final base64url char carries padding bits and may not change the bytes.
+    const i = t.lastIndexOf(".") + 6;
+    const bad = t.slice(0, i) + (t[i] === "A" ? "B" : "A") + t.slice(i + 1);
     expect(await verifySession(bad)).toBeNull();
   });
 
