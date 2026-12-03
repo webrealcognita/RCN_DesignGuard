@@ -7,12 +7,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import annotate, engine, extraction, reporting, rules, storage
+from . import activity, annotate, engine, extraction, guides, rcodes_ref, reporting, rules, storage
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
 
@@ -28,6 +28,7 @@ class ProjectIn(BaseModel):
     lot: str = Field("", max_length=60)
     council: str = Field("", pattern=SLUG, max_length=80)
     zone: str = Field("", max_length=20)
+    density_code: str = Field("", pattern=r"^(R-MD\d+|R\d+(\.\d)?)?$", max_length=10)
     overlays: list[str] = []
     estate: str = Field("", pattern=SLUG, max_length=80)
     client: str = Field("", pattern=SLUG, max_length=80)
@@ -88,7 +89,9 @@ def list_projects():
 
 @app.post("/api/projects")
 def create_project(body: ProjectIn):
-    return storage.create(body.model_dump())
+    p = storage.create(body.model_dump())
+    activity.record("project_created", "Created the project", p)
+    return p
 
 
 @app.get("/api/projects/{pid}")
@@ -102,13 +105,15 @@ def update_project(pid: str, body: ProjectIn):
     p.update(body.model_dump())
     p["results"] = None
     storage.save(p)
+    activity.record("project_updated", "Updated the property and client details", p)
     return p
 
 
 @app.delete("/api/projects/{pid}")
 def delete_project(pid: str):
-    _get(pid)
+    p = _get(pid)
     storage.delete(pid)
+    activity.record("project_deleted", "Deleted the project", {"name": p.get("name") or p.get("address")})
     return {"deleted": pid}
 
 
@@ -134,7 +139,10 @@ async def upload(pid: str, file: UploadFile = File(...)):
     tmp.parent.mkdir(parents=True, exist_ok=True)
     tmp.write_bytes(data)
     try:
-        return _ingest(p, tmp, file.filename or f"drawing{ext}")
+        rec = _ingest(p, tmp, file.filename or f"drawing{ext}")
+        found = sum(len(v) for v in rec["measures"].values())
+        activity.record("upload", f"Uploaded {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p)
+        return rec
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -151,6 +159,7 @@ def delete_file(pid: str, fid: str):
     p["files"] = [f for f in p["files"] if f["id"] != fid]
     p["results"] = None
     storage.save(p)
+    activity.record("file_removed", f"Removed drawing {rec['name']}", p)
     return {"deleted": fid}
 
 
@@ -171,6 +180,7 @@ def set_measurements(pid: str, body: dict[str, Optional[float]]):
     p["manual"] = {k: v for k, v in body.items() if v is not None}
     p["results"] = None
     storage.save(p)
+    activity.record("measurements", f"Saved measurements ({len(p['manual'])} entered by hand)", p)
     return engine.resolve(p)
 
 
@@ -179,7 +189,10 @@ def assess(pid: str):
     p = _get(pid)
     p["results"] = engine.assess(p, storage.texts(p))
     storage.save(p)
-    return p["results"]
+    r, s = p["results"], p["results"]["summary"]
+    activity.record("assess", f"Ran the assessment: {s['FAIL']} FAIL, {s['REVIEW']} REVIEW, {s['VERIFY']} VERIFY",
+                    p, outcome=r["outcome"])
+    return r
 
 
 def _results(p):
@@ -192,6 +205,7 @@ def _results(p):
 def report_pdf(pid: str):
     p = _get(pid)
     data = reporting.pdf_report(p, _results(p))
+    activity.record("report", "Opened the PDF report", p)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="DesignGuard_{pid}.pdf"'})
 
@@ -233,6 +247,7 @@ def demo():
         "council": "sample-city-council", "zone": "GRZ1", "overlays": ["BMO"], "estate": "riverbend-estate",
         "client": "demo-builder", "drafter": "Training", "revision": "B"})
     _ingest(p, SAMPLES_DIR / "RCN_training_drawings.pdf", "RCN_training_drawings.pdf")
+    activity.record("project_created", "Loaded the training example", p)
     return storage.load(p["id"])
 
 
@@ -242,6 +257,31 @@ def all_rules():
     return [{k: r.get(k) for k in ("id", "title", "layer", "library", "library_status", "library_version",
                                    "validated", "validated_by", "validated_on", "clause", "source")}
             for r in rules.load_all()]
+
+
+# ------------------------------------------------------------------ activity log (notifications)
+CLIENT_EVENTS = {"sign_in": "Signed in", "sign_out": "Signed out"}
+
+
+class ClientEvent(BaseModel):
+    kind: str
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, v):
+        if v not in CLIENT_EVENTS:
+            raise ValueError(f"kind must be one of {', '.join(CLIENT_EVENTS)}")
+        return v
+
+
+@app.get("/api/activity")
+def list_activity(limit: int = 100):
+    return activity.recent(min(max(limit, 1), 500))
+
+
+@app.post("/api/activity")
+def client_activity(body: ClientEvent):
+    return activity.record(body.kind, CLIENT_EVENTS[body.kind])
 
 
 # ------------------------------------------------------------------ tracked actions
@@ -291,6 +331,7 @@ def create_action(pid: str, body: ActionIn):
          "signed_off_by": "", "created": datetime.now().isoformat(timespec="seconds")}
     p.setdefault("actions", []).append(a)
     storage.save(p)
+    activity.record("action_created", f"Created a tracked action: {a['title']}", p)
     return a
 
 
@@ -302,9 +343,167 @@ def update_action(pid: str, aid: str, body: ActionUpdate):
         raise HTTPException(404, "Action not found")
     if body.status == "Closed" and not (body.signed_off_by or a.get("signed_off_by")).strip():
         raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
+    before = a["status"]
     a.update({k: v for k, v in body.model_dump().items() if v or k == "status"})
     storage.save(p)
+    if a["status"] == "Closed" and before != "Closed":
+        activity.record("action_closed", f"Closed action \"{a['title']}\", signed off by {a['signed_off_by']}", p)
+    elif a["status"] != before:
+        activity.record("action_moved", f"Moved action \"{a['title']}\" to {a['status']}", p)
     return a
+
+
+# ------------------------------------------------------------------ WA compliance guides
+class ByIn(BaseModel):
+    by: str = Field("", max_length=120)
+
+
+class RowsIn(BaseModel):
+    rows: list[dict]
+    by: str = Field("", max_length=120)
+
+
+class ReviewIn(BaseModel):
+    row_id: str = Field(max_length=20)
+    code: str = Field(max_length=12)
+    decision: str = Field(max_length=20)
+    by: str = Field("", max_length=120)
+    value: Optional[str] = Field(None, max_length=40)
+    citation: Optional[str] = Field(None, max_length=300)
+    note: Optional[str] = Field(None, max_length=1000)
+
+
+class GuideEditIn(BaseModel):
+    by: str = Field("", max_length=120)
+    name: Optional[str] = Field(None, max_length=200)
+    authority: Optional[str] = None
+    authority_slug: Optional[str] = Field(None, max_length=80)
+    state: Optional[str] = None
+    links: Optional[list[dict]] = None
+
+
+def _check_guide_fields(authority, authority_slug, state) -> None:
+    if authority is not None and authority not in ("council", "estate", "state"):
+        raise HTTPException(422, "Authority must be council, estate or state.")
+    if authority_slug is not None and not re.fullmatch(r"[a-z0-9-]+", authority_slug):
+        raise HTTPException(422, "Short name: lower-case letters, numbers and hyphens only.")
+    if state is not None and state not in STATES:
+        raise HTTPException(422, "Unknown state.")
+
+
+def _clean_links(items) -> list[dict]:
+    try:
+        return [{"label": str(l.get("label", ""))[:120], "url": str(l["url"])[:500]}
+                for l in items if str(l.get("url", "")).startswith(("http://", "https://"))]
+    except (TypeError, AttributeError, KeyError):
+        raise HTTPException(422, "Links must be a list of {label, url}.")
+
+
+def _guide_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except KeyError:
+        raise HTTPException(404, "Guide or row not found")
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/reference/wa-rcodes")
+def wa_reference():
+    d = rcodes_ref.load()
+    return {**d, "verified": rcodes_ref.is_verified(d)}
+
+
+@app.post("/api/reference/wa-rcodes/verify")
+def wa_reference_verify(body: ByIn):
+    lib = _guide_call(rcodes_ref.verify, body.by)
+    activity.record("reference_verify", f"Verified the R-Codes reference library ({lib.get('edition', '')})")
+    return {**lib, "verified": True}
+
+
+@app.get("/api/guides")
+def list_guides():
+    return guides.list_all()
+
+
+@app.post("/api/guides")
+async def upload_guide(file: UploadFile = File(...), name: str = Form(..., max_length=200),
+                       authority: str = Form(...), authority_slug: str = Form(..., max_length=80),
+                       state: str = Form(...), links: str = Form("[]")):
+    _check_guide_fields(authority, authority_slug, state)
+    try:
+        link_list = _clean_links(json.loads(links or "[]"))
+    except ValueError:
+        raise HTTPException(422, "Links must be a JSON list of {label, url}.")
+    data = await file.read()
+    if not (file.filename or "").lower().endswith(".pdf") or not data.startswith(b"%PDF"):
+        raise HTTPException(400, "Upload the guide as a PDF.")
+    if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
+    g = _guide_call(guides.create, name, authority, authority_slug, state, data, link_list)
+    activity.record("guide_upload", f'Uploaded the guide "{name}" ({len(g["rows"])} rows read)')
+    return g
+
+
+@app.get("/api/guides/{gid}")
+def get_guide(gid: str):
+    return _guide_call(guides.get, gid)
+
+
+@app.patch("/api/guides/{gid}")
+def edit_guide(gid: str, body: GuideEditIn):
+    _check_guide_fields(body.authority, body.authority_slug, body.state)
+    links = None if body.links is None else _clean_links(body.links)
+    g = _guide_call(guides.update_meta, gid, body.by, name=body.name, links=links, authority=body.authority,
+                    authority_slug=body.authority_slug, state=body.state)
+    activity.record("guide_edit", f'{body.by.strip()} edited the details of "{g["name"]}"')
+    return g
+
+
+@app.delete("/api/guides/{gid}")
+def delete_guide(gid: str, body: ByIn):
+    g = _guide_call(guides.delete, gid, body.by)
+    activity.record("guide_delete", f'{body.by.strip()} deleted the guide "{g["name"]}"'
+                    + (" and its published rules stopped applying" if g.get("rules_withdrawn") else ""))
+    return {"deleted": gid}
+
+
+@app.get("/api/guides/{gid}/file")
+def guide_file(gid: str):
+    _guide_call(guides.get, gid)
+    return FileResponse(guides.pdf_path(gid), media_type="application/pdf")
+
+
+@app.put("/api/guides/{gid}/rows")
+def confirm_guide_rows(gid: str, body: RowsIn):
+    g = _guide_call(guides.confirm_rows, gid, body.rows, body.by)
+    activity.record("guide_rows", f'Confirmed {len(g["rows"])} rows of "{g["name"]}"')
+    return g
+
+
+@app.post("/api/guides/{gid}/compare")
+def compare_guide(gid: str):
+    g = _guide_call(guides.get, gid)
+    guides.save(guides.compare(g))
+    activity.record("guide_compare", f'Checked "{g["name"]}" against the R-Codes')
+    return g
+
+
+@app.put("/api/guides/{gid}/review")
+def review_guide_cell(gid: str, body: ReviewIn):
+    g = _guide_call(guides.decide, gid, body.row_id, body.code, body.decision, body.by,
+                    value=body.value, citation=body.citation, note=body.note)
+    activity.record("guide_review", f'{body.by} decided {body.row_id} {body.code} ({body.decision}) in "{g["name"]}"')
+    return g
+
+
+@app.post("/api/guides/{gid}/publish")
+def publish_guide(gid: str, body: ByIn):
+    path = _guide_call(guides.publish, gid, body.by)
+    g = guides.get(gid)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["rules"])
+    activity.record("guide_publish", f'Published {n} verified rule(s) from "{g["name"]}"')
+    return g | {"published_rules": n}
 
 
 # ------------------------------------------------------------------ RCN AI Quality Gate (sister product, mounted at /qg)
@@ -316,5 +515,16 @@ from quality_gate import db as qg_db  # noqa: E402
 from quality_gate.main import app as qg_app  # noqa: E402
 qg_db.init()
 app.mount("/qg", qg_app)
+
+
+
+@app.middleware("http")
+async def revalidate_pages(request, call_next):
+    """Pages, scripts and styles: browser must re-check (cheap 304) so testers never mix old and new files."""
+    resp = await call_next(request)
+    if "/api/" not in request.url.path:
+        resp.headers.setdefault("Cache-Control", "no-cache")
+    return resp
+
 
 app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

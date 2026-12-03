@@ -11,3 +11,15 @@ data/projects/*
 reports/
 *.zip
 .env
+data/activity.jsonl
+
+# Superpowers plan workspace
+.superpowers/
+data/guides/
+data/rules/
+videos/*.mp4
+
+# Windows/OneDrive artefacts and client material (never commit)
+desktop.ini
+docs/drawings/
+docs/wa_compliance/

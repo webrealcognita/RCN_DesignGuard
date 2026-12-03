@@ -1,0 +1,7479 @@
+{
+ "library": {
+  "id": "WA-RCODES-V1",
+  "name": "R-Codes Volume 1 (WA)",
+  "edition": "Version 3, August 2023 (confirm the operative Planning Code version before verifying)",
+  "source_url": "https://www.wa.gov.au/government/document-collections/residential-design-codes-volume-1-including-medium-density",
+  "links": [
+   {
+    "label": "R-Codes Volume 1 collection",
+    "url": "https://www.wa.gov.au/government/document-collections/residential-design-codes-volume-1-including-medium-density"
+   },
+   {
+    "label": "Planning codes (operative version)",
+    "url": "https://www.wa.gov.au/government/document-collections/planning-codes-and-state-planning-policies"
+   },
+   {
+    "label": "Explanatory Guidelines (Aug 2023)",
+    "url": "https://www.wa.gov.au/system/files/2023-08/spp-7.3-explanatory-guidelines-august-2023.pdf"
+   },
+   {
+    "label": "PlanWA (lot R-Code lookup)",
+    "url": "https://www.planning.wa.gov.au/planwa"
+   }
+  ],
+  "notes": "Part C section 4 transitional provisions ceased 1 September 2025.",
+  "verified_by": null,
+  "verified_on": null,
+  "verified_hash": null
+ },
+ "items": [
+  {
+   "key": "open_space_min_pct",
+   "value": 80,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R2"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 20,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R2"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 10,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R2"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 80,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R2.5"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 15,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R2.5"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R2.5"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 70,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R5"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 12,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R5"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R5"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 60,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R10"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R10"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R10"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 55,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R12.5"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R12.5"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R12.5"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R15"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R15"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R15"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R17.5"
+  },
+  {
+   "key": "outdoor_living_min_m2",
+   "value": 36,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.3.1 C1.1",
+   "page": 43,
+   "code": "R17.5"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R17.5"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R17.5"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R20"
+  },
+  {
+   "key": "outdoor_living_min_m2",
+   "value": 30,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.3.1 C1.1",
+   "page": 43,
+   "code": "R20"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R20"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R20"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R25"
+  },
+  {
+   "key": "outdoor_living_min_m2",
+   "value": 30,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.3.1 C1.1",
+   "page": 43,
+   "code": "R25"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R25"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R25"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 5000,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R2"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 50,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R2"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 4000,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R2.5"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 40,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R2.5"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 2000,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R5"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 30,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R5"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 875,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R10"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 1000,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R10"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 925,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R10"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 20,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R10"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 700,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R12.5"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 800,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R12.5"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 762.5,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R12.5"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 17,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R12.5"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 580,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R15"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 666,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R15"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 655,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R15"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 12,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R15"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 500,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R17.5"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 571,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R17.5"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 587.5,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R17.5"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 12,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R17.5"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 350,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R20"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 450,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R20"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 450,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R20"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 10,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R20"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 300,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R25"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 350,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R25"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 425,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R25"
+  },
+  {
+   "key": "min_frontage_m",
+   "value": 8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R25"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 260,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R30"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 300,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R30"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 260,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R30"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 220,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R35"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 260,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R35"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 220,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R35"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 180,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R40"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 220,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R40"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 180,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R40"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 160,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R50"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 180,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R50"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 160,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R50"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 120,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R60"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 150,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R60"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 120,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R60"
+  },
+  {
+   "key": "site_area_min_m2",
+   "value": 100,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R80"
+  },
+  {
+   "key": "site_area_avg_m2",
+   "value": 120,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R80"
+  },
+  {
+   "key": "battleaxe_min_lot_m2",
+   "value": 100,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table D",
+   "clause": "Part D 1.1 C1.1.1",
+   "page": 122,
+   "code": "R80"
+  },
+  {
+   "key": "wall_height_max_m",
+   "value": 7,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3 (Category B)",
+   "clause": "Part B 5.1.6 C6",
+   "page": 45,
+   "part": "B"
+  },
+  {
+   "key": "building_height_skillion_concealed_m",
+   "value": 8,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3 (Category B)",
+   "clause": "Part B 5.1.6 C6",
+   "page": 45,
+   "part": "B"
+  },
+  {
+   "key": "building_height_pitched_m",
+   "value": 10,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3 (Category B)",
+   "clause": "Part B 5.1.6 C6",
+   "page": 45,
+   "part": "B"
+  },
+  {
+   "key": "garage_setback_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "5.2.1 C1.1",
+   "clause": "Part B 5.2.1 C1.1",
+   "page": 21,
+   "part": "B"
+  },
+  {
+   "key": "garage_width_max_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "max",
+   "table": "5.2.2 C2",
+   "clause": "Part B 5.2.2 C2",
+   "page": 22,
+   "part": "B"
+  },
+  {
+   "key": "front_fence_solid_max_m",
+   "value": 1.2,
+   "unit": "m",
+   "op": "max",
+   "table": "5.2.4 C4.1",
+   "clause": "Part B 5.2.4 C4.1",
+   "page": 23,
+   "part": "B"
+  },
+  {
+   "key": "visual_privacy_bedroom_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "5.4.1 C1.1",
+   "clause": "Part B 5.4.1 C1.1",
+   "page": 35,
+   "part": "B"
+  },
+  {
+   "key": "visual_privacy_habitable_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "5.4.1 C1.1",
+   "clause": "Part B 5.4.1 C1.1",
+   "page": 35,
+   "part": "B"
+  },
+  {
+   "key": "visual_privacy_outdoor_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "5.4.1 C1.1",
+   "clause": "Part B 5.4.1 C1.1",
+   "page": 35,
+   "part": "B"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "5.1.3 C3.2",
+   "clause": "Part B 5.1.3 C3.2(ii)",
+   "page": 17,
+   "code": "R20"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "5.1.3 C3.2",
+   "clause": "Part B 5.1.3 C3.2(ii)",
+   "page": 17,
+   "code": "R25"
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 4.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 4.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 4.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 2.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 4.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 4.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2a",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 3.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 4.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 5.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 2.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 6.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 7.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 7.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 7.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 7.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 7.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 7.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 8.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 8.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 7.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 8.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 8.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 8.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 9.5,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 4.8,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 9
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 11
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 12
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 5.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 13
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 14
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 15
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 16
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 17
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.7,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 18
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 6.9,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 19
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 7.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 20
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 8.2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 25
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 9.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 2b",
+   "clause": "Part B 5.1.3 C3.1(i)",
+   "page": 44,
+   "part": "B",
+   "conditions": {
+    "wall_height": 10.0,
+    "wall_length": 999
+   }
+  },
+  {
+   "key": "site_cover_max_pct",
+   "value": 60,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.1a",
+   "clause": "Part C 3.1 C3.1.1",
+   "page": 89,
+   "code": "R30"
+  },
+  {
+   "key": "site_cover_max_pct",
+   "value": 60,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.1a",
+   "clause": "Part C 3.1 C3.1.1",
+   "page": 89,
+   "code": "R35"
+  },
+  {
+   "key": "site_cover_max_pct",
+   "value": 65,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.1a",
+   "clause": "Part C 3.1 C3.1.1",
+   "page": 89,
+   "code": "R40"
+  },
+  {
+   "key": "site_cover_max_pct",
+   "value": 65,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.1a",
+   "clause": "Part C 3.1 C3.1.1",
+   "page": 89,
+   "code": "R50"
+  },
+  {
+   "key": "site_cover_max_pct",
+   "value": 70,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.1a",
+   "clause": "Part C 3.1 C3.1.1",
+   "page": 89,
+   "code": "R60"
+  },
+  {
+   "key": "site_cover_max_pct",
+   "value": 70,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.1a",
+   "clause": "Part C 3.1 C3.1.1",
+   "page": 89,
+   "code": "R80"
+  },
+  {
+   "key": "storeys_max",
+   "value": 2,
+   "unit": "",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R30"
+  },
+  {
+   "key": "building_height_skillion_concealed_m",
+   "value": 8,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R30"
+  },
+  {
+   "key": "wall_height_max_m",
+   "value": 7,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R30"
+  },
+  {
+   "key": "building_height_pitched_m",
+   "value": 10,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R30"
+  },
+  {
+   "key": "storeys_max",
+   "value": 2,
+   "unit": "",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R35"
+  },
+  {
+   "key": "building_height_skillion_concealed_m",
+   "value": 8,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R35"
+  },
+  {
+   "key": "wall_height_max_m",
+   "value": 7,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R35"
+  },
+  {
+   "key": "building_height_pitched_m",
+   "value": 10,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R35"
+  },
+  {
+   "key": "storeys_max",
+   "value": 2,
+   "unit": "",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R40"
+  },
+  {
+   "key": "building_height_skillion_concealed_m",
+   "value": 8,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R40"
+  },
+  {
+   "key": "wall_height_max_m",
+   "value": 7,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R40"
+  },
+  {
+   "key": "building_height_pitched_m",
+   "value": 10,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R40"
+  },
+  {
+   "key": "storeys_max",
+   "value": 3,
+   "unit": "",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R50"
+  },
+  {
+   "key": "building_height_skillion_concealed_m",
+   "value": 11,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R50"
+  },
+  {
+   "key": "wall_height_max_m",
+   "value": 10,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R50"
+  },
+  {
+   "key": "building_height_pitched_m",
+   "value": 13,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R50"
+  },
+  {
+   "key": "storeys_max",
+   "value": 3,
+   "unit": "",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R60"
+  },
+  {
+   "key": "building_height_skillion_concealed_m",
+   "value": 11,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R60"
+  },
+  {
+   "key": "wall_height_max_m",
+   "value": 10,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R60"
+  },
+  {
+   "key": "building_height_pitched_m",
+   "value": 13,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R60"
+  },
+  {
+   "key": "storeys_max",
+   "value": 4,
+   "unit": "",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R80"
+  },
+  {
+   "key": "building_height_skillion_concealed_m",
+   "value": 14,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R80"
+  },
+  {
+   "key": "wall_height_max_m",
+   "value": 13,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R80"
+  },
+  {
+   "key": "building_height_pitched_m",
+   "value": 16,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.2a",
+   "clause": "Part C 3.2 C3.2.1",
+   "page": 90,
+   "code": "R80"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R30"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R30"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R35"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R35"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R40"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R40"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R50"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R50"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R60"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R60"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R80"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3a",
+   "clause": "Part C 3.3 C3.3.1",
+   "page": 91,
+   "code": "R80"
+  },
+  {
+   "key": "garage_setback_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3b",
+   "clause": "Part C 3.3 C3.3.4",
+   "page": 92,
+   "code": "R30"
+  },
+  {
+   "key": "garage_setback_m",
+   "value": 5.0,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3b",
+   "clause": "Part C 3.3 C3.3.4",
+   "page": 92,
+   "code": "R35"
+  },
+  {
+   "key": "garage_setback_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3b (per Table 3.3a)",
+   "clause": "Part C 3.3 C3.3.4",
+   "page": 92,
+   "code": "R40"
+  },
+  {
+   "key": "garage_setback_m",
+   "value": 2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3b (per Table 3.3a)",
+   "clause": "Part C 3.3 C3.3.4",
+   "page": 92,
+   "code": "R50"
+  },
+  {
+   "key": "garage_setback_m",
+   "value": 2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3b (per Table 3.3a)",
+   "clause": "Part C 3.3 C3.3.4",
+   "page": 92,
+   "code": "R60"
+  },
+  {
+   "key": "garage_setback_m",
+   "value": 2,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.3b (per Table 3.3a)",
+   "clause": "Part C 3.3 C3.3.4",
+   "page": 92,
+   "code": "R80"
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 3.5
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 7
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 10
+   }
+  },
+  {
+   "key": "boundary_setback_no_major_openings_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 999
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 3.5
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 7
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 10
+   }
+  },
+  {
+   "key": "boundary_setback_with_major_openings_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.4a",
+   "clause": "Part C 3.4 C3.4.1",
+   "page": 93,
+   "part": "C",
+   "conditions": {
+    "wall_height": 999
+   }
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.4b",
+   "clause": "Part C 3.4 C3.4.4",
+   "page": 95,
+   "code": "R30"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.4b",
+   "clause": "Part C 3.4 C3.4.4",
+   "page": 95,
+   "code": "R35"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.4b",
+   "clause": "Part C 3.4 C3.4.4",
+   "page": 95,
+   "code": "R40"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 7,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.4b",
+   "clause": "Part C 3.4 C3.4.4",
+   "page": 95,
+   "code": "R50"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 7,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.4b",
+   "clause": "Part C 3.4 C3.4.4",
+   "page": 95,
+   "code": "R60"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 7,
+   "unit": "m",
+   "op": "max",
+   "table": "Table 3.4b",
+   "clause": "Part C 3.4 C3.4.4",
+   "page": 95,
+   "code": "R80"
+  },
+  {
+   "key": "soft_landscaping_min_pct",
+   "value": 15,
+   "unit": "%",
+   "op": "min",
+   "table": "C1.2.1 / Table C",
+   "clause": "Part C 1.2 C1.2.1",
+   "page": 67,
+   "part": "C"
+  },
+  {
+   "key": "garage_width_max_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "max",
+   "table": "C3.6.5",
+   "clause": "Part C 3.6 C3.6.5",
+   "page": 98,
+   "part": "C"
+  },
+  {
+   "key": "front_fence_solid_max_m",
+   "value": 1.2,
+   "unit": "m",
+   "op": "max",
+   "table": "C3.6.7",
+   "clause": "Part C 3.6 C3.6.7",
+   "page": 99,
+   "part": "C"
+  },
+  {
+   "key": "visual_privacy_bedroom_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R30"
+  },
+  {
+   "key": "visual_privacy_habitable_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R30"
+  },
+  {
+   "key": "visual_privacy_outdoor_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R30"
+  },
+  {
+   "key": "visual_privacy_bedroom_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R35"
+  },
+  {
+   "key": "visual_privacy_habitable_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R35"
+  },
+  {
+   "key": "visual_privacy_outdoor_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R35"
+  },
+  {
+   "key": "visual_privacy_bedroom_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R40"
+  },
+  {
+   "key": "visual_privacy_habitable_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R40"
+  },
+  {
+   "key": "visual_privacy_outdoor_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R40"
+  },
+  {
+   "key": "visual_privacy_bedroom_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R50"
+  },
+  {
+   "key": "visual_privacy_habitable_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R50"
+  },
+  {
+   "key": "visual_privacy_outdoor_m",
+   "value": 7.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R50"
+  },
+  {
+   "key": "visual_privacy_bedroom_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R60"
+  },
+  {
+   "key": "visual_privacy_habitable_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R60"
+  },
+  {
+   "key": "visual_privacy_outdoor_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R60"
+  },
+  {
+   "key": "visual_privacy_bedroom_m",
+   "value": 3,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R80"
+  },
+  {
+   "key": "visual_privacy_habitable_m",
+   "value": 4.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R80"
+  },
+  {
+   "key": "visual_privacy_outdoor_m",
+   "value": 6,
+   "unit": "m",
+   "op": "min",
+   "table": "Table 3.10a",
+   "clause": "Part C 3.10 C3.10.1",
+   "page": 107,
+   "code": "R80"
+  },
+  {
+   "key": "primary_garden_area_min_m2",
+   "value": 20,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table 1.1a",
+   "clause": "Part C 1.1 C1.1.1",
+   "page": 65,
+   "part": "C",
+   "conditions": {
+    "site_area_max": 130
+   }
+  },
+  {
+   "key": "primary_garden_area_min_m2",
+   "value": 25,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table 1.1a",
+   "clause": "Part C 1.1 C1.1.1",
+   "page": 65,
+   "part": "C",
+   "conditions": {
+    "site_area_max": 160
+   }
+  },
+  {
+   "key": "primary_garden_area_min_m2",
+   "value": 30,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table 1.1a",
+   "clause": "Part C 1.1 C1.1.1",
+   "page": 65,
+   "part": "C",
+   "conditions": {
+    "site_area_max": 190
+   }
+  },
+  {
+   "key": "primary_garden_area_min_m2",
+   "value": 35,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table 1.1a",
+   "clause": "Part C 1.1 C1.1.1",
+   "page": 65,
+   "part": "C",
+   "conditions": {
+    "site_area_max": 220
+   }
+  },
+  {
+   "key": "primary_garden_area_min_m2",
+   "value": 40,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table 1.1a",
+   "clause": "Part C 1.1 C1.1.1",
+   "page": 65,
+   "part": "C",
+   "conditions": {
+    "site_area_max": 999999
+   }
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R2",
+   "page": 36,
+   "code": "R2"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R2.5",
+   "page": 36,
+   "code": "R2.5"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R5",
+   "page": 36,
+   "code": "R5"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R10",
+   "page": 36,
+   "code": "R10"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R12.5",
+   "page": 36,
+   "code": "R12.5"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R15",
+   "page": 36,
+   "code": "R15"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R17.5",
+   "page": 36,
+   "code": "R17.5"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R20",
+   "page": 36,
+   "code": "R20"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 25,
+   "unit": "%",
+   "op": "max",
+   "table": "5.4.2 C2.1",
+   "clause": "Adjoining property coded R25",
+   "page": 36,
+   "code": "R25"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 35,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.9a",
+   "clause": "Adjoining property coded R30",
+   "page": 105,
+   "code": "R30"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 35,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.9a",
+   "clause": "Adjoining property coded R35",
+   "page": 105,
+   "code": "R35"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 35,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.9a",
+   "clause": "Adjoining property coded R40",
+   "page": 105,
+   "code": "R40"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.9a",
+   "clause": "Adjoining property coded R50",
+   "page": 105,
+   "code": "R50"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.9a",
+   "clause": "Adjoining property coded R60",
+   "page": 105,
+   "code": "R60"
+  },
+  {
+   "key": "overshadow_max_pct",
+   "value": 50,
+   "unit": "%",
+   "op": "max",
+   "table": "Table 3.9a",
+   "clause": "Adjoining property coded R80",
+   "page": 105,
+   "code": "R80"
+  }
+ ]
+}

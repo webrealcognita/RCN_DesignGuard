@@ -1,0 +1,96 @@
+import pytest
+
+from app import guides, rcodes_ref
+
+
+def row(rid, item, sub, values, reference="WA R-Codes Vol 1"):
+    return {"id": rid, "item": item, "sub": sub, "key": guides.key_for(item, sub), "values": values,
+            "principle": "", "reference": reference, "guide_status": "", "page": 1, "results": {}, "review": {}}
+
+
+def wanneroo_fixture():
+    return {"id": "wanneroo-1", "rows": [
+        row("r1", "Site Area", "Minimum Lot Area per Dwelling", {"R20": "450m²", "R40": "220m²", "R60": "150m²"}),
+        row("r2", "Street Setbacks", "Primary Street", {"R20": "6.0m", "R40": "4.0m", "R60": "2.0m"}),
+        row("r3", "Building Height", "Top of Wall", {"R20": "6.0m", "R40": "6.0m", "R60": "9.0m(Cat C)"}),
+        row("r4", "Building Height", "Pitched / Hipped Roof", {"R20": "9.0m", "R40": "10.0m", "R60": "12.0m"}),
+    ], "changed_cells": []}
+
+
+def cell(g, key, code):
+    return next(r for r in g["rows"] if r["key"] == key)["results"][code]
+
+
+def test_wanneroo_spot_check_mismatches():
+    g = guides.compare(wanneroo_fixture())
+    c = cell(g, "primary_street_setback_m", "R40")
+    assert c["status"] == "mismatch" and c["guide"] == 4.0 and c["rcodes"] == 3
+    assert c["table"] == "Table 3.3a" and c["page"] == 91
+    for k, code in [("wall_height_max_m", "R20"), ("building_height_pitched_m", "R60"), ("site_area_min_m2", "R40")]:
+        assert cell(g, k, code)["status"] == "mismatch", (k, code)
+
+
+def test_match():
+    assert cell(guides.compare(wanneroo_fixture()), "primary_street_setback_m", "R20")["status"] == "match"
+
+
+def test_source_needed_when_lpp_cited_and_differs():
+    g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [
+        row("r1", "Street Setbacks", "Primary Street", {"R40": "4.0m"}, reference="City of Wanneroo LPP 4.19")]})
+    assert cell(g, "primary_street_setback_m", "R40")["status"] == "source_needed"
+
+
+def test_rmd_code_is_source_needed():
+    g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [
+        row("r1", "Street Setbacks", "Primary Street", {"R-MD60": "2.0m"})]})
+    assert cell(g, "primary_street_setback_m", "R-MD60")["status"] == "source_needed"
+
+
+def test_range_and_empty_need_judgement():
+    g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [
+        row("r1", "Street Setbacks", "Primary Street", {"R40": "1.5m–2.5m", "R60": None})]})
+    assert cell(g, "primary_street_setback_m", "R40")["status"] == "needs_judgement"
+    assert cell(g, "primary_street_setback_m", "R60")["status"] == "needs_judgement"
+
+
+def test_no_key_needs_judgement():
+    g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [row("r1", "Design quality", "Facade", {"R40": "Articulated"})]})
+    assert g["rows"][0]["results"]["R40"]["status"] == "needs_judgement"
+
+
+def test_not_in_reference():
+    g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [row("r1", "Site Area", "Minimum", {"R100": "80m²"})]})
+    assert cell(g, "site_area_min_m2", "R100")["status"] == "not_in_reference"
+
+
+def test_gable_in_part_c_needs_judgement():
+    g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [
+        row("r1", "Building Height", "Gable / Skillion Roof", {"R20": "8.0m", "R40": "8.0m"})]})
+    assert cell(g, "building_height_skillion_concealed_m", "R20")["status"] == "match"
+    assert cell(g, "building_height_skillion_concealed_m", "R40")["status"] == "needs_judgement"
+
+
+def test_transitional_reference_needs_judgement():
+    g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [
+        row("r1", "Street Setbacks", "Primary Street", {"R40": "3.0m"}, reference="R-Codes Part C section 4 transitional")]})
+    c = cell(g, "primary_street_setback_m", "R40")
+    assert c["status"] == "needs_judgement" and "1 Sept 2025" in c["note"]
+
+
+def test_units_normalised():
+    assert guides.parse_value("750mm") == (0.75, "m")
+    assert guides.parse_value("1,000m²") == (1000.0, "m2")
+    assert guides.parse_value("0.75 m") == (0.75, "m")
+    assert guides.parse_value("50 %") == (50.0, "%")
+    assert guides.parse_value("9.0m(Cat C)") == (9.0, "m")
+    assert guides.parse_value("2.0m (1.5m–2.5m per R-MD code)") is None
+    assert guides.parse_value(None) is None and guides.parse_value("N/A") is None
+
+
+def test_rerun_clears_changed_review():
+    g = guides.compare(wanneroo_fixture())
+    r2 = next(r for r in g["rows"] if r["id"] == "r2")
+    r2["review"]["R40"] = {"decision": "correct", "value": "3m", "by": "A", "on": "2026-12-03"}
+    r2["values"]["R40"] = "3.0m"                         # guide corrected -> result changes mismatch -> match
+    g = guides.compare(g)
+    assert "R40" not in r2["review"] and ["r2", "R40"] in g["changed_cells"]

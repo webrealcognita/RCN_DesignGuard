@@ -6,7 +6,7 @@ A rule inherits validated=True only from validated/training libraries unless set
 import json
 from pathlib import Path
 
-from .config import RULES_DIR
+from .config import PUBLISHED_RULES_DIR, RULES_DIR
 
 
 def _read(path: Path):
@@ -25,10 +25,11 @@ def _summary(path: Path):
 def catalog():
     out = {"councils": {}, "estates": {}, "clients": [], "states_configured": []}
     for kind in ("councils", "estates"):
-        base = RULES_DIR / kind
-        if base.exists():
-            for sdir in sorted(p for p in base.iterdir() if p.is_dir()):
-                out[kind][sdir.name] = [_summary(f) for f in sorted(sdir.glob("*.json"))]
+        for root in (RULES_DIR, PUBLISHED_RULES_DIR):   # published guide libraries (data/rules) sit beside rules/
+            base = root / kind
+            if base.exists():
+                for sdir in sorted(p for p in base.iterdir() if p.is_dir()):
+                    out[kind].setdefault(sdir.name, []).extend(_summary(f) for f in sorted(sdir.glob("*.json")))
     out["clients"] = [_summary(f) for f in sorted((RULES_DIR / "clients").glob("*.json"))]
     for f in sorted((RULES_DIR / "states").glob("*.json")):
         if _read(f)[1]:
@@ -39,10 +40,9 @@ def catalog():
 def library_files(p: dict):
     files = sorted((RULES_DIR / "national").glob("*.json"))
     files.append(RULES_DIR / "states" / f"{p['state']}.json")
-    if p.get("council"):
-        files.append(RULES_DIR / "councils" / p["state"] / f"{p['council']}.json")
-    if p.get("estate"):
-        files.append(RULES_DIR / "estates" / p["state"] / f"{p['estate']}.json")
+    for kind, slug in (("councils", p.get("council")), ("estates", p.get("estate"))):
+        if slug:
+            files += [root / kind / p["state"] / f"{slug}.json" for root in (RULES_DIR, PUBLISHED_RULES_DIR)]
     if p.get("client"):
         files.append(RULES_DIR / "clients" / f"{p['client']}.json")
     return [f for f in files if f.exists()]
@@ -53,7 +53,7 @@ def load_for_project(p: dict):
 
 
 def load_all():
-    return _load(sorted(RULES_DIR.rglob("*.json")))
+    return _load(sorted(RULES_DIR.rglob("*.json")) + sorted(PUBLISHED_RULES_DIR.rglob("*.json")))
 
 
 def _load(files):

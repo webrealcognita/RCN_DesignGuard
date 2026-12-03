@@ -1,11 +1,15 @@
 """Central configuration. The server binds to localhost only (controlled test build)."""
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RULES_DIR = BASE_DIR / "rules"
-DATA_DIR = BASE_DIR / "data" / "projects"
+DATA_DIR = Path(os.environ.get("DG_DATA") or BASE_DIR / "data" / "projects")
 STATIC_DIR = BASE_DIR / "static"
 SAMPLES_DIR = BASE_DIR / "samples"
+REFERENCE_FILE = Path(os.environ.get("DG_REFERENCE_FILE") or RULES_DIR / "reference" / "wa_rcodes_vol1.json")
+GUIDES_DIR = Path(os.environ.get("DG_GUIDES") or BASE_DIR / "data" / "guides")
+PUBLISHED_RULES_DIR = Path(os.environ.get("DG_PUBLISHED_RULES") or BASE_DIR / "data" / "rules")
 
 HOST = "127.0.0.1"   # never 0.0.0.0 until auth + data protection exist
 PORT = 8765

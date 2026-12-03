@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RCN AI Quality Gate</title>
-  <script>try{var t=localStorage.getItem("dg_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("dg_theme");if(t)document.documentElement.dataset.theme=t;var n=localStorage.getItem("dg_nav");if(innerWidth>860&&(n?n==="collapsed":innerWidth<=1180))document.documentElement.classList.add("nav-rail")}catch(e){}</script>
   <link rel="icon" href="/brand/realcognita-mark.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
@@ -15,30 +15,33 @@
 <body>
   <div class="app qg">
     <nav class="side" id="sidenav" aria-label="Main">
+      <div class="sidehead">
       <a class="logo" href="/qg/" aria-label="Quality Gate by Realcognita, job pipeline" title="Job pipeline">
         <img class="mark" src="/brand/realcognita-mark.png" alt="" width="34" height="35">
         <span class="lockup"><b>Quality Gate</b><small>by realcognita</small></span>
       </a>
+      <button class="navtoggle" id="navToggle" type="button" aria-controls="sidenav" aria-label="Collapse sidebar" title="Collapse sidebar (Ctrl+B)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="chev" d="M16 10l-2 2 2 2"/></svg></button>
+      </div>
       <div class="navgrp">
-        <span class="eyebrow">WORKSPACE</span>
+        <span class="eyebrow">Workspace</span>
         <button class="nav active" id="navQueue" onclick="showQueue()" title="Jobs &amp; work queue">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">Jobs &amp; work queue</span></button>
         <button class="nav" id="navNew" onclick="showNew()" title="New client intake">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">New client intake</span></button>
       </div>
       <div class="navgrp">
-        <span class="eyebrow">REALCOGNITA</span>
+        <span class="eyebrow">Realcognita</span>
         <a class="nav" href="/" title="DesignGuard">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/><path d="M9 7h6M9 11h6"/></svg><span class="lbl">DesignGuard</span></a>
         <a class="nav" href="/qg/docs" target="_blank" rel="noopener" title="API reference">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></svg><span class="lbl">API reference</span></a>
       </div>
       <div class="navgrp projgrp">
-        <span class="eyebrow">INTEGRATION</span>
+        <span class="eyebrow">Integration</span>
         <div id="integrations" class="integrations">Connecting...</div>
       </div>
       <div class="sidefoot">
-        <div class="build"><span class="live"><i aria-hidden="true"></i>Local pilot</span><span class="vpill mono">v0.1</span></div>
+        
         <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Demo sign-in only · synthetic drawings</p>
       </div>
     </nav>
@@ -108,7 +111,7 @@
     try { if (sessionStorage.getItem("dg_entered") !== "1") location.replace("/signin.html"); } catch (_) {}
     (() => {
       const btn = document.getElementById("menuBtn");
-      const set = (open) => { document.body.classList.toggle("nav-open", open); btn.setAttribute("aria-expanded", String(open)); };
+      const set = (open) => { document.body.classList.toggle("nav-open", open); if (innerWidth <= 860) btn.setAttribute("aria-expanded", String(open)); };
       btn.onclick = () => set(!document.body.classList.contains("nav-open"));
       document.getElementById("scrim").onclick = () => set(false);
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });

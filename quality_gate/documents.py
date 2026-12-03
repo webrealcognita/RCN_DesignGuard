@@ -5,7 +5,6 @@ from pathlib import Path
 from io import BytesIO, StringIO
 from datetime import datetime, date
 import csv
-import fitz
 import json
 import re
 import zipfile
@@ -23,6 +22,7 @@ def validate_document(data, filename):
     if ext not in ALLOWED: raise ValueError('Pilot supports PDF, PNG, JPG, CSV, XLSX only')
     if ext == '.pdf':
         if not data.startswith(b'%PDF-'): raise ValueError('Not a PDF file')
+        import fitz  # PyMuPDF, loaded only when a PDF is checked
         try:
             doc = fitz.open(stream=data,filetype='pdf')
             try:
@@ -59,6 +59,7 @@ def validate_document(data, filename):
 
 def pdf_data(path):
     if Path(path).suffix.lower() != '.pdf': return [], []
+    import fitz  # PyMuPDF, loaded only when a PDF is read
     pages=[]; notes=[]
     with fitz.open(path) as doc:
         for n,page in enumerate(doc):

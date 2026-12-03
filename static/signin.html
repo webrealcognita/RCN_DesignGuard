@@ -117,6 +117,7 @@
 
       <div class="center">
         <div class="box">
+          <p class="signedout" id="signedOut" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>You've been signed out.</p>
           <span class="badge"><img src="/brand/realcognita-mark.png" alt="" width="30" height="31"></span>
           <div>
             <h2>Sign in to DesignGuard</h2>
@@ -142,9 +143,16 @@
   <script src="/theme.js"></script>
   <script>
     document.getElementById("enter").onclick = () => {
-      try { sessionStorage.setItem("dg_entered", "1"); } catch (_) {}
-      location.href = "/";
+      fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "sign_in" }), keepalive: true }).catch(() => {});
+      try { sessionStorage.setItem("dg_entered", "1"); sessionStorage.setItem("dg_welcome", "1"); } catch (_) {}
+      dgTransition("Signing you in…", "Preparing your DesignGuard workspace", "/");
     };
+    try {
+      if (sessionStorage.getItem("dg_signedout") === "1") {
+        sessionStorage.removeItem("dg_signedout");
+        document.getElementById("signedOut").hidden = false;
+      }
+    } catch (_) {}
     fetch("/api/meta").then((r) => r.json()).then((m) => { document.getElementById("ver").textContent = "v" + m.version; }).catch(() => {});
   </script>
 </body>

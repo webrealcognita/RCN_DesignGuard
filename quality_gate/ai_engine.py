@@ -6,7 +6,6 @@ import io
 import json
 import os
 from pathlib import Path
-import fitz
 import httpx
 
 SCHEMA = {
@@ -37,6 +36,7 @@ def page_images(path, limit=None):
     """All image pages by default. Bounded for configured AI scan coverage."""
     path = Path(path)
     if path.suffix.lower() == '.pdf':
+        import fitz  # PyMuPDF, loaded only when a PDF is rendered
         doc = fitz.open(path)
         try:
             for n in range(min(len(doc), limit or len(doc))):
@@ -96,6 +96,7 @@ def single_page_image(path, page_number):
     """Render a specific original markup sheet, not only a description of it."""
     path=Path(path)
     if path.suffix.lower()=='.pdf':
+        import fitz  # PyMuPDF, loaded only when a PDF is rendered
         with fitz.open(path) as d:
             if not (1<=page_number<=len(d)):return None
             return d[page_number-1].get_pixmap(matrix=fitz.Matrix(1.45,1.45),alpha=False).tobytes('jpeg')

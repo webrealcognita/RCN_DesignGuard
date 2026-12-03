@@ -3,7 +3,10 @@ import io
 import os
 import tempfile
 from pathlib import Path
-import fitz
+
+import pytest
+
+fitz = pytest.importorskip("fitz", reason="PyMuPDF unavailable (blocked or not installed)")
 from fastapi.testclient import TestClient
 
 os.environ['RCN_DATA_DIR']=tempfile.mkdtemp(prefix='rcn_test_')
