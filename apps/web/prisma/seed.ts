@@ -2,7 +2,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { pathToFileURL } from "node:url";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { hashPassword } from "../src/lib/password";
+import { hashPassword } from "../src/lib/auth/password";
 import { PERMISSIONS, PERMISSION_KEYS, type Permission } from "../src/lib/permissions";
 
 export function assertSeedPassword(pw: string | undefined): string {
