@@ -9,6 +9,14 @@ export function normaliseJobRef(input: string): string | null {
   return JOB_REF_RE.test(ref) ? ref : null;
 }
 
+export function jobRefFromParam(param: string): string | null {
+  try {
+    return normaliseJobRef(decodeURIComponent(param));
+  } catch {
+    return null;
+  }
+}
+
 export function parseJobRef(
   ref: string,
 ): { base: string; kind: RevisionKindName | null; number: number | null } | null {

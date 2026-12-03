@@ -11,7 +11,7 @@ import PageHeader from "@/components/PageHeader";
 import { requireSession } from "@/lib/auth/session";
 import { actingUser, designguardStatus } from "@/lib/engine";
 import { getJob } from "@/lib/jobs";
-import { normaliseJobRef } from "@/lib/jobRef";
+import { jobRefFromParam } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
   const s = await requireSession(`/jobs/${params.ref}`);
   if (!can(s, "jobs.view")) return <NoAccess permission="jobs.view" />;
 
-  const ref = normaliseJobRef(decodeURIComponent(params.ref));
+  const ref = jobRefFromParam(params.ref);
   const job = ref ? await getJob(ref) : null;
   if (!job) notFound();
 

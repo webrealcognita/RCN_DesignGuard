@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normaliseJobRef, parseJobRef } from "@/lib/jobRef";
+import { jobRefFromParam, normaliseJobRef, parseJobRef } from "@/lib/jobRef";
 
 describe("jobRef", () => {
   test("normalises", () => {
@@ -15,5 +15,11 @@ describe("jobRef", () => {
     for (const bad of ["A1-1-26", "A1-0001-2026", "../x", "A1-0001-26-X1", "A1-0001-26-AV", ""]) {
       expect(normaliseJobRef(bad)).toBeNull();
     }
+  });
+  test("decodes route params safely", () => {
+    expect(jobRefFromParam("a1-0001-26")).toBe("A1-0001-26");
+    expect(jobRefFromParam("A1-0001-26%20")).toBe("A1-0001-26");
+    expect(jobRefFromParam("%E0%A4%A")).toBeNull();
+    expect(jobRefFromParam("..%2Fx")).toBeNull();
   });
 });
