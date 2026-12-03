@@ -5,18 +5,19 @@ Reviews drawing packages against layered rules (national → state → council �
 issue, rule/clause, design value, location on drawing and corrective action.
 
 ## Commands
+Run all commands from `services/designguard/`.
 - Run: `python run.py` (http://127.0.0.1:8765), dev: `python run.py --reload`
 - Test: `pytest -q` (must stay green)
 - Regenerate samples: `python scripts/make_samples.py`
 
 ## Architecture
-- `app/engine.py` — resolve evidence (drawing vs manual, conflicts) → applicability → evaluate → findings/outcome
-- `app/extraction.py` — pdfplumber `page.search` (keeps page + bbox) and ezdxf TEXT/MTEXT (keeps insert point)
-- `app/measures.py` — measurement catalogue (regex, units, aggregate) + derived ratios
-- `app/rules.py` + `rules/**/*.json` — layered rule libraries; `app/exprs.py` safe formula evaluator
-- `app/reporting.py` (PDF/CSV), `app/annotate.py` (redline PDF), `app/storage.py` (JSON per project)
-- `static/` — no build step; `app.js` talks to `/api/*`
-- `quality_gate/` — RCN AI Quality Gate (sister product: client redlines → change register → drafting → AI check →
+- `services/designguard/app/engine.py` — resolve evidence (drawing vs manual, conflicts) → applicability → evaluate → findings/outcome
+- `services/designguard/app/extraction.py` — pdfplumber `page.search` (keeps page + bbox) and ezdxf TEXT/MTEXT (keeps insert point)
+- `services/designguard/app/measures.py` — measurement catalogue (regex, units, aggregate) + derived ratios
+- `services/designguard/app/rules.py` + `rules/**/*.json` — layered rule libraries; `app/exprs.py` safe formula evaluator
+- `services/designguard/app/reporting.py` (PDF/CSV), `app/annotate.py` (redline PDF), `app/storage.py` (JSON per project)
+- `services/designguard/static/` — no build step; `app.js` talks to `/api/*`
+- `services/designguard/quality_gate/` — RCN AI Quality Gate (sister product: client redlines → change register → drafting → AI check →
   Team Leader/QA sign-off). Mounted at `/qg` in `app/main.py`; own SQLite in `data/quality_gate/`; its UI calls `/qg/api/*`.
   AI (OpenAI) is off unless `OPENAI_API_KEY` is set AND the job opts in. Tests: `tests/test_quality_gate*.py`.
 
