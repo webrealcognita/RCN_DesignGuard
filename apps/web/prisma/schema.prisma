@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["core"]
+}
+
+enum RevisionKind {
+  amendment
+  correction
+  continuation
+
+  @@schema("core")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  active       Boolean  @default(true)
+  roleId       String   @map("role_id")
+  role         Role     @relation(fields: [roleId], references: [id])
+  sessionId    String?  @map("session_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  files        File[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+  @@schema("core")
+}
+
+model Role {
+  id          String           @id @default(uuid())
+  key         String           @unique
+  name        String
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+  @@schema("core")
+}
+
+model Permission {
+  key   String           @id
+  label String
+  roles RolePermission[]
+
+  @@map("permissions")
+  @@schema("core")
+}
+
+model RolePermission {
+  roleId        String     @map("role_id")
+  permissionKey String     @map("permission_key")
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@map("role_permissions")
+  @@schema("core")
+}
+
+model Customer {
+  id      String   @id @default(uuid())
+  name    String   @unique
+  clients Client[]
+  jobs    Job[]
+
+  @@map("customers")
+  @@schema("core")
+}
+
+model Client {
+  id         String   @id @default(uuid())
+  name       String
+  email      String?
+  customerId String   @map("customer_id")
+  customer   Customer @relation(fields: [customerId], references: [id])
+  jobs       Job[]
+
+  @@map("clients")
+  @@schema("core")
+}
+
+model Job {
+  id           String        @id @default(uuid())
+  jobRef       String        @unique @map("job_ref")
+  title        String
+  customerId   String        @map("customer_id")
+  customer     Customer      @relation(fields: [customerId], references: [id])
+  clientId     String?       @map("client_id")
+  client       Client?       @relation(fields: [clientId], references: [id])
+  address      String
+  suburb       String
+  state        String
+  postcode     String
+  lot          String?
+  status       String        @default("active")
+  revisionOfId String?       @map("revision_of_id")
+  revisionOf   Job?          @relation("Revisions", fields: [revisionOfId], references: [id])
+  revisions    Job[]         @relation("Revisions")
+  revisionKind RevisionKind? @map("revision_kind")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  files        File[]
+
+  @@map("jobs")
+  @@schema("core")
+}
+
+model File {
+  id           String   @id @default(uuid())
+  jobId        String   @map("job_id")
+  job          Job      @relation(fields: [jobId], references: [id])
+  key          String   @unique
+  name         String
+  contentType  String   @map("content_type")
+  size         Int
+  uploadedById String   @map("uploaded_by_id")
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  uploadedAt   DateTime @default(now()) @map("uploaded_at")
+
+  @@map("files")
+  @@schema("core")
+}
+
+model AuditLog {
+  id      BigInt   @id @default(autoincrement())
+  at      DateTime @default(now())
+  userId  String?  @map("user_id")
+  user    User?    @relation(fields: [userId], references: [id])
+  action  String
+  jobRef  String?  @map("job_ref")
+  detail  Json?
+
+  @@index([at])
+  @@map("audit_log")
+  @@schema("core")
+}
+
+model Event {
+  id        BigInt   @id @default(autoincrement())
+  type      String
+  jobRef    String   @map("job_ref")
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  handledBy String[] @default([]) @map("handled_by")
+
+  @@index([type, createdAt])
+  @@map("events")
+  @@schema("core")
+}
