@@ -11,3 +11,7 @@ export const PERMISSIONS = {
 
 export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];
+
+export function can(s: { permissions: string[] } | null, p: Permission): boolean {
+  return !!s && s.permissions.includes(p);
+}
