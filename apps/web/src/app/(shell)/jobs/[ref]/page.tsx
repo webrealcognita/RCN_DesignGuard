@@ -67,7 +67,7 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
           </Stack>
         </Box>
       )}
-      {status && <EngineStatusAlert status={status} jobPage />}
+      {status && <EngineStatusAlert status={status} jobState={job.state} />}
     </Box>
   );
 }
