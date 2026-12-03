@@ -4,7 +4,12 @@ import sys
 if sys.version_info < (3, 11):
     sys.exit("RCN DesignGuard needs Python 3.11 or later.")
 
+from pathlib import Path  # noqa: E402
+
 import uvicorn  # noqa: E402
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(Path(__file__).with_name(".env"))
 
 from app.config import HOST, PORT  # noqa: E402
 

@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, engine, extraction, guides, rcodes_ref, reporting, rules, storage
+from . import activity, annotate, engine, extraction, guides, rcodes_ref, reporting, rules, service_auth, storage
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
 
@@ -525,6 +525,24 @@ async def revalidate_pages(request, call_next):
     if "/api/" not in request.url.path:
         resp.headers.setdefault("Cache-Control", "no-cache")
     return resp
+
+
+service_auth.configured_token()  # a too-short DG_SERVICE_TOKEN stops startup
+
+
+@app.middleware("http")
+async def service_token_guard(request, call_next):
+    """Platform mode (DG_SERVICE_TOKEN set): /api/* needs X-Service-Token; optional X-Acting-User is parsed."""
+    request.state.acting_user = None
+    token = service_auth.configured_token()
+    if token is not None and request.url.path.startswith("/api/"):
+        if not service_auth.token_matches(token, request.headers.get("x-service-token")):
+            return JSONResponse({"detail": "Service token required"}, status_code=401)
+        try:
+            request.state.acting_user = service_auth.parse_acting_user(request.headers.get("x-acting-user"))
+        except ValueError:
+            return JSONResponse({"detail": "Bad X-Acting-User header"}, status_code=400)
+    return await call_next(request)
 
 
 app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

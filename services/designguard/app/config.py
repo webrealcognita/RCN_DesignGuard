@@ -11,8 +11,8 @@ REFERENCE_FILE = Path(os.environ.get("DG_REFERENCE_FILE") or RULES_DIR / "refere
 GUIDES_DIR = Path(os.environ.get("DG_GUIDES") or BASE_DIR / "data" / "guides")
 PUBLISHED_RULES_DIR = Path(os.environ.get("DG_PUBLISHED_RULES") or BASE_DIR / "data" / "rules")
 
-HOST = "127.0.0.1"   # never 0.0.0.0 until auth + data protection exist
-PORT = 8765
+HOST = os.environ.get("DG_HOST", "127.0.0.1")   # never 0.0.0.0 until auth + data protection exist; 0.0.0.0 only inside a container whose port is not published
+PORT = int(os.environ.get("DG_PORT", "8765"))
 MAX_UPLOAD_MB = 50
 VERSION = "0.1.0"
 
