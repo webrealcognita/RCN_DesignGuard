@@ -1,9 +1,12 @@
+import base64
+import json
 import os
 import shutil
 import tempfile
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from dotenv import dotenv_values
 
 # Standalone mode unless a test sets a token: quality_gate calls load_dotenv(), which would otherwise load a local .env token.
@@ -36,3 +39,37 @@ def _migrated_test_db():
 @pytest.fixture(autouse=True)
 def _clean_tables(_migrated_test_db):
     db.truncate_all()
+
+
+ALL_DG_PERMS = ["jobs.view", "designguard.view", "designguard.assess", "designguard.action.signoff",
+                "designguard.guide.verify", "designguard.guide.publish"]
+PLATFORM_TOKEN = "p" * 40
+
+
+def _acting_user(perms, name, uid) -> str:
+    raw = json.dumps({"id": uid, "name": name, "permissions": perms})
+    return base64.urlsafe_b64encode(raw.encode("utf-8")).decode().rstrip("=")
+
+
+@pytest.fixture
+def platform_as(monkeypatch):
+    """Factory: a TestClient in platform mode acting as a user with the given permissions."""
+    monkeypatch.setenv("DG_SERVICE_TOKEN", PLATFORM_TOKEN)
+    import app.main
+
+    def make(perms, name="Riley Reviewer (training)", uid="u-1"):
+        return TestClient(app.main.app, headers={"X-Service-Token": PLATFORM_TOKEN,
+                                                 "X-Acting-User": _acting_user(perms, name, uid)})
+    return make
+
+
+@pytest.fixture
+def platform(platform_as):
+    return platform_as(ALL_DG_PERMS)
+
+
+@pytest.fixture
+def platform_no_user(monkeypatch):
+    monkeypatch.setenv("DG_SERVICE_TOKEN", PLATFORM_TOKEN)
+    import app.main
+    return TestClient(app.main.app, headers={"X-Service-Token": PLATFORM_TOKEN})

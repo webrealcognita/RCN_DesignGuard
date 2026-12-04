@@ -18,6 +18,7 @@ from .measures import DERIVED, MEASURES
 
 app = FastAPI(title="RCN DesignGuard", version=VERSION)
 SLUG = r"^[a-z0-9-]*$"
+JOB_REF = r"^([A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?)?$"
 
 
 class ProjectIn(BaseModel):
@@ -34,6 +35,7 @@ class ProjectIn(BaseModel):
     client: str = Field("", pattern=SLUG, max_length=80)
     drafter: str = Field("", max_length=120)
     revision: str = Field("", max_length=20)
+    job_ref: str = Field("", pattern=JOB_REF, max_length=40)  # used on create only; immutable afterwards
 
     @field_validator("state")
     @classmethod
@@ -50,15 +52,26 @@ def _get(pid: str) -> dict:
         raise HTTPException(404, "Project not found")
 
 
-def _ingest(p: dict, src: Path, original_name: str) -> dict:
-    fid = uuid.uuid4().hex[:8]
+def _platform_mode() -> bool:
+    return service_auth.configured_token() is not None
+
+
+def _refuse_direct_upload() -> None:
+    if _platform_mode():
+        raise HTTPException(403, "Upload drawings through RDMS Modules")
+
+
+def _ingest(p: dict, src: Path, original_name: str, fid: Optional[str] = None, key: Optional[str] = None) -> dict:
+    """Extract and register a drawing. With `key` the bytes are already in the file store, so they are not rewritten."""
+    fid = fid or uuid.uuid4().hex[:8]
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(original_name).name)[:80] or "drawing"
     try:
         ex = extraction.extract(src)
     except Exception as e:  # noqa: BLE001 - surface any parser error to the user
         raise HTTPException(422, f"Could not read {safe}: {e}")
-    key = filestore.standalone_key(p["id"], fid)
-    filestore.write(key, src.read_bytes())
+    if key is None:
+        key = filestore.standalone_key(p["id"], fid)
+        filestore.write(key, src.read_bytes())
     storage.save_text(p["id"], fid, ex["page_text"])
     rec = {"id": fid, "name": safe, "key": key, "type": src.suffix[1:].lower(), "pages": ex["pages"],
            "measures": ex["measures"], "warnings": ex["warnings"],
@@ -86,8 +99,21 @@ def list_projects():
 
 @app.post("/api/projects")
 def create_project(body: ProjectIn):
-    p = storage.create(body.model_dump())
+    if _platform_mode() and not body.job_ref:
+        raise HTTPException(422, "job_ref is required")
+    try:
+        p = storage.create({**body.model_dump(), "job_ref": body.job_ref or None})
+    except storage.DuplicateJob:
+        raise HTTPException(409, "This job already has a DesignGuard project")
     activity.record("project_created", "Created the project", p)
+    return p
+
+
+@app.get("/api/jobs/{job_ref}/project")
+def project_for_job(job_ref: str):
+    p = storage.find_by_job(job_ref) if re.fullmatch(JOB_REF, job_ref) else None
+    if p is None:
+        raise HTTPException(404, "No DesignGuard project for this job")
     return p
 
 
@@ -99,7 +125,7 @@ def get_project(pid: str):
 @app.put("/api/projects/{pid}")
 def update_project(pid: str, body: ProjectIn):
     p = _get(pid)
-    p.update(body.model_dump())
+    p.update(body.model_dump(exclude={"job_ref"}))  # job_ref is immutable
     p["results"] = None
     storage.save(p)
     activity.record("project_updated", "Updated the property and client details", p)
@@ -128,6 +154,7 @@ def project_rules(pid: str):
 # ------------------------------------------------------------------ drawings
 @app.post("/api/projects/{pid}/files")
 async def upload(pid: str, file: UploadFile = File(...)):
+    _refuse_direct_upload()
     p = _get(pid)
     ext = Path(file.filename or "").suffix.lower()
     if ext not in (".pdf", ".dxf"):
@@ -141,6 +168,34 @@ async def upload(pid: str, file: UploadFile = File(...)):
         rec = _ingest(p, tmp, file.filename or f"drawing{ext}")
         found = sum(len(v) for v in rec["measures"].values())
         activity.record("upload", f"Uploaded {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p)
+        return rec
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+class StoredFileIn(BaseModel):
+    file_id: str = Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    key: str
+    name: str = Field(max_length=200)
+
+
+@app.post("/api/projects/{pid}/stored-files")
+def register_stored_file(pid: str, body: StoredFileIn):
+    p = _get(pid)
+    if not p.get("job_ref") or body.key != filestore.job_key(p["job_ref"], body.file_id):
+        raise HTTPException(400, "File key does not belong to this project's job")
+    ext = Path(body.name).suffix.lower()
+    if ext not in (".pdf", ".dxf"):
+        raise HTTPException(400, "Upload a PDF or DXF drawing.")
+    stored = filestore.path_for(body.key)
+    if not stored.is_file():
+        raise HTTPException(404, "File not found in the file store")
+    tmp = Path(tempfile.gettempdir()) / f"dg_stored_{uuid.uuid4().hex[:8]}{ext}"
+    tmp.write_bytes(stored.read_bytes())  # extraction dispatches on the file suffix; store keys have none
+    try:
+        rec = _ingest(p, tmp, body.name, fid=body.file_id, key=body.key)
+        found = sum(len(v) for v in rec["measures"].values())
+        activity.record("upload", f"Registered {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p)
         return rec
     finally:
         tmp.unlink(missing_ok=True)
@@ -240,6 +295,7 @@ def original(pid: str, fid: str):
 # ------------------------------------------------------------------ training example
 @app.post("/api/demo")
 def demo():
+    _refuse_direct_upload()
     p = storage.create({
         "name": "Training - Lot 214 Example Court (fictional)", "state": "VIC", "suburb": "Riverbend (fictional)",
         "address": "214 Example Court, Riverbend VIC (fictional)", "lot": "Lot 214 PS000000",
