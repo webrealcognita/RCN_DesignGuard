@@ -4,7 +4,7 @@ export const E2E_PASSWORD = "e2e-password-123";
 
 export async function fillSignIn(page: Page, email: string, password = E2E_PASSWORD): Promise<void> {
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 

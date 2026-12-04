@@ -5,7 +5,7 @@ import InitColorScheme from "@/theme/InitColorScheme";
 import ThemeRegistry from "@/theme/ThemeRegistry";
 import { tokensToCss } from "@/theme/tokensCss";
 
-export const metadata: Metadata = { title: "RCN Platform" };
+export const metadata: Metadata = { title: "RDMS Modules" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

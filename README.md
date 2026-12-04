@@ -1,6 +1,6 @@
-# RCN Platform
+# RDMS Modules
 
-One combined Realcognita platform: a Next.js web app plus Python engines.
+The module workspace for RDMS (DesignGuard, RCN AI Quality Gate, AI Estimating, AI Rapid Estimate, AI Intelligence Engine), built outside RDMS first and moved into it later: a Next.js web app plus Python engines.
 
 ## Layout
 

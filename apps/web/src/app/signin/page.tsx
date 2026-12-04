@@ -5,7 +5,7 @@ import { safeNext } from "@/lib/auth/safeNext";
 import { getSession } from "@/lib/auth/session";
 import SignInForm from "./SignInForm";
 
-export const metadata = { title: "Sign in · RCN Platform" };
+export const metadata = { title: "Sign in · RDMS Modules" };
 export const dynamic = "force-dynamic";
 
 const points = [
@@ -104,36 +104,36 @@ export default async function SignInPage({ searchParams }: { searchParams: { nex
         </Box>
       </Box>
 
-      <Box component="main" sx={{ display: "grid", gridTemplateRows: "auto 1fr auto", p: "20px clamp(16px, 3vw, 32px)", background: "var(--page-bg)" }}>
+      <Box component="main" sx={{ display: "grid", gridTemplateRows: { xs: "auto 1fr auto", md: "1fr auto" }, p: "20px clamp(16px, 3vw, 32px)", background: "var(--page-bg)" }}>
         <Box sx={{ display: { xs: "block", md: "none" } }}><Logo width={150} /></Box>
         <Box sx={{ display: "grid", placeItems: "center", py: 3 }}>
           <Box
             sx={{
               width: "100%", maxWidth: 420, bgcolor: "var(--surface)", border: "1px solid var(--border)", borderRadius: "18px",
               boxShadow: "0 1px 2px rgba(7,23,28,.05), 0 30px 60px rgba(7,23,28,.10)",
-              p: { xs: "28px 20px", sm: "36px 32px" }, display: "grid", gap: "18px", position: "relative", overflow: "hidden",
+              p: { xs: "32px 22px", sm: "40px 36px" }, display: "grid", gap: "22px", position: "relative", overflow: "hidden",
               "&::before": { content: '""', position: "absolute", inset: "0 0 auto", height: 3, background: "linear-gradient(90deg, #00A59E, #2DD67F, #00A59E)" },
             }}
           >
             <Box
               sx={{
-                width: 52, height: 52, borderRadius: "14px", display: "grid", placeItems: "center", bgcolor: "var(--teal-soft)",
+                width: 56, height: 56, borderRadius: "16px", display: "grid", placeItems: "center", bgcolor: "var(--teal-soft)", justifySelf: "center",
                 boxShadow: "0 0 0 6px color-mix(in srgb, var(--teal-soft) 45%, transparent)",
               }}
             >
               <Box component="img" src="/brand/realcognita-mark.png" alt="" width={30} sx={{ height: "auto" }} />
             </Box>
-            <Box>
-              <Typography component="h2" sx={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.025em", color: "var(--heading)" }}>
-                Sign in to RCN Platform
+            <Box sx={{ textAlign: "center" }}>
+              <Typography component="h2" sx={{ fontSize: 27, fontWeight: 800, letterSpacing: "-.025em", color: "var(--heading)" }}>
+                Sign in to RDMS Modules
               </Typography>
-              <Typography sx={{ mt: 0.5, color: "var(--muted)" }}>Use your Realcognita email and password.</Typography>
+              <Typography sx={{ mt: 0.75, color: "var(--muted)", fontSize: 15 }}>Use your Realcognita email and password.</Typography>
             </Box>
             <SignInForm next={next} />
-            <Typography sx={{ fontSize: 12, color: "var(--muted)" }}>Controlled test build · sample or sanitised drawings only</Typography>
+            <Typography sx={{ fontSize: 12, color: "var(--muted)", textAlign: "center", pt: "16px", borderTop: "1px solid var(--border)" }}>Controlled test build · sample or sanitised drawings only</Typography>
           </Box>
         </Box>
-        <Typography sx={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}>Realcognita · RCN Platform</Typography>
+        <Typography sx={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}>Realcognita · RDMS Modules</Typography>
       </Box>
     </Box>
   );

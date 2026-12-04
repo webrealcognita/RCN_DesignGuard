@@ -14,7 +14,7 @@ import { requireSession } from "@/lib/auth/session";
 import { actingUser, designguardStatus } from "@/lib/engine";
 import { can } from "@/lib/permissions";
 
-export const metadata = { title: "DesignGuard · RCN Platform" };
+export const metadata = { title: "DesignGuard · RDMS Modules" };
 export const dynamic = "force-dynamic";
 
 export default async function DesignGuardPage() {
