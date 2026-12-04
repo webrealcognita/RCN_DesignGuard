@@ -13,6 +13,19 @@ test("reviewer uploads the training drawing and runs an assessment", async ({ pa
   await page.getByRole("button", { name: "Run assessment" }).click();
   await expect(page.getByText(/Action required|Review required|No breaches found against the configured rules/)).toBeVisible();
   await expect(page.getByText(/compliant/i)).toHaveCount(0);
+
+  for (const s of ["FAIL", "REVIEW", "VERIFY", "PASS"]) {
+    await expect(page.getByText(new RegExp(`^${s}\\s*\\d+$`))).toBeVisible();
+  }
+  // The status colour variables must resolve: tag has a real background and a colour unlike body text.
+  const tag = page.getByText(/^FAIL\s*\d+$/);
+  const style = await tag.evaluate((el) => {
+    const t = getComputedStyle(el);
+    return { bg: t.backgroundColor, color: t.color, body: getComputedStyle(document.body).color };
+  });
+  expect(style.bg).not.toBe("");
+  expect(style.bg).not.toBe("rgba(0, 0, 0, 0)");
+  expect(style.color).not.toBe(style.body);
 });
 
 test("estimator does not see the DesignGuard panel", async ({ page }) => {
