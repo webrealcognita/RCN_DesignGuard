@@ -5,7 +5,65 @@ One combined Realcognita platform: a Next.js web app plus Python engines.
 ## Layout
 
 - `services/designguard/` — DesignGuard drawing compliance engine (FastAPI) with the Quality Gate sub-app. See [services/designguard/README.md](services/designguard/README.md).
-- `apps/web/` — Next.js web app (added in a later step).
+- `apps/web/` — Next.js web app (sign-in, permissions, jobs, module shell). Calls the engines from the server only.
+- `infra/db/` — database bootstrap SQL.
 - `docs/` — project documentation.
 
-Quick start: to be filled in a later step. For now, run engine commands from `services/designguard`.
+## Secrets
+
+Use 32+ character random values for `SESSION_SECRET` and `ENGINE_SERVICE_TOKEN`:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Never commit `.env` files.
+
+## Dev quick start (PowerShell)
+
+Needs Docker Desktop, Node 24+ and Python 3.11+.
+
+```powershell
+Copy-Item .env.example .env                      # then set real values (see Secrets)
+Copy-Item apps/web/.env.example apps/web/.env    # DATABASE_URL, SESSION_SECRET, ENGINE_SERVICE_TOKEN, SEED_PASSWORD ...
+Copy-Item services/designguard/.env.example services/designguard/.env   # DG_SERVICE_TOKEN = ENGINE_SERVICE_TOKEN
+
+docker compose up -d db                          # PostgreSQL on 127.0.0.1:5433
+
+cd apps/web
+npm ci
+npx prisma migrate deploy
+npm run db:seed                                  # training users and jobs; password = SEED_PASSWORD
+npm run dev                                      # http://127.0.0.1:3000   (second terminal: engine below)
+
+cd ../../services/designguard
+python -m venv .venv; .venv\Scripts\activate; pip install -r requirements-dev.txt
+python run.py                                    # http://127.0.0.1:8765
+```
+
+`infra/db/init.sql` creates the `rcn_test` and `rcn_e2e` databases, but only when the `db-data` volume is first created.
+If the volume already exists, create them by hand (`docker compose exec db psql -U rcn -c "CREATE DATABASE rcn_test"`, same for
+`rcn_e2e`) or run `docker compose down -v` — which wipes all local database data.
+
+Tests: `cd apps/web; npm test; npm run test:db; npm run test:e2e` and `cd services/designguard; python -m pytest -q`.
+
+## Full stack in Docker
+
+```powershell
+docker compose up -d --build
+cd apps/web; npm run db:seed                     # once, from the host (same database, port 5433)
+```
+
+Open http://127.0.0.1:3000 and sign in as `reviewer@rcn.test`. The web container applies migrations when it starts.
+The DesignGuard engine has no published port: only the web container can reach it, with the service token.
+`docker compose down` stops the stack; add `-v` to also delete the database and engine data.
+
+## Visual parity check
+
+Compares the old DesignGuard UI with the new app (sign-in and home, 1440 and 390 wide, light and dark).
+Run the engine standalone without a token, then:
+
+```powershell
+cd services/designguard; $env:DG_SERVICE_TOKEN = ""; python run.py     # old UI on :8765
+cd apps/web; npx playwright test --grep @parity                        # writes test-results/parity/*.png
+```

@@ -12,6 +12,9 @@ export default defineConfig({
   // One session per person: parallel sign-ins as the same seeded user would end each other's sessions.
   fullyParallel: false,
   workers: 1,
+  // Visual parity screenshots against the old UI are opt-in: npx playwright test --grep @parity
+  // (--grep does not lift grepInvert, so the config checks the command line itself)
+  grepInvert: process.argv.some((a) => a.includes('@parity')) ? undefined : /@parity/,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   globalSetup: "./e2e/global-setup.ts",

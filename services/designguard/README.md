@@ -30,8 +30,8 @@ Open **http://127.0.0.1:8765**
 5. Enter `9.4` as building height → re-run: council height rule becomes FAIL, the drawing conflict stays flagged.
 
 ## Testing and accuracy
-Tester setup, workflow test script, issue reporting and the accuracy test process: **[docs/TESTING.md](docs/TESTING.md)**.
-Answer-key template: `docs/DesignGuard_answer_key_template.xlsx` (regenerate with `python scripts/make_answer_key.py <out.xlsx>`).
+Tester setup, workflow test script, issue reporting and the accuracy test process: **[docs/TESTING.md](../../docs/TESTING.md)**.
+Answer-key template: [docs/DesignGuard_answer_key_template.xlsx](../../docs/DesignGuard_answer_key_template.xlsx) (regenerate with `python scripts/make_answer_key.py <out.xlsx>`).
 Score a filled-in key: `python scripts/accuracy.py <answer_key.xlsx> <drawings_folder>` → `reports/`.
 
 ## RCN AI Quality Gate
@@ -95,5 +95,5 @@ side setback formula uses the max wall height for all walls · state/national ru
 no auth, audit log, multi-user or tenancy · JSON file storage.
 
 ## Using with Claude Code / Antigravity
-Open this folder as the project root. `CLAUDE.md` (Claude Code) and `AGENTS.md` (Antigravity and other agents)
-hold the project context and guardrails. Ready-made next-step prompts are in `docs/PROMPTS.md`.
+The repository root holds `CLAUDE.md` (Claude Code) and `AGENTS.md` (Antigravity and other agents) with the project context
+and guardrails. Ready-made next-step prompts are in [docs/PROMPTS.md](../../docs/PROMPTS.md).
