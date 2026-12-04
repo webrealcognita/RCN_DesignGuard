@@ -1,9 +1,8 @@
 import "server-only";
 import { engineFetch, type ActingUser } from "@/lib/engine";
+import type { DgDetails, DgFile, DgProject, DgResults } from "@/lib/dgTypes";
 
-export type DgFile = { id: string; name: string; type: string; pages: number; warnings: string[] };
-export type DgResults = { outcome: string; outcome_text: string; summary: Record<string, number> };
-export type DgProject = { id: string; job_ref: string; files: DgFile[]; results: DgResults | null };
+export type { DgDetails as DgDetailsIn, DgFile, DgProject, DgResults };
 
 export class EngineError extends Error {
   constructor(
@@ -24,7 +23,7 @@ const isTimeout = (e: unknown) => {
   return name === "TimeoutError" || name === "AbortError";
 };
 
-async function call(path: string, user: ActingUser, init: RequestInit = {}, timeoutMs?: number): Promise<Response> {
+export async function engineCall(path: string, user: ActingUser, init: RequestInit = {}, timeoutMs?: number): Promise<Response> {
   try {
     return await engineFetch(path, user, init, timeoutMs);
   } catch (e) {
@@ -35,15 +34,29 @@ async function call(path: string, user: ActingUser, init: RequestInit = {}, time
   }
 }
 
-async function fail(res: Response): Promise<never> {
-  let detail = `DesignGuard engine error (${res.status}).`;
+/** Engine `{detail}` as a readable message: a string, or the first `msg` of a pydantic 422 list. */
+export async function engineDetail(res: Response): Promise<string> {
   try {
-    const body = await res.json();
-    if (typeof body?.detail === "string") detail = body.detail;
+    const d = (await res.json())?.detail;
+    if (typeof d === "string") return d;
+    if (Array.isArray(d) && typeof d[0]?.msg === "string") return d[0].msg;
   } catch {
     /* keep default */
   }
-  throw new EngineError(res.status, detail);
+  return `DesignGuard engine error (${res.status}).`;
+}
+
+async function fail(res: Response): Promise<never> {
+  throw new EngineError(res.status, await engineDetail(res));
+}
+
+const call = engineCall;
+
+/** JSON call to the engine with the same error mapping as the rest of this module. */
+export async function engineJson<T>(path: string, user: ActingUser, init: RequestInit = {}, timeoutMs?: number): Promise<T> {
+  const res = await call(path, user, init, timeoutMs);
+  if (!res.ok) await fail(res);
+  return (await res.json()) as T;
 }
 
 const jsonInit = (body: unknown): RequestInit => ({
@@ -59,8 +72,11 @@ export async function getJobProject(jobRef: string, user: ActingUser): Promise<D
   return (await res.json()) as DgProject;
 }
 
+/** The RDMS job fields DesignGuard mirrors; they are read-only on the DesignGuard side. */
+export type JobLike = { jobRef: string; title: string; state: string; address: string; suburb: string; lot: string | null };
+
 export async function ensureJobProject(
-  job: { jobRef: string; title: string; state: string; address: string; suburb: string; lot: string | null },
+  job: JobLike,
   user: ActingUser,
 ): Promise<DgProject> {
   const existing = await getJobProject(job.jobRef, user);
@@ -102,4 +118,18 @@ export async function runAssessment(projectId: string, user: ActingUser): Promis
   const res = await call(`/api/projects/${encodeURIComponent(projectId)}/assess`, user, { method: "POST" }, LONG_MS);
   if (!res.ok) await fail(res);
   return (await res.json()) as DgResults;
+}
+
+/** Save the editable project details. Name, state, address, suburb and lot always come from the RDMS job. */
+export async function saveJobDetails(job: JobLike, details: DgDetails, user: ActingUser): Promise<DgProject> {
+  const project = await ensureJobProject(job, user);
+  const { council, estate, client, zone, overlays, density_code, drafter, revision } = details;
+  return engineJson<DgProject>(`/api/projects/${encodeURIComponent(project.id)}`, user, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: job.title, state: job.state, address: job.address, suburb: job.suburb, lot: job.lot ?? "",
+      council, estate, client, zone, overlays, density_code, drafter, revision,
+    }),
+  });
 }

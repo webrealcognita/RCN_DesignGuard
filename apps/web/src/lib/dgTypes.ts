@@ -1,0 +1,296 @@
+/** DesignGuard engine shapes, client-safe (no server imports). Mirrors services/designguard/app/main.py. */
+
+export type Outcome = "ACTION_REQUIRED" | "REVIEW_REQUIRED" | "NO_BREACHES";
+export type Status = "FAIL" | "REVIEW" | "VERIFY" | "PASS";
+
+/** Never "compliant": the best outcome is "No breaches found". */
+export const OUTCOME_LABEL: Record<Outcome, string> = {
+  ACTION_REQUIRED: "Action required",
+  REVIEW_REQUIRED: "Review required",
+  NO_BREACHES: "No breaches found",
+};
+
+export const ACTION_STAGES = ["Open", "In progress", "Re-check", "Sign-off", "Closed"] as const;
+export type ActionStage = (typeof ACTION_STAGES)[number];
+
+export type DgLibrary = { id: string; name: string; status: string; rule_count: number };
+
+/** GET /api/meta. `libraries` is the rules catalogue keyed by layer (national, state, councils, estates, clients). */
+export type DgMeta = {
+  version: string;
+  states: string[];
+  zones: string[];
+  overlays: string[];
+  libraries: {
+    states_configured?: string[];
+    councils?: Record<string, DgLibrary[]>;
+    estates?: Record<string, DgLibrary[]>;
+    clients?: DgLibrary[] | Record<string, DgLibrary[]>;
+  } & Record<string, unknown>;
+  measures: Record<string, { label: string; unit: string }>;
+  derived: Record<string, { label: string; unit: string }>;
+};
+
+export type DgEvidence = {
+  source: string;
+  text?: string;
+  page?: number;
+  value?: number;
+  [k: string]: unknown;
+};
+
+export type DgFile = {
+  id: string;
+  name: string;
+  key: string;
+  type: string;
+  pages: number;
+  measures: Record<string, DgEvidence[]>;
+  warnings: string[];
+  uploaded: string;
+};
+
+export type DgFinding = {
+  fid: string;
+  rule_id: string;
+  id: string;
+  title: string;
+  layer: string | null;
+  library: string | null;
+  library_status: string | null;
+  clause: string | null;
+  severity: string;
+  validated: boolean;
+  measure: string | null;
+  type: string;
+  status: Status;
+  requirement: string;
+  actual: string;
+  evidence: DgEvidence[];
+  location: string;
+  explanation: string;
+  corrective_action: string;
+};
+
+/** One entry of `results.measures` (base or derived). */
+export type DgMeasurement = {
+  label: string;
+  unit: string;
+  value: number | null;
+  source: "manual" | "drawing" | "derived" | null;
+  reason?: "missing" | "conflict";
+  conflict?: boolean;
+  discrepancy?: boolean;
+  derived: boolean;
+};
+
+export type DgResults = {
+  assessed_at: string;
+  outcome: Outcome;
+  outcome_text: string;
+  summary: Record<Status, number>;
+  rules_applied: number;
+  rules_validated: number;
+  rules_draft: number;
+  not_applicable: { rule_id: string; title: string; layer: string | null }[];
+  findings: DgFinding[];
+  measures: Record<string, DgMeasurement>;
+};
+
+/** One entry of GET /api/projects/{pid}/measurements (engine.resolve). */
+export type DgResolvedMeasure = {
+  key: string;
+  label: string;
+  unit: string;
+  derived: boolean;
+  value: number | null;
+  source: "manual" | "drawing" | "derived" | null;
+  evidence: DgEvidence[];
+  drawing_value?: number | null;
+  drawing_values?: DgEvidence[];
+  manual_value?: number | null;
+  conflict?: boolean;
+  discrepancy?: boolean;
+  reason?: "missing" | "conflict";
+  inputs?: string[];
+  missing_inputs?: string[];
+};
+
+export type DgAction = {
+  id: string;
+  fid: string;
+  rule_id: string;
+  title: string;
+  finding_status: Status;
+  clause: string | null;
+  location: string | null;
+  action: string | null;
+  status: ActionStage;
+  owner: string;
+  due: string;
+  note: string;
+  signed_off_by: string;
+  created: string;
+  /** Present on GET /api/actions (all projects). */
+  project_id?: string;
+  project?: string;
+};
+
+export type DgDetails = {
+  council: string;
+  estate: string;
+  client: string;
+  zone: string;
+  overlays: string[];
+  density_code: string;
+  drafter: string;
+  revision: string;
+};
+
+export type DgProject = DgDetails & {
+  id: string;
+  job_ref: string;
+  created: string;
+  name: string;
+  state: string;
+  suburb: string;
+  address: string;
+  lot: string;
+  files: DgFile[];
+  manual: Record<string, number>;
+  results: DgResults | null;
+  actions: DgAction[];
+};
+
+/** GET /api/projects (list row). */
+export type DgProjectRow = {
+  id: string;
+  name: string;
+  state: string | null;
+  created: string | null;
+  outcome: Outcome | null;
+  address: string | null;
+  suburb: string | null;
+  revision: string | null;
+  summary: Record<Status, number> | null;
+  job_ref: string | null;
+};
+
+/** GET /api/projects/{pid}/rules */
+export type DgRuleRow = {
+  id: string;
+  title: string;
+  layer: string | null;
+  library: string;
+  validated: boolean;
+  clause: string | null;
+  applies: boolean;
+};
+
+/** GET /api/rules */
+export type DgLibraryRule = {
+  id: string;
+  title: string;
+  layer: string | null;
+  library: string;
+  library_status: string | null;
+  library_version: string | number | null;
+  validated: boolean;
+  validated_by: string | null;
+  validated_on: string | null;
+  clause: string | null;
+  source: string | null;
+};
+
+/** GET /api/activity */
+export type DgActivity = {
+  ts: string;
+  actor: string;
+  actor_id: string | null;
+  kind: string;
+  text: string;
+  project_id: string | null;
+  project: string | null;
+  job_ref: string | null;
+  [k: string]: unknown;
+};
+
+export type GuideCellStatus = "match" | "mismatch" | "source_needed" | "needs_judgement" | "not_in_reference";
+
+/** GET /api/guides (list row). */
+export type DgGuideSummary = {
+  id: string;
+  name: string;
+  authority: string;
+  authority_slug: string;
+  state: string;
+  uploaded_on: string;
+  readable: boolean;
+  rows_confirmed_by: string | null;
+  published_on: string | null;
+  rows: number;
+  cells: number;
+  decided: number;
+  counts: Record<GuideCellStatus, number>;
+};
+
+export type DgGuideCellResult = {
+  status: GuideCellStatus;
+  guide: number | null;
+  rcodes: number | null;
+  unit: string;
+  table: string;
+  clause: string;
+  page: number | null;
+  note: string;
+};
+
+export type DgGuideReview = {
+  decision: string;
+  value: string | null;
+  citation: string | null;
+  note: string | null;
+  by: string;
+  on: string;
+};
+
+export type DgGuideRow = {
+  id: string;
+  item: string;
+  sub: string;
+  key: string | null;
+  values: Record<string, string | null>;
+  principle: string;
+  reference: string;
+  guide_status: string;
+  page: number;
+  results: Record<string, DgGuideCellResult>;
+  review: Record<string, DgGuideReview>;
+};
+
+/** GET /api/guides/{gid} (full guide). */
+export type DgGuide = {
+  id: string;
+  name: string;
+  authority: string;
+  authority_slug: string;
+  state: string;
+  uploaded_on: string;
+  links: { label?: string; url: string }[];
+  rows_confirmed_by: string | null;
+  rows_confirmed_on: string | null;
+  published_on: string | null;
+  changed_cells: [string, string][];
+  readable: boolean;
+  codes: string[];
+  rows: DgGuideRow[];
+  compared_on?: string;
+  published_rules?: number;
+};
+
+/** GET /api/reference/wa-rcodes. */
+export type DgReference = {
+  verified: boolean;
+  items?: Record<string, unknown>[];
+  [k: string]: unknown;
+};
