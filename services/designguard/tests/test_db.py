@@ -1,7 +1,7 @@
 import pytest
 import sqlalchemy
 
-from app.db import assert_test_database, get_engine, normalise_url
+from app.db import assert_test_database, get_engine, normalise_url, truncate_all
 
 
 def test_normalise_url():
@@ -21,3 +21,10 @@ def test_guard_refuses_non_test_database():
 def test_migration_creates_designguard_tables():
     names = set(sqlalchemy.inspect(get_engine()).get_table_names(schema="designguard"))
     assert {"projects", "file_texts", "activity", "alembic_version"} <= names
+
+
+def test_truncate_all_refuses_non_test_database(monkeypatch):
+    real = get_engine().url.render_as_string(hide_password=False)
+    monkeypatch.setenv("DG_DATABASE_URL", real.rsplit("/", 1)[0] + "/rcn")
+    with pytest.raises(RuntimeError):
+        truncate_all()

@@ -83,6 +83,7 @@ def assert_test_database(url: str) -> None:
 
 
 def truncate_all() -> None:
+    assert_test_database(_env_url())
     with get_engine().begin() as conn:
         conn.execute(sa.text(
             f"TRUNCATE {SCHEMA}.activity, {SCHEMA}.file_texts, {SCHEMA}.projects RESTART IDENTITY CASCADE"))
