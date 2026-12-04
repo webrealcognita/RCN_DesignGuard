@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { addStoredDrawing, ensureJobProject } from "@/lib/designguard";
+import { addStoredDrawing, ensureJobProject, type DgFile } from "@/lib/designguard";
 import { engineErr, err, guard } from "@/lib/dgRoute";
 import { actingUser } from "@/lib/engine";
 import { deleteStoredFile, jobFileKey, writeStoredFile } from "@/lib/fileStore";
@@ -10,11 +10,17 @@ import { deleteStoredFile, jobFileKey, writeStoredFile } from "@/lib/fileStore";
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 50 * 1024 * 1024;
+const MULTIPART_ALLOWANCE = 1024 * 1024;
 
 export async function POST(req: Request, { params }: { params: { ref: string } }) {
   const g = await guard(params.ref, "designguard.assess");
   if (g instanceof NextResponse) return g;
   const { s, job } = g;
+
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BYTES + MULTIPART_ALLOWANCE) {
+    return err("File is larger than 50 MB.", 413);
+  }
 
   let upload: FormDataEntryValue | null = null;
   try {
@@ -32,6 +38,7 @@ export async function POST(req: Request, { params }: { params: { ref: string } }
   const key = jobFileKey(job.jobRef, id);
   let stored = false;
   let recorded = false;
+  let file: DgFile;
   try {
     const project = await ensureJobProject(job, user);
     await writeStoredFile(key, new Uint8Array(await upload.arrayBuffer()));
@@ -43,12 +50,15 @@ export async function POST(req: Request, { params }: { params: { ref: string } }
       },
     });
     recorded = true;
-    const file = await addStoredDrawing(project.id, id, key, upload.name, user);
-    await audit("designguard.upload", { userId: s.userId, jobRef: job.jobRef, detail: { fileId: id, name: upload.name } });
-    return NextResponse.json({ file });
+    file = await addStoredDrawing(project.id, id, key, upload.name, user);
   } catch (e) {
     if (recorded) await db.file.delete({ where: { id } }).catch(() => undefined);
     if (stored) await deleteStoredFile(key).catch(() => undefined);
     return engineErr(e);
   }
+  // The engine has accepted the file: never clean up from here on; an audit failure is not fatal.
+  await audit("designguard.upload", {
+    userId: s.userId, jobRef: job.jobRef, detail: { fileId: id, name: upload.name },
+  }).catch((e) => console.error("designguard.upload audit failed", e));
+  return NextResponse.json({ file });
 }

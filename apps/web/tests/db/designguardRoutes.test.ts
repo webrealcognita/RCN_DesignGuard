@@ -5,6 +5,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { db } from "@/lib/db";
 import { seed } from "../../prisma/seed";
 
+const auditState = vi.hoisted(() => ({ fail: false }));
+vi.mock("@/lib/audit", async (orig) => {
+  const real = await orig<typeof import("@/lib/audit")>();
+  return {
+    audit: (...a: Parameters<typeof real.audit>) =>
+      auditState.fail ? Promise.reject(new Error("audit down")) : real.audit(...a),
+  };
+});
 const mockSession = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => mockSession.current }));
 
@@ -76,6 +84,37 @@ test("upload stores bytes, records core.files and calls the engine with the key"
   expect(url).toBe("http://engine.test/api/projects/p1/stored-files");
   expect(JSON.parse(init.body)).toEqual({ file_id: rows[0].id, key: rows[0].key, name: "plan.pdf" });
   expect(await db.auditLog.count({ where: { action: "designguard.upload", jobRef: REF } })).toBe(1);
+});
+
+test("audit failure after engine accepts keeps the file and row", async () => {
+  auditState.fail = true;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  try {
+    fetchMock
+      .mockResolvedValueOnce(json(project))
+      .mockResolvedValueOnce(json({ id: "f1", name: "plan.pdf", type: "pdf", pages: 1, warnings: [] }));
+    const res = await upload(req("plan.pdf"), params);
+    expect(res.status).toBe(200);
+    expect(await db.file.count()).toBe(1);
+    expect(await filesOnDisk()).toHaveLength(1);
+  } finally {
+    auditState.fail = false;
+    vi.restoreAllMocks();
+  }
+});
+
+test("oversize upload is refused before reading the body", async () => {
+  const r = new Request("http://web.test/x", {
+    method: "POST",
+    headers: { "content-length": String(60 * 1024 * 1024) },
+    body: "x",
+  });
+  const res = await upload(r, params);
+  expect(res.status).toBe(413);
+  expect(await res.json()).toEqual({ error: "File is larger than 50 MB." });
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(await db.file.count()).toBe(0);
+  expect(await filesOnDisk()).toEqual([]);
 });
 
 test("upload cleans up when engine rejects", async () => {
