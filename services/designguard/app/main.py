@@ -298,7 +298,7 @@ def original(pid: str, fid: str, user=require("designguard.view")):
 
 # ------------------------------------------------------------------ training example
 @app.post("/api/demo")
-def demo():
+def demo(user=require("designguard.assess")):
     _refuse_direct_upload()
     p = storage.create({
         "name": "Training - Lot 214 Example Court (fictional)", "state": "VIC", "suburb": "Riverbend (fictional)",
@@ -306,7 +306,7 @@ def demo():
         "council": "sample-city-council", "zone": "GRZ1", "overlays": ["BMO"], "estate": "riverbend-estate",
         "client": "demo-builder", "drafter": "Training", "revision": "B"})
     _ingest(p, SAMPLES_DIR / "RCN_training_drawings.pdf", "RCN_training_drawings.pdf")
-    activity.record("project_created", "Loaded the training example", p)
+    activity.record("project_created", "Loaded the training example", p, actor=actor(user))
     return storage.load(p["id"])
 
 
@@ -404,7 +404,8 @@ def update_action(pid: str, aid: str, body: ActionUpdate, user=require("designgu
     if body.status == "Closed":
         identity.check(user, "designguard.action.signoff")
         fields["signed_off_by"] = reviewer_name(user, body.signed_off_by)
-        if not (fields["signed_off_by"] or a.get("signed_off_by", "")).strip():
+        stored = "" if user is not None else a.get("signed_off_by", "")  # platform: never reuse a stored name
+        if not (fields["signed_off_by"] or stored).strip():
             raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
     elif user is not None:
         fields["signed_off_by"] = ""  # platform mode: only a sign-off by the signed-in reviewer is recorded
