@@ -1,0 +1,65 @@
+import Box from "@mui/material/Box";
+import type { ReactNode } from "react";
+
+/** Outlined field look from the sign-in form (SignInForm.tsx), at the 44px control height. */
+export const fieldSx = {
+  height: 44,
+  width: "100%",
+  minWidth: 0,
+  borderRadius: "12px",
+  bgcolor: "var(--subtle)",
+  fontSize: 15,
+  color: "var(--text)",
+  transition: "box-shadow .2s var(--ease), background-color .2s var(--ease)",
+  "& .MuiOutlinedInput-notchedOutline": { borderColor: "var(--border)", transition: "border-color .2s var(--ease)" },
+  "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "var(--border-strong)" },
+  "&.Mui-focused": { bgcolor: "var(--surface)", boxShadow: "0 0 0 4px color-mix(in srgb, var(--teal) 14%, transparent)" },
+  "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "var(--teal)", borderWidth: "1.5px" },
+  "&.Mui-disabled": { bgcolor: "var(--subtle)", opacity: 0.7 },
+  "& input": { py: 0, height: "100%" },
+  "& input::placeholder": { color: "var(--muted)", opacity: 0.7 },
+  "& .MuiSelect-select": { display: "flex", alignItems: "center", minWidth: 0, py: 0, height: "100% !important" },
+  "& .MuiSelect-icon": { color: "var(--muted)", right: 12, top: "50%", transform: "translateY(-50%)", transition: "transform .2s var(--ease)" },
+  "& .MuiSelect-iconOpen": { transform: "translateY(-50%) rotate(180deg)" },
+  "& .MuiSelect-select.MuiOutlinedInput-input": { pr: 5 },
+};
+
+/** Menu paper for MUI Select, matching the card surface. */
+export const menuProps = {
+  PaperProps: {
+    sx: {
+      mt: 0.75, borderRadius: "12px", border: "1px solid var(--border)", bgcolor: "var(--surface)", backgroundImage: "none",
+      boxShadow: "0 2px 6px rgba(7,23,28,.08), 0 24px 48px rgba(7,23,28,.16)", maxHeight: 360,
+      "& .MuiMenuItem-root": {
+        mx: 0.75, my: 0.25, px: 1.25, borderRadius: "8px", fontSize: 14.5, minHeight: 40, whiteSpace: "normal",
+        "&.Mui-selected": { bgcolor: "color-mix(in srgb, var(--teal) 10%, transparent)", fontWeight: 600 },
+        "&.Mui-selected:hover, &:hover": { bgcolor: "color-mix(in srgb, var(--teal) 7%, transparent)" },
+      },
+    },
+  },
+};
+
+/** Field label (13px, 650) above the control, as on the sign-in form. */
+export function FieldLabel({ id, htmlFor, children }: { id?: string; htmlFor?: string; children: ReactNode }) {
+  return (
+    <Box
+      component="label"
+      id={id}
+      htmlFor={htmlFor}
+      sx={{ fontSize: 13, fontWeight: 650, letterSpacing: ".01em", color: "var(--heading)", lineHeight: 1.4 }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+/** Label + control (+ hint) stacked with 8px rhythm. */
+export function FormField({ id, label, hint, children }: { id: string; label: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1, alignContent: "start", minWidth: 0 }}>
+      <FieldLabel id={`${id}-label`} htmlFor={id}>{label}</FieldLabel>
+      {children}
+      {hint && <Box sx={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 }}>{hint}</Box>}
+    </Box>
+  );
+}

@@ -18,9 +18,11 @@ export type DgLibrary = { id: string; name: string; status: string; rule_count: 
 /** GET /api/meta. `libraries` is the rules catalogue keyed by layer (national, state, councils, estates, clients). */
 export type DgMeta = {
   version: string;
-  states: string[];
+  /** Code → name, e.g. VIC → Victoria (config.STATES). */
+  states: Record<string, string>;
   zones: string[];
-  overlays: string[];
+  /** Code → description, e.g. BMO → Bushfire Management Overlay (config.OVERLAYS). */
+  overlays: Record<string, string>;
   libraries: {
     states_configured?: string[];
     councils?: Record<string, DgLibrary[]>;

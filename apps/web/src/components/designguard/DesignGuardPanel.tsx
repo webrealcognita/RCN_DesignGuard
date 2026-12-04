@@ -1,112 +1,74 @@
-"use client";
-
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import NextLink from "next/link";
+import type { ReactNode } from "react";
+import AppButton from "@/components/ui/AppButton";
+import Icon from "@/components/ui/Icon";
+import KpiTile from "@/components/ui/KpiTile";
+import SectionCard from "@/components/ui/SectionCard";
+import { plural } from "@/lib/dgFormat";
+import { OUTCOME_LABEL, type DgResults, type Status } from "@/lib/dgTypes";
+import OutcomeBanner from "./OutcomeBanner";
 
 export type PanelFile = { id: string; name: string; pages: number };
-export type PanelResults = { outcome_text: string; summary: Record<string, number> };
 
-const STATUSES = ["FAIL", "REVIEW", "VERIFY", "PASS"] as const;
+const OUTCOME_STATUS: Record<DgResults["outcome"], Status> = { ACTION_REQUIRED: "FAIL", REVIEW_REQUIRED: "VERIFY", NO_BREACHES: "PASS" };
 
-function Tag({ status, count }: { status: (typeof STATUSES)[number]; count: number }) {
-  const v = status.toLowerCase();
-  return (
-    <Box
-      component="span"
-      sx={{
-        px: 1.25, py: 0.5, borderRadius: 1, fontSize: 13, fontWeight: 700,
-        color: `var(--${v})`, background: `var(--${v}-bg)`,
-      }}
-    >
-      {status} {count}
-    </Box>
-  );
-}
-
+/** DesignGuard summary on the job page: drawings, outcome, and the way into the workspace (uploads live there). */
 export default function DesignGuardPanel({
-  jobRef, files, results, canAssess, loadError = false,
+  jobRef, files, results, loadError = false, notice, unavailable = false,
 }: {
   jobRef: string;
   files: PanelFile[];
-  results: PanelResults | null;
-  canAssess: boolean;
+  results: DgResults | null;
   /** The engine answered but the job's project could not be read: never claim there are no drawings. */
   loadError?: boolean;
+  /** Engine status line shown under the title. */
+  notice?: ReactNode;
+  /** The engine is down: show the notice only, never an empty "no drawings" state. */
+  unavailable?: boolean;
 }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const base = `/api/jobs/${encodeURIComponent(jobRef)}/designguard`;
-
-  async function send(url: string, init: RequestInit): Promise<void> {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(url, init);
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) setError(typeof body?.error === "string" ? body.error : `Request failed (${res.status}).`);
-    } catch {
-      setError("Could not reach the platform. Try again.");
-    } finally {
-      setBusy(false);
-      router.refresh();
-    }
-  }
-
-  function upload(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    if (!file) return;
-    const form = new FormData();
-    form.append("file", file);
-    void send(`${base}/files`, { method: "POST", body: form }).then(() => {
-      input.value = "";
-    });
-  }
-
+  const pages = files.reduce((n, f) => n + (f.pages || 0), 0);
   return (
-    <Box component="section" sx={{ mt: 3 }}>
-      <Typography variant="h6" component="h2" fontWeight={700}>DesignGuard</Typography>
-      {error && <Alert severity="error" sx={{ my: 1 }}>{error}</Alert>}
-      {loadError ? (
-        <Alert severity="error" sx={{ my: 1 }}>Could not load DesignGuard data. Try again shortly.</Alert>
-      ) : files.length === 0 ? (
-        <Typography color="text.secondary" sx={{ my: 1 }}>No drawings uploaded yet.</Typography>
-      ) : (
-        <Stack component="ul" sx={{ listStyle: "none", p: 0, my: 1 }} gap={0.5}>
-          {files.map((f) => (
-            <li key={f.id}>
-              {f.name} <Typography component="span" color="text.secondary">({f.pages} {f.pages === 1 ? "page" : "pages"})</Typography>
-            </li>
-          ))}
-        </Stack>
-      )}
-      {results && (
-        <Box sx={{ my: 2 }}>
-          <Typography fontWeight={700}>{results.outcome_text}</Typography>
-          <Stack direction="row" gap={1} sx={{ mt: 1 }}>
-            {STATUSES.map((s) => <Tag key={s} status={s} count={results.summary[s] ?? 0} />)}
-          </Stack>
-        </Box>
-      )}
-      {canAssess && (
-        <Stack direction="row" alignItems="center" gap={2} sx={{ mt: 1 }}>
-          <input
-            type="file"
-            accept=".pdf,.dxf"
-            aria-label="Upload drawing (PDF or DXF)"
-            disabled={busy}
-            onChange={(e) => upload(e.currentTarget)}
-          />
-          <Button variant="contained" disabled={busy || files.length === 0} onClick={() => void send(`${base}/assess`, { method: "POST" })}>
-            Run assessment
-          </Button>
-        </Stack>
-      )}
-    </Box>
+    <SectionCard
+      title="DesignGuard"
+      subtitle="Drawing compliance and QA against layered national, state, council, estate and client rules."
+      actions={
+        <AppButton
+          variant="primary"
+          component={NextLink}
+          href={`/jobs/${jobRef}/designguard`}
+          endIcon={<Icon name="arrow" size={18} strokeWidth={2.2} />}
+        >
+          Open DesignGuard
+        </AppButton>
+      }
+    >
+      <Box sx={{ display: "grid", gap: 2 }}>
+        {notice}
+        {loadError ? (
+          <Alert severity="error">Could not load DesignGuard data. Try again shortly.</Alert>
+        ) : (
+          !unavailable && (
+            <>
+              <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 1.5 }}>
+                <KpiTile
+                  label="Drawings"
+                  value={files.length}
+                  hint={files.length ? `${plural(pages, "page")} · ${files.map((f) => f.name).join(", ")}` : "No drawings uploaded yet."}
+                />
+                <KpiTile
+                  label="Assessment"
+                  value={results ? OUTCOME_LABEL[results.outcome] : "Not run yet"}
+                  tone={results ? OUTCOME_STATUS[results.outcome] : "neutral"}
+                  hint={results ? `${plural(results.rules_applied, "rule")} checked` : files.length ? "Drawings are ready to assess." : "Upload drawings in DesignGuard first."}
+                />
+              </Box>
+              {results && <OutcomeBanner results={results} />}
+            </>
+          )
+        )}
+      </Box>
+    </SectionCard>
   );
 }
