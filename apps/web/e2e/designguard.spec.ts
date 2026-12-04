@@ -236,3 +236,162 @@ for (const v of VARIANTS) {
     });
   });
 }
+
+// ---------------------------------------------------------------- task 3: measurements, results, report
+const VIC = "A1-0002-26";
+const SHOTS3 = "test-results/screens/task-3";
+const api = (path = "") => `/api/jobs/${VIC}/designguard${path}`;
+
+/** VIC job with details, the training drawing and a fresh assessment (or none when `assess` is false). */
+async function prepareVic(page: Page, assess = true): Promise<void> {
+  await ensureScreenshotData(page);
+  const proj = await (await page.request.get(api())).json();
+  if (!proj.project?.files?.length) {
+    const post = await page.request.post(api("/files"), {
+      multipart: { file: { name: DRAWING_NAME, mimeType: "application/pdf", buffer: fs.readFileSync(DRAWING) } },
+    });
+    expect(post.ok()).toBe(true);
+  }
+  // Saving an empty measurement set clears manual entries and results.
+  expect((await page.request.put(api("/measurements"), { data: {} })).ok()).toBe(true);
+  if (assess) expect((await page.request.post(api("/assess"))).ok()).toBe(true);
+}
+
+test("reviewer runs the training assessment and reads a FAIL finding with clause and corrective action", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await prepareVic(page, false);
+  await page.goto(workspace(VIC, "results"));
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Not run yet" })).toBeVisible();
+  await main.getByRole("button", { name: "Run assessment" }).click();
+  await expect(main.getByRole("status").filter({ hasText: /rules checked/ })).toBeVisible();
+  await expect(main.getByRole("link", { name: /^Results: / })).toHaveAttribute("aria-current", "step");
+
+  const card = main.getByRole("article", { name: /: FAIL$/ }).first();
+  await expect(card).toBeVisible();
+  for (const label of ["Required", "Design", "Location", "Clause", "Why it was flagged", "Corrective action"]) {
+    await expect(card.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(card.getByRole("heading", { level: 3 })).toHaveText(/^F-\d+ \S/);
+  // Default view is "Needs attention": no PASS card until it is asked for.
+  await expect(main.getByRole("article", { name: /: PASS$/ })).toHaveCount(0);
+  await main.getByRole("button", { name: /^PASS \d+$/ }).click();
+  await expect(main.getByRole("article", { name: /: PASS$/ }).first()).toBeVisible();
+  await expect(main.getByRole("button", { name: /^Create tracked action$/ })).toHaveCount(0);
+  await expect(page.getByText(/compliant/i)).toHaveCount(0);
+
+  // Creating a tracked action marks the finding as tracked.
+  await main.getByRole("button", { name: /^FAIL \d+$/ }).click();
+  const first = main.getByRole("article", { name: /: FAIL$/ }).first();
+  await first.getByRole("button", { name: "Create tracked action" }).click();
+  await page.getByRole("button", { name: "Drafting team" }).click();
+  await page.getByRole("button", { name: "Create action" }).click();
+  await expect(first.getByText("Tracked on Actions board")).toBeVisible();
+});
+
+test("manual measurement that differs is flagged and re-run shows it", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await prepareVic(page, false);
+  const measures = (await (await page.request.get(api("/measurements"))).json()) as Record<
+    string,
+    { label: string; unit: string; drawing_value: number | null; derived: boolean }
+  >;
+  const m = Object.values(measures).find((x) => !x.derived && x.drawing_value !== null)!;
+  expect(m, "the training drawing yields at least one value").toBeTruthy();
+
+  await page.goto(workspace(VIC, "measurements"));
+  const main = page.getByRole("main");
+  const row = main.getByRole("row", { name: new RegExp(`^${m.label}`) });
+  await expect(row.getByRole("cell").nth(1)).toContainText(DRAWING_NAME);
+  await expect(main.getByRole("heading", { name: "Calculated" })).toBeVisible();
+
+  const input = main.getByLabel(new RegExp(`^${m.label}, manual entry`));
+  await input.fill(String(m.drawing_value! + 1));
+  await expect(main.getByText("Unsaved changes")).toBeVisible();
+  await main.getByRole("button", { name: "Save and run assessment" }).click();
+  await expect(page).toHaveURL(/\?step=results$/);
+  await expect(main.getByRole("status").filter({ hasText: /rules checked/ })).toBeVisible();
+
+  await main.getByRole("link", { name: /^Measurements/ }).click();
+  const again = main.getByRole("row", { name: new RegExp(`^${m.label}`) });
+  await expect(again.getByRole("cell").nth(3)).toContainText("differs from drawing");
+  await expect(main.getByLabel(new RegExp(`^${m.label}, manual entry`))).toHaveValue(String(m.drawing_value! + 1));
+
+  // The engine's validation errors show inline.
+  await main.getByLabel(new RegExp(`^${m.label}, manual entry`)).fill("-3");
+  await main.getByRole("button", { name: "Save measurements" }).click();
+  await expect(main.getByRole("alert").filter({ hasText: "Measurements cannot be negative." })).toBeVisible();
+  await main.getByLabel(new RegExp(`^${m.label}, manual entry`)).fill("abc");
+  await main.getByRole("button", { name: "Save measurements" }).click();
+  await expect(main.getByRole("alert").filter({ hasText: "enter a number" })).toBeVisible();
+});
+
+test("report PDF and marked-up drawing download with application/pdf", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await prepareVic(page);
+  await page.goto(workspace(VIC, "report"));
+  const main = page.getByRole("main");
+  const pdf = main.getByRole("link", { name: "Open PDF report" });
+  await expect(pdf).toHaveAttribute("target", "_blank");
+  const res = await page.request.get((await pdf.getAttribute("href"))!);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/pdf");
+
+  const marked = main.getByRole("link", { name: `Open marked-up ${DRAWING_NAME}` });
+  await expect(main.getByText(`Marked-up ${DRAWING_NAME}`)).toBeVisible();
+  const mres = await page.request.get((await marked.getAttribute("href"))!);
+  expect(mres.status()).toBe(200);
+  expect(mres.headers()["content-type"]).toContain("application/pdf");
+
+  const csv = await page.request.get((await main.getByRole("link", { name: "Download CSV" }).getAttribute("href"))!);
+  expect(csv.status()).toBe(200);
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+});
+
+test("changing details clears results and Results says Not run yet", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await prepareVic(page);
+  await page.goto(workspace(VIC, "details"));
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: /^Results: / })).toBeVisible();
+  await main.getByLabel("Revision").fill(`R${Date.now() % 1000}`);
+  await main.getByRole("button", { name: "Save details" }).click();
+  await expect(page.getByText("Details saved. Re-run the assessment to update the results.")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Results: Not run yet" })).toBeVisible();
+  await main.getByRole("link", { name: /^Results/ }).click();
+  await expect(main.getByRole("heading", { name: "Not run yet" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Run assessment" })).toBeVisible();
+  await main.getByRole("link", { name: /^Report/ }).click();
+  await expect(main.getByText("Run the assessment first")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Open PDF report" })).toHaveCount(0);
+});
+
+test("the Results step is coloured by the outcome, not a plain green tick", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await prepareVic(page);
+  await page.goto(workspace(VIC, "drawings"));
+  const results = page.getByRole("main").getByRole("link", { name: /^Results: / });
+  const tone = await results.locator("[data-tone]").getAttribute("data-tone");
+  expect(["fail", "verify", "pass"]).toContain(tone);
+});
+
+for (const v of VARIANTS.slice(0, 3)) {
+  test.describe(`task-3 screenshots ${v.name}`, () => {
+    test.use({ viewport: v.viewport, colorScheme: v.colorScheme, reducedMotion: "reduce" });
+
+    test(`measurements, results and report steps (${v.name})`, async ({ page }) => {
+      fs.mkdirSync(SHOTS3, { recursive: true });
+      await signInAs(page, "reviewer@rcn.test");
+      await prepareVic(page);
+      for (const step of ["measurements", "results", "report"]) {
+        await page.goto(workspace(VIC, step));
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        if (step === "results") await expect(page.getByRole("article").first()).toBeVisible();
+        await page.screenshot({ path: `${SHOTS3}/${step}-${v.name}.png`, fullPage: true });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `${step} scrolls sideways at ${v.name}`).toBeLessThanOrEqual(0);
+      }
+    });
+  });
+}

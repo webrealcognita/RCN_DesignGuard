@@ -19,6 +19,13 @@ export function formatStamp(iso: string | null | undefined): string {
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** "4.5 m", "33.33%", "Not set": at most two decimals, trailing zeros dropped. */
+export function fmtValue(v: number | null | undefined, unit: string): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return "Not set";
+  const n = String(Math.round(v * 100) / 100);
+  return unit === "%" ? `${n}%` : unit ? `${n} ${unit}` : n;
+}
+
 export const OUTCOME_TONE: Record<Outcome, TagTone> = {
   ACTION_REQUIRED: "fail",
   REVIEW_REQUIRED: "verify",

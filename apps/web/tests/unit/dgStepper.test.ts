@@ -70,9 +70,28 @@ describe("stepState", () => {
     expect(s.done.results).toBe(true);
     expect(stepState(project({ files: [file("a")], results: results("NO_BREACHES") })).sub.results).toBe("No breaches found");
   });
+
+  test("the Results step carries the outcome colour, never a plain green tick, and Report is not ticked", () => {
+    const tone = (o: DgResults["outcome"]) => stepState(project({ files: [file("a")], results: results(o) })).tone;
+    expect(tone("ACTION_REQUIRED").results).toBe("fail");
+    expect(tone("REVIEW_REQUIRED").results).toBe("verify");
+    expect(tone("NO_BREACHES").results).toBe("pass");
+    expect(tone("ACTION_REQUIRED").report).toBeNull();
+    expect(stepState(project({ files: [file("a")] })).tone.results).toBeNull();
+    expect(stepState(project({ files: [file("a")], results: results("ACTION_REQUIRED") })).done.report).toBe(false);
+  });
 });
 
 describe("Stepper", () => {
+  test("an Action required outcome marks Results with the fail colour, not the done gradient", () => {
+    const state = stepState(project({ files: [file("a")], results: results("ACTION_REQUIRED") }));
+    const html = renderToStaticMarkup(createElement(Stepper, { state, current: "drawings", onSelect: () => undefined }));
+    const results_ = [...html.matchAll(/<li [^>]*>.*?<\/li>/g)].map((m) => m[0])[3];
+    expect(results_).toContain('data-tone="fail"');
+    expect(results_).not.toContain('d="m5 12 5 5 9-10"');
+    expect(html.match(/data-tone="/g)).toHaveLength(1);
+  });
+
   test("five step links in order, the current one marked, labels with sub-labels", () => {
     const state = stepState(project({ files: [file("a")] }));
     const html = renderToStaticMarkup(createElement(Stepper, { state, current: "drawings", onSelect: () => undefined }));

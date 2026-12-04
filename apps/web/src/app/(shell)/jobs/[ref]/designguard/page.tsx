@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import PageHeader from "@/components/PageHeader";
-import OutcomeBanner from "@/components/designguard/OutcomeBanner";
 import Workspace from "@/components/designguard/Workspace";
 import AppButton from "@/components/ui/AppButton";
 import FactGrid from "@/components/ui/FactGrid";
@@ -14,7 +13,7 @@ import { CARD_PAD, cardSx } from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { engineJson, getJobProject } from "@/lib/designguard";
 import { libraryName } from "@/lib/dgFormat";
-import type { DgMeta, DgProject, DgRuleRow } from "@/lib/dgTypes";
+import type { DgMeta, DgProject, DgResolvedMeasure, DgRuleRow } from "@/lib/dgTypes";
 import { actingUser, designguardStatus } from "@/lib/engine";
 import { getJob } from "@/lib/jobs";
 import { jobRefFromParam } from "@/lib/jobRef";
@@ -24,7 +23,7 @@ export const metadata = { title: "DesignGuard assessment · RDMS Modules" };
 export const dynamic = "force-dynamic";
 
 type Loaded =
-  | { ok: true; project: DgProject | null; meta: DgMeta; rules: DgRuleRow[] | null; rulesError: boolean }
+  | { ok: true; project: DgProject | null; meta: DgMeta; rules: DgRuleRow[] | null; rulesError: boolean; measures: Record<string, DgResolvedMeasure> | null; measuresError: boolean }
   | { ok: false };
 
 async function load(jobRef: string, user: ReturnType<typeof actingUser>): Promise<Loaded> {
@@ -40,7 +39,17 @@ async function load(jobRef: string, user: ReturnType<typeof actingUser>): Promis
         rulesError = true;
       }
     }
-    return { ok: true, project, meta, rules, rulesError };
+    let measures: Record<string, DgResolvedMeasure> | null = null;
+    let measuresError = false;
+    if (project && project.files.length > 0) {
+      try {
+        measures = await engineJson<Record<string, DgResolvedMeasure>>(`/api/projects/${encodeURIComponent(project.id)}/measurements`, user);
+      } catch (e) {
+        console.error("DesignGuard measurements load failed", e);
+        measuresError = true;
+      }
+    }
+    return { ok: true, project, meta, rules, rulesError, measures, measuresError };
   } catch (e) {
     console.error("DesignGuard workspace load failed", e);
     return { ok: false };
@@ -108,7 +117,6 @@ export default async function DesignGuardWorkspacePage({ params }: { params: { r
             ]}
           />
         </Box>
-        {project?.results && <OutcomeBanner results={project.results} />}
         <Workspace
           jobRef={job.jobRef}
           job={{ title: job.title, state: job.state, address: job.address, suburb: job.suburb, lot: job.lot }}
@@ -116,6 +124,8 @@ export default async function DesignGuardWorkspacePage({ params }: { params: { r
           meta={meta}
           rules={data.rules}
           rulesError={data.rulesError}
+          measures={data.measures}
+          measuresError={data.measuresError}
           canAssess={can(s, "designguard.assess")}
         />
       </Box>

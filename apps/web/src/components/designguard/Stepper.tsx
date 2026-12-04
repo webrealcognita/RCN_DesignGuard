@@ -9,6 +9,7 @@ import type { Outcome } from "@/lib/dgTypes";
 
 const GRAD_DONE = "linear-gradient(135deg, #2DD67F, #00A59E)";
 const GRAD_CURRENT = "linear-gradient(135deg, #0D998E, #006A63)";
+const TONE_ICON = { fail: "x", verify: "alert", review: "alert", pass: "check", neutral: "check" } as const;
 /** Container widths: below NARROW the sub-labels go; below COMPACT (phones) the steps become five dots under a summary line. */
 const NARROW = "@container steps (max-width: 1000px)";
 const COMPACT = "@container steps (max-width: 760px)";
@@ -84,6 +85,7 @@ export default function Stepper({
           const done = state.done[key];
           const reached = done || cur;
           const sub = state.sub[key];
+          const tone = done ? state.tone[key] : null;
           return (
             <Box
               component="li"
@@ -128,6 +130,7 @@ export default function Stepper({
                 <Box
                   component="span"
                   aria-hidden
+                  data-tone={tone ?? undefined}
                   sx={{
                     flex: "none", width: 32, height: 32, borderRadius: "50%", display: "grid", placeItems: "center",
                     fontSize: 13, fontWeight: 750, fontVariantNumeric: "tabular-nums",
@@ -138,9 +141,14 @@ export default function Stepper({
                       color: "#fff", borderColor: "transparent", background: GRAD_CURRENT,
                       boxShadow: "0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent), 0 6px 14px rgba(0,119,111,.3)",
                     }),
+                    // A finished step that is not "all good" wears its outcome colour (icon in a tinted disc).
+                    ...(tone && {
+                      color: `var(--${tone})`, bgcolor: `var(--${tone}-bg)`, background: `var(--${tone}-bg)`, borderColor: `var(--${tone})`,
+                      boxShadow: cur ? `0 0 0 4px color-mix(in srgb, var(--${tone}) 20%, transparent)` : "none",
+                    }),
                   }}
                 >
-                  {done && !cur ? <Icon name="check" size={16} strokeWidth={2.8} /> : i + 1}
+                  {tone ? <Icon name={TONE_ICON[tone]} size={16} strokeWidth={2.6} /> : done && !cur ? <Icon name="check" size={16} strokeWidth={2.8} /> : i + 1}
                 </Box>
                 <Box
                   component="span"

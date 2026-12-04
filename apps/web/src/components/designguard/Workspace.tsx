@@ -3,32 +3,22 @@
 import Box from "@mui/material/Box";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import AppButton from "@/components/ui/AppButton";
-import EmptyState from "@/components/ui/EmptyState";
-import Icon from "@/components/ui/Icon";
-import KpiTile from "@/components/ui/KpiTile";
-import SectionCard from "@/components/ui/SectionCard";
-import { plural } from "@/lib/dgFormat";
 import { isStepKey, stepState, type StepKey } from "@/lib/dgSteps";
-import type { DgMeta, DgProject, DgRuleRow, Status } from "@/lib/dgTypes";
+import type { DgMeta, DgProject, DgResolvedMeasure, DgRuleRow } from "@/lib/dgTypes";
 import DetailsStep, { type JobFacts } from "./DetailsStep";
 import DrawingsStep from "./DrawingsStep";
+import MeasurementsStep from "./MeasurementsStep";
+import OutcomeBanner from "./OutcomeBanner";
+import ReportStep from "./ReportStep";
+import ResultsStep from "./ResultsStep";
 import Stepper from "./Stepper";
-
-/** How findings are graded (CLAUDE.md invariants 2 and 3). */
-const STATUS_TILES: [Status, string][] = [
-  ["FAIL", "Breaches of validated rules"],
-  ["REVIEW", "Draft-rule breaches for a reviewer"],
-  ["VERIFY", "Missing or conflicting evidence"],
-  ["PASS", "Evidence meets the rule"],
-];
 
 /**
  * The job's DesignGuard workspace below the page header: stepper and the current step. The step lives in the URL
  * (`?step=`); switching steps updates it in place (no server round trip), Back/Forward move between steps.
  */
 export default function Workspace({
-  jobRef, job, project, meta, rules, rulesError, canAssess,
+  jobRef, job, project, meta, rules, rulesError, measures, measuresError, canAssess,
 }: {
   jobRef: string;
   job: JobFacts;
@@ -36,6 +26,8 @@ export default function Workspace({
   meta: DgMeta;
   rules: DgRuleRow[] | null;
   rulesError: boolean;
+  measures: Record<string, DgResolvedMeasure> | null;
+  measuresError: boolean;
   canAssess: boolean;
 }) {
   const params = useSearchParams();
@@ -53,15 +45,13 @@ export default function Workspace({
 
   const files = project?.files ?? [];
   const results = project?.results ?? null;
-  const values = files.reduce((n, f) => n + Object.keys(f.measures ?? {}).length, 0);
-  const toDrawings = (
-    <AppButton variant="primary" onClick={() => select("drawings")} endIcon={<Icon name="arrow" size={18} strokeWidth={2.2} />}>
-      Go to drawings
-    </AppButton>
-  );
+  const hasFiles = files.length > 0;
+  const toDrawings = useCallback(() => select("drawings"), [select]);
+  const toResults = useCallback(() => select("results"), [select]);
 
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
+      {results && (step === "details" || step === "drawings" || step === "measurements") && <OutcomeBanner results={results} />}
       <Stepper state={state} current={step} outcome={results?.outcome} onSelect={select} />
 
       {step === "details" && (
@@ -71,46 +61,30 @@ export default function Workspace({
       {step === "drawings" && <DrawingsStep jobRef={jobRef} files={files} canAssess={canAssess} onReview={() => select("measurements")} />}
 
       {step === "measurements" && (
-        <SectionCard title="Measurements">
-          {files.length === 0 ? (
-            <EmptyState icon="ruler" title="Upload a drawing first" body="Measurements are read from the drawings. Upload the drawing package, then check the values here." action={toDrawings} />
-          ) : (
-            <EmptyState
-              icon="ruler"
-              title={`${plural(values, "value")} read from ${plural(files.length, "drawing")}`}
-              body="Checking these values and adding manual measurements arrives in the next build of this workspace."
-            />
-          )}
-        </SectionCard>
+        <MeasurementsStep
+          jobRef={jobRef}
+          measures={measures}
+          loadError={measuresError}
+          hasFiles={hasFiles}
+          canAssess={canAssess}
+          onDrawings={toDrawings}
+          onResults={toResults}
+        />
       )}
 
       {step === "results" && (
-        <SectionCard
-          title="Results"
-          subtitle={results ? `${plural(results.findings.length, "finding")} from ${plural(results.rules_applied, "rule")} checked.` : undefined}
-        >
-          {results ? (
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 1.5 }}>
-              {STATUS_TILES.map(([s, hint]) => (
-                <KpiTile key={s} label={s} value={results.summary[s] ?? 0} tone={s} hint={hint} />
-              ))}
-            </Box>
-          ) : files.length === 0 ? (
-            <EmptyState icon="shieldCheck" title="Upload a drawing first" body="The assessment runs on the uploaded drawings." action={toDrawings} />
-          ) : (
-            <EmptyState icon="shieldCheck" title="Not run yet" body="The assessment has not been run on these drawings yet." />
-          )}
-        </SectionCard>
+        <ResultsStep
+          jobRef={jobRef}
+          results={results}
+          actions={project?.actions ?? []}
+          canAssess={canAssess}
+          hasFiles={hasFiles}
+          onDrawings={toDrawings}
+        />
       )}
 
       {step === "report" && (
-        <SectionCard title="Report">
-          <EmptyState
-            icon="report"
-            title={results ? "Report downloads arrive in the next build" : "Run the assessment first"}
-            body={results ? "The PDF report, CSV and marked-up drawings will be offered here." : "The report is produced from the assessment results."}
-          />
-        </SectionCard>
+        <ReportStep jobRef={jobRef} results={results} files={files} hasFiles={hasFiles} onDrawings={toDrawings} onResults={toResults} />
       )}
     </Box>
   );
