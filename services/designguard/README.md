@@ -22,6 +22,8 @@ python run.py            # add --reload while developing
 ```
 Open **http://127.0.0.1:8765**
 
+The engine stores data in PostgreSQL (schema `designguard`): run `docker compose up -d db` from the repo root first and set `DG_DATABASE_URL` in `.env` (see `.env.example`). `run.py` applies migrations on start.
+
 ## Training walkthrough (5 minutes)
 1. Click **Load training example** (fictional Lot 214, VIC, GRZ1 + BMO, Riverbend Estate, Demo Builder Co).
 2. **Measurements** tab: note the height conflict (8.6 m site plan vs 9.4 m elevations).
@@ -88,6 +90,7 @@ Interactive docs: http://127.0.0.1:8765/docs
 pip install -r requirements-dev.txt
 pytest -q
 ```
+Tests also need the compose db (`docker compose up -d db`) and `DG_TEST_DATABASE_URL` in `.env` or the environment, pointing at a database whose name ends `_test` or `_e2e` (tables are truncated per test).
 
 ## Known limitations (v0.1)
 Text-labelled dimensions only (no geometry/dimension-entity reading, no OCR for scans) · DXF mark-up not produced ·
