@@ -5,6 +5,7 @@ export const PERMISSIONS = {
   "designguard.assess": "Run DesignGuard assessments",
   "designguard.guide.verify": "Verify compliance guides",
   "designguard.guide.publish": "Publish compliance guide rules",
+  "designguard.action.signoff": "Sign off DesignGuard actions",
   "qg.view": "Open Quality Gate",
   "qg.signoff": "Sign off in Quality Gate",
 } as const satisfies Record<string, string>;
