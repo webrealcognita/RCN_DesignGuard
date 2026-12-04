@@ -1,6 +1,6 @@
-# RCN Platform — agent context
+# RDMS Modules — agent context
 
-One combined Realcognita platform: a Next.js web app (`apps/web`) in front of Python engines (`services/`).
+The module workspace for RDMS (DesignGuard, RCN AI Quality Gate, AI Estimating, AI Rapid Estimate, AI Intelligence Engine), built outside RDMS first and moved into it later: a Next.js web app (`apps/web`) in front of Python engines (`services/`).
 First engine: DesignGuard, residential drawing compliance & QA (Python 3.11+, FastAPI, vanilla JS UI).
 DesignGuard reviews drawing packages against layered rules (national → state → council → estate → client) and reports
 issue, rule/clause, design value, location on drawing and corrective action.

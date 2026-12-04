@@ -18,7 +18,7 @@ import { requireSession } from "@/lib/auth/session";
 import { listJobs } from "@/lib/jobs";
 import { can } from "@/lib/permissions";
 
-export const metadata = { title: "Jobs · RCN Platform" };
+export const metadata = { title: "Jobs · RDMS Modules" };
 export const dynamic = "force-dynamic";
 
 const PAGE = 50;

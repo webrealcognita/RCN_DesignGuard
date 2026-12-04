@@ -129,11 +129,11 @@ export default function Sidebar({
   return (
     <nav className={s.side} id="sidenav" aria-label="Main" ref={navRef}>
       <div className={s.sidehead}>
-        <Link className={s.logo} href="/jobs" aria-label="RCN Platform by Realcognita, jobs" title="Jobs" onClick={onNavigate}>
+        <Link className={s.logo} href="/jobs" aria-label="RDMS Modules by Realcognita, jobs" title="Jobs" onClick={onNavigate}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={s.mark} src="/brand/realcognita-mark.png" alt="" width={34} height={35} />
           <span className={s.lockup}>
-            <b>RCN Platform</b>
+            <b>RDMS Modules</b>
             <small>by realcognita</small>
           </span>
         </Link>

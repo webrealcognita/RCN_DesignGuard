@@ -5,7 +5,7 @@ import PageHeader from "@/components/PageHeader";
 import { requireSession } from "@/lib/auth/session";
 import { can } from "@/lib/permissions";
 
-export const metadata = { title: "Quality Gate · RCN Platform" };
+export const metadata = { title: "Quality Gate · RDMS Modules" };
 export const dynamic = "force-dynamic";
 
 export default async function QualityGatePage() {
