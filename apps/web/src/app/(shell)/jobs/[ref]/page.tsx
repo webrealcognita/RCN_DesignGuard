@@ -40,7 +40,15 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
   const showDg = can(s, "designguard.view");
   const status = showDg ? await designguardStatus(actingUser(s)) : null;
   let project: DgProject | null = null;
-  if (status?.ok) project = await getJobProject(job.jobRef, actingUser(s)).catch(() => null);
+  let loadError = false;
+  if (status?.ok) {
+    try {
+      project = await getJobProject(job.jobRef, actingUser(s));
+    } catch (e) {
+      console.error("DesignGuard project load failed", e);
+      loadError = true;
+    }
+  }
 
   return (
     <Box>
@@ -78,6 +86,7 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
           jobRef={job.jobRef}
           files={(project?.files ?? []).map((f) => ({ id: f.id, name: f.name, pages: f.pages }))}
           results={project?.results ?? null}
+          loadError={loadError}
           canAssess={can(s, "designguard.assess")}
         />
       )}

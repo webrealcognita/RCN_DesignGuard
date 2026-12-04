@@ -29,12 +29,14 @@ function Tag({ status, count }: { status: (typeof STATUSES)[number]; count: numb
 }
 
 export default function DesignGuardPanel({
-  jobRef, files, results, canAssess,
+  jobRef, files, results, canAssess, loadError = false,
 }: {
   jobRef: string;
   files: PanelFile[];
   results: PanelResults | null;
   canAssess: boolean;
+  /** The engine answered but the job's project could not be read: never claim there are no drawings. */
+  loadError?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -70,7 +72,9 @@ export default function DesignGuardPanel({
     <Box component="section" sx={{ mt: 3 }}>
       <Typography variant="h6" component="h2" fontWeight={700}>DesignGuard</Typography>
       {error && <Alert severity="error" sx={{ my: 1 }}>{error}</Alert>}
-      {files.length === 0 ? (
+      {loadError ? (
+        <Alert severity="error" sx={{ my: 1 }}>Could not load DesignGuard data. Try again shortly.</Alert>
+      ) : files.length === 0 ? (
         <Typography color="text.secondary" sx={{ my: 1 }}>No drawings uploaded yet.</Typography>
       ) : (
         <Stack component="ul" sx={{ listStyle: "none", p: 0, my: 1 }} gap={0.5}>
