@@ -114,11 +114,13 @@ export default function Sidebar({
   user,
   navRef,
   onNavigate,
+  onClose,
 }: {
   nav: NavGroup[];
   user: { name: string; roleName: string };
   navRef: Ref<HTMLElement>;
   onNavigate: () => void;
+  onClose: () => void;
 }) {
   const pathname = usePathname();
   const { rail, toggle } = useRail();
@@ -148,6 +150,12 @@ export default function Sidebar({
             <rect x="3" y="4" width="18" height="16" rx="3" />
             <path d="M9 4v16" />
             <path className={s.chev} d="M16 10l-2 2 2 2" />
+          </svg>
+        </button>
+        {/* Drawer only (CSS): the page behind is inert, so the top bar's menu button can't close it. */}
+        <button className={s.drawerclose} type="button" aria-label="Close menu" title="Close menu" onClick={onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
       </div>

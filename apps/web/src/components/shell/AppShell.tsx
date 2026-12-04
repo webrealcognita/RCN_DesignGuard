@@ -46,16 +46,18 @@ export default function AppShell({
     };
   }, [drawer]);
 
+  const close = () => setDrawer(false);
+
   return (
     <div className={`${s.app} ${drawer ? s.open : ""}`}>
-      <Sidebar nav={nav} user={user} navRef={side} onNavigate={() => setDrawer(false)} />
+      <Sidebar nav={nav} user={user} navRef={side} onNavigate={close} onClose={close} />
       <div className={s.content} ref={content}>
-        <TopBar menuOpen={drawer} onMenu={() => setDrawer((o) => !o)} menuRef={menu} activity={activity} />
+        <TopBar menuOpen={drawer} onMenu={() => setDrawer(true)} menuRef={menu} activity={activity} />
         <main className={s.main} id="main" tabIndex={-1}>
           {children}
         </main>
       </div>
-      <div className={s.scrim} aria-hidden="true" onClick={() => setDrawer(false)} />
+      <div className={s.scrim} aria-hidden="true" onClick={close} />
     </div>
   );
 }

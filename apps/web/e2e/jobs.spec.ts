@@ -43,6 +43,22 @@ test.describe("as reviewer", () => {
     await expect(page).toHaveURL("/jobs/A1-0002-26");
   });
 
+  test("Enter pressed before the results arrive opens the typed job", async ({ page }) => {
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("A1-0002");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/jobs/A1-0002-26");
+  });
+
+  test("Enter right after typing on never opens a result of the earlier text", async ({ page }) => {
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("A1-00");
+    await expect(page.getByRole("option")).toHaveCount(3); // A1-0001-26 highlighted
+    await page.keyboard.type("02");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/jobs/A1-0002-26");
+  });
+
   test("search results are picked with the arrow keys", async ({ page }) => {
     await page.keyboard.press("/");
     await page.keyboard.type("A1-00");

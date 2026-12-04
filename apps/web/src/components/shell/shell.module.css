@@ -41,12 +41,13 @@
 .lockup { display: grid; gap: 1px; white-space: nowrap; }
 .lockup b { font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--sb-strong); }
 .lockup small { font-size: 11px; color: var(--sb-muted); }
-.navtoggle { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; cursor: pointer;
+.navtoggle, .drawerclose { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; cursor: pointer;
   border: 1px solid transparent; background: transparent; color: var(--sb-muted);
   transition: background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease); }
-.navtoggle:hover { color: var(--sb-strong); background: var(--sb-hover); border-color: var(--sb-line); }
-.navtoggle:active { transform: scale(.94); }
-.side .navtoggle svg { width: 19px; height: 19px; stroke-width: 1.9; }
+.navtoggle:hover, .drawerclose:hover { color: var(--sb-strong); background: var(--sb-hover); border-color: var(--sb-line); }
+.navtoggle:active, .drawerclose:active { transform: scale(.94); }
+.side .navtoggle svg, .side .drawerclose svg { width: 19px; height: 19px; stroke-width: 1.9; }
+.drawerclose { display: none; } /* drawer only */
 .chev { transform-box: fill-box; transform-origin: center; transition: transform .35s var(--ease); }
 
 .navgrp { display: flex; flex-direction: column; gap: 3px; }
@@ -199,6 +200,7 @@
   .app { background: none; }
   .menu { display: grid; }
   .navtoggle { display: none; }
+  .drawerclose { display: grid; }
   .side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(300px, 86vw); height: 100dvh; transform: translateX(-104%);
     visibility: hidden; box-shadow: 0 0 60px rgba(7,23,28,.25); transition: transform .35s var(--ease), visibility 0s linear .35s; }
   .open .side { transform: none; visibility: visible; transition: transform .35s var(--ease); }

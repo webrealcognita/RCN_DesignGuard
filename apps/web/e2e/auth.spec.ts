@@ -24,6 +24,21 @@ test("an external next target is ignored", async ({ page }) => {
   expect(url.pathname).toBe("/jobs");
 });
 
+test("sign out with an invalid session cookie still lands on sign-in", async ({ page, context }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  const garbage = { name: "rcn_session", value: "not-a-valid-token", url: "http://127.0.0.1:3100" };
+
+  await context.addCookies([garbage]);
+  const res = await page.request.post("/api/auth/signout", { maxRedirects: 0 });
+  expect(res.status()).toBe(303);
+  expect(res.headers()["location"]).toBe("/signin");
+
+  await context.addCookies([garbage]);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/signin");
+  expect((await context.cookies()).some((c) => c.name === "rcn_session")).toBe(false);
+});
+
 test("sign out ends the session", async ({ page }) => {
   await signInAs(page, "reviewer@rcn.test");
   await page.getByRole("button", { name: "Sign out" }).click();

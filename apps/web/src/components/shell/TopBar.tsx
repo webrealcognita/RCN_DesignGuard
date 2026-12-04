@@ -19,12 +19,12 @@ export default function TopBar({
 }) {
   return (
     <header className={s.top}>
-      {/* Phones and tablets only (CSS): opens the sidebar as a drawer. */}
+      {/* Phones and tablets only (CSS): opens the sidebar as a drawer; the drawer closes itself (inert page behind). */}
       <button
         ref={menuRef}
         className={s.menu}
         type="button"
-        aria-label={menuOpen ? "Close menu" : "Open menu"}
+        aria-label="Open menu"
         aria-expanded={menuOpen}
         aria-controls="sidenav"
         onClick={onMenu}

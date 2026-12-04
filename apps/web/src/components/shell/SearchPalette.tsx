@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import s from "./shell.module.css";
 
 type Hit = { jobRef: string; title: string; address: string; customer: string };
@@ -27,23 +27,41 @@ export default function SearchPalette() {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Hit[] | null>(null);
+  // Results remember the text they were found for: while the next query is in flight the previous list stays up.
+  const [found, setFound] = useState<{ term: string; hits: Hit[] } | null>(null);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
+  const enterFor = useRef<string | null>(null); // Enter pressed for this text before its results arrived
   const term = q.trim();
 
+  const pick = useCallback(
+    (h: Hit | undefined) => {
+      if (!h) return;
+      setQ("");
+      setOpen(false);
+      input.current?.blur();
+      router.push(`/jobs/${h.jobRef}`);
+    },
+    [router],
+  );
+
   useEffect(() => {
+    enterFor.current = null; // typing on cancels an Enter that was waiting for results
     if (term.length < MIN_CHARS) {
-      setHits(null);
+      setFound(null);
       return;
     }
     const ctl = new AbortController();
     const t = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctl.signal });
-        if (res.ok) {
-          setHits(await res.json());
-          setActive(0);
+        if (!res.ok) return;
+        const hits: Hit[] = await res.json();
+        setFound({ term, hits });
+        setActive(0);
+        if (enterFor.current === term) {
+          enterFor.current = null;
+          pick(hits[0]);
         }
       } catch {
         // aborted by the next keystroke, or offline: keep the last results
@@ -53,7 +71,7 @@ export default function SearchPalette() {
       clearTimeout(t);
       ctl.abort();
     };
-  }, [term]);
+  }, [term, pick]);
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -69,21 +87,13 @@ export default function SearchPalette() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  // Results stay up while the next query is in flight; Enter opens the highlighted (visible) result.
-  const results = open && term.length >= MIN_CHARS ? hits : null;
+  const results = open && term.length >= MIN_CHARS ? (found?.hits ?? null) : null;
   const shown = results !== null;
+  const stale = found !== null && found.term !== term;
   const optionId = (i: number) => `${id}-opt-${i}`;
 
-  function pick(h: Hit | undefined) {
-    if (!h) return;
-    setQ("");
-    setOpen(false);
-    input.current?.blur();
-    router.push(`/jobs/${h.jobRef}`);
-  }
-
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    const n = hits?.length ?? 0;
+    const n = found?.hits.length ?? 0;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (!n) return;
@@ -91,9 +101,13 @@ export default function SearchPalette() {
       setActive((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      pick(results?.[active]);
+      if (term.length < MIN_CHARS) return;
+      // Only open a result found for the text now in the box; otherwise open the first one when it arrives.
+      if (found?.term === term) pick(found.hits[active]);
+      else enterFor.current = term;
     } else if (e.key === "Escape") {
       e.stopPropagation();
+      enterFor.current = null;
       setOpen(false);
       input.current?.blur();
     }
@@ -128,7 +142,10 @@ export default function SearchPalette() {
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onBlur={() => {
+            enterFor.current = null; // left the box: a late result must not navigate
+            setOpen(false);
+          }}
           onKeyDown={onKeyDown}
         />
       </label>
@@ -137,6 +154,7 @@ export default function SearchPalette() {
         id={`${id}-list`}
         role="listbox"
         aria-label="Search results"
+        aria-busy={stale}
         hidden={!shown}
         onMouseDown={(e) => e.preventDefault() /* keep focus in the input while clicking a result */}
       >
@@ -179,7 +197,7 @@ export default function SearchPalette() {
         )}
         {results?.length === 0 && (
           <div className={s.sempty} role="presentation">
-            <b>No jobs match “{term}”</b>
+            <b>No jobs match “{found?.term}”</b>
             <span>Try a job ref, street, suburb or customer.</span>
           </div>
         )}

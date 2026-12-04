@@ -41,6 +41,11 @@ test.describe("on a phone", () => {
     await page.keyboard.press("Escape");
     await expect(nav).toBeHidden();
     await expect(menu).toBeFocused();
+
+    await menu.click();
+    await nav.getByRole("button", { name: "Close menu" }).click();
+    await expect(nav).toBeHidden();
+    await expect(menu).toBeFocused();
   });
 });
 
