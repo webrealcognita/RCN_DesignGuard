@@ -1,43 +1,33 @@
-"""Activity log (audit trail): one JSON line per user action, read newest first.
+"""Activity log (audit trail): one row per user action in designguard.activity, read newest first.
 
-Prototype: a local JSONL file; every entry's actor is "Local session" until Entra ID sign-in exists.
-Production: a PostgreSQL table with the signed-in user (backlog item 1).
+The actor is "Local session" unless the caller passes the signed-in user as {"id", "name"}.
 """
-import json
-import os
-import threading
-from datetime import datetime
-from pathlib import Path
+from datetime import datetime, timezone
 
-from .config import DATA_DIR
+import sqlalchemy as sa
 
-_lock = threading.Lock()
+from .db import activity as t, get_engine
+
 ACTOR = "Local session"
 
 
-def _log() -> Path:
-    return Path(os.getenv("DG_ACTIVITY_LOG") or DATA_DIR.parent / "activity.jsonl")
+def _entry(row) -> dict:
+    return {"ts": row.ts.astimezone().isoformat(timespec="seconds"), "actor": row.actor_name, "actor_id": row.actor_id,
+            "kind": row.kind, "text": row.text, "project_id": row.project_id, "project": row.project,
+            "job_ref": row.job_ref, **row.extra}
 
 
-def record(kind: str, text: str, project: dict | None = None, **extra) -> dict:
-    p = project or {}
-    entry = {"ts": datetime.now().isoformat(timespec="seconds"), "actor": ACTOR, "kind": kind, "text": text,
-             "project_id": p.get("id"), "project": p.get("name") or p.get("address") or None, **extra}
-    log = _log()
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with _lock, log.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entry) + "\n")
-    return entry
+def record(kind: str, text: str, project: dict | None = None, actor: dict | None = None, **extra) -> dict:
+    p, a = project or {}, actor or {}
+    with get_engine().begin() as conn:
+        row = conn.execute(t.insert().values(
+            ts=datetime.now(timezone.utc), actor_id=a.get("id"), actor_name=a.get("name") or ACTOR, kind=kind, text=text,
+            project_id=p.get("id"), project=p.get("name") or p.get("address") or None, job_ref=p.get("job_ref"),
+            extra=extra).returning(*t.c)).one()
+    return _entry(row)
 
 
 def recent(limit: int = 100) -> list[dict]:
-    log = _log()
-    if not log.exists():
-        return []
-    out = []
-    for line in reversed(log.read_text(encoding="utf-8").splitlines()[-limit:]):
-        try:
-            out.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return out
+    with get_engine().connect() as conn:
+        rows = conn.execute(sa.select(t).order_by(t.c.ts.desc(), t.c.id.desc()).limit(limit)).all()
+    return [_entry(r) for r in rows]

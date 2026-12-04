@@ -1,7 +1,7 @@
 """RCN DesignGuard v0.1 - FastAPI app (localhost-only controlled test build)."""
 import json
 import re
-import shutil
+import tempfile
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, engine, extraction, guides, rcodes_ref, reporting, rules, service_auth, storage
+from . import activity, annotate, engine, extraction, filestore, guides, rcodes_ref, reporting, rules, service_auth, storage
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
 
@@ -53,17 +53,14 @@ def _get(pid: str) -> dict:
 def _ingest(p: dict, src: Path, original_name: str) -> dict:
     fid = uuid.uuid4().hex[:8]
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(original_name).name)[:80] or "drawing"
-    fdir = storage.pdir(p["id"]) / "files"
-    fdir.mkdir(parents=True, exist_ok=True)
-    stored = fdir / f"{fid}_{safe}"
-    shutil.copyfile(src, stored) if src != stored else None
     try:
-        ex = extraction.extract(stored)
+        ex = extraction.extract(src)
     except Exception as e:  # noqa: BLE001 - surface any parser error to the user
-        stored.unlink(missing_ok=True)
         raise HTTPException(422, f"Could not read {safe}: {e}")
-    (fdir / f"{fid}.text.json").write_text(json.dumps(ex["page_text"]), encoding="utf-8")
-    rec = {"id": fid, "name": safe, "stored": stored.name, "type": stored.suffix[1:].lower(), "pages": ex["pages"],
+    key = filestore.standalone_key(p["id"], fid)
+    filestore.write(key, src.read_bytes())
+    storage.save_text(p["id"], fid, ex["page_text"])
+    rec = {"id": fid, "name": safe, "key": key, "type": src.suffix[1:].lower(), "pages": ex["pages"],
            "measures": ex["measures"], "warnings": ex["warnings"],
            "uploaded": datetime.now().isoformat(timespec="seconds")}
     p["files"].append(rec)
@@ -112,6 +109,9 @@ def update_project(pid: str, body: ProjectIn):
 @app.delete("/api/projects/{pid}")
 def delete_project(pid: str):
     p = _get(pid)
+    for f in p["files"]:
+        if f.get("key", "").startswith("standalone/"):
+            filestore.delete(f["key"])
     storage.delete(pid)
     activity.record("project_deleted", "Deleted the project", {"name": p.get("name") or p.get("address")})
     return {"deleted": pid}
@@ -135,8 +135,7 @@ async def upload(pid: str, file: UploadFile = File(...)):
     data = await file.read()
     if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
-    tmp = storage.pdir(pid) / f"upload_{uuid.uuid4().hex[:6]}{ext}"
-    tmp.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.gettempdir()) / f"dg_upload_{uuid.uuid4().hex[:8]}{ext}"
     tmp.write_bytes(data)
     try:
         rec = _ingest(p, tmp, file.filename or f"drawing{ext}")
@@ -153,9 +152,9 @@ def delete_file(pid: str, fid: str):
     rec = next((f for f in p["files"] if f["id"] == fid), None)
     if not rec:
         raise HTTPException(404, "File not found")
-    fdir = storage.pdir(pid) / "files"
-    (fdir / rec["stored"]).unlink(missing_ok=True)
-    (fdir / f"{fid}.text.json").unlink(missing_ok=True)
+    if rec.get("key", "").startswith("standalone/"):
+        filestore.delete(rec["key"])
+    storage.delete_text(pid, fid)
     p["files"] = [f for f in p["files"] if f["id"] != fid]
     p["results"] = None
     storage.save(p)
@@ -224,7 +223,7 @@ def annotated(pid: str, fid: str):
     rec = next((f for f in p["files"] if f["id"] == fid and f["type"] == "pdf"), None)
     if not rec:
         raise HTTPException(404, "PDF drawing not found")
-    data = annotate.annotate_pdf(storage.pdir(pid) / "files" / rec["stored"], rec["name"], res)
+    data = annotate.annotate_pdf(filestore.path_for(rec["key"]), rec["name"], res)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="Markup_{rec["name"]}"'})
 
@@ -235,7 +234,7 @@ def original(pid: str, fid: str):
     rec = next((f for f in p["files"] if f["id"] == fid), None)
     if not rec:
         raise HTTPException(404, "File not found")
-    return FileResponse(storage.pdir(pid) / "files" / rec["stored"], filename=rec["name"])
+    return FileResponse(filestore.path_for(rec["key"]), filename=rec["name"])
 
 
 # ------------------------------------------------------------------ training example

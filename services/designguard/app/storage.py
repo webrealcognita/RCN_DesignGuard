@@ -1,66 +1,102 @@
-"""Prototype storage: one folder per project under data/projects/<id>/ (project.json + files/).
-Production target: PostgreSQL + Azure Blob Storage (see docs/PROCESS.md)."""
-import json
+"""Project storage in PostgreSQL (schema `designguard`): the project dict is one JSONB doc; page text has its own table."""
 import re
-import shutil
 import uuid
-from datetime import datetime
-from pathlib import Path
+from datetime import datetime, timezone
 
-from .config import DATA_DIR
+import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
+
+from .db import file_texts, get_engine, projects
 
 _ID = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 
 
-def pdir(pid: str) -> Path:
+class DuplicateJob(Exception):
+    """A project already exists for this job_ref."""
+
+
+def _check(pid: str) -> str:
     if not _ID.match(pid or ""):
         raise KeyError(pid)
-    return DATA_DIR / pid
+    return pid
 
 
 def create(data: dict) -> dict:
-    pid = datetime.now().strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:6]
-    p = {"id": pid, "created": datetime.now().isoformat(timespec="seconds"), **data,
-         "files": [], "manual": {}, "results": None}
-    save(p)
+    now = datetime.now()
+    pid = now.strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:6]
+    p = {"id": pid, "created": now.isoformat(timespec="seconds"), **data, "files": [], "manual": {}, "results": None}
+    utc = now.astimezone(timezone.utc)
+    try:
+        with get_engine().begin() as conn:
+            conn.execute(projects.insert().values(
+                id=pid, job_ref=data.get("job_ref"), created_at=utc, updated_at=utc, doc=p))
+    except IntegrityError as e:
+        raise DuplicateJob(data.get("job_ref")) from e
     return p
 
 
 def save(p: dict) -> None:
-    d = pdir(p["id"])
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "project.json").write_text(json.dumps(p, indent=2), encoding="utf-8")
+    now = datetime.now(timezone.utc)
+    stmt = insert(projects).values(id=_check(p["id"]), job_ref=p.get("job_ref"), created_at=now, updated_at=now, doc=p)
+    stmt = stmt.on_conflict_do_update(index_elements=[projects.c.id], set_={
+        "job_ref": stmt.excluded.job_ref, "updated_at": now, "doc": stmt.excluded.doc})
+    try:
+        with get_engine().begin() as conn:
+            conn.execute(stmt)
+    except IntegrityError as e:
+        raise DuplicateJob(p.get("job_ref")) from e
+
+
+def _one(where) -> dict | None:
+    with get_engine().connect() as conn:
+        return conn.execute(sa.select(projects.c.doc).where(where)).scalar_one_or_none()
 
 
 def load(pid: str) -> dict:
-    f = pdir(pid) / "project.json"
-    if not f.exists():
+    doc = _one(projects.c.id == _check(pid))
+    if doc is None:
         raise KeyError(pid)
-    return json.loads(f.read_text(encoding="utf-8"))
+    return doc
+
+
+def find_by_job(job_ref: str) -> dict | None:
+    return _one(projects.c.job_ref == job_ref)
 
 
 def list_all() -> list:
+    with get_engine().connect() as conn:
+        docs = conn.execute(sa.select(projects.c.doc)).scalars().all()
     out = []
-    for f in DATA_DIR.glob("*/project.json"):
-        try:
-            p = json.loads(f.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            continue
+    for p in docs:
+        res = p.get("results") or {}
         out.append({"id": p["id"], "name": p.get("name") or p.get("address") or p["id"], "state": p.get("state"),
-                    "created": p.get("created"), "outcome": (p.get("results") or {}).get("outcome"),
+                    "created": p.get("created"), "outcome": res.get("outcome"),
                     "address": p.get("address"), "suburb": p.get("suburb"), "revision": p.get("revision"),
-                    "summary": (p.get("results") or {}).get("summary")})
+                    "summary": res.get("summary"), "job_ref": p.get("job_ref")})
     return sorted(out, key=lambda x: x["created"] or "", reverse=True)
 
 
 def delete(pid: str) -> None:
-    shutil.rmtree(pdir(pid), ignore_errors=True)
+    with get_engine().begin() as conn:
+        conn.execute(projects.delete().where(projects.c.id == _check(pid)))
 
 
 def texts(p: dict) -> dict:
-    out = {}
-    for f in p.get("files", []):
-        tf = pdir(p["id"]) / "files" / f"{f['id']}.text.json"
-        if tf.exists():
-            out[f["name"]] = json.loads(tf.read_text(encoding="utf-8"))
-    return out
+    with get_engine().connect() as conn:
+        rows = dict(conn.execute(sa.select(file_texts.c.file_id, file_texts.c.page_text)
+                                 .where(file_texts.c.project_id == p["id"])).all())
+    return {f["name"]: rows[f["id"]] for f in p.get("files", []) if f["id"] in rows}
+
+
+def save_text(pid: str, fid: str, page_text: list) -> None:
+    stmt = insert(file_texts).values(project_id=pid, file_id=fid, page_text=page_text)
+    stmt = stmt.on_conflict_do_update(index_elements=[file_texts.c.project_id, file_texts.c.file_id],
+                                      set_={"page_text": stmt.excluded.page_text})
+    with get_engine().begin() as conn:
+        conn.execute(stmt)
+
+
+def delete_text(pid: str, fid: str) -> None:
+    with get_engine().begin() as conn:
+        conn.execute(file_texts.delete().where(file_texts.c.project_id == pid, file_texts.c.file_id == fid))
