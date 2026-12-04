@@ -51,8 +51,8 @@ export default function Workspace({
 
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-      {results && (step === "details" || step === "drawings" || step === "measurements") && <OutcomeBanner results={results} />}
       <Stepper state={state} current={step} outcome={results?.outcome} onSelect={select} />
+      {results && (step === "details" || step === "drawings" || step === "measurements") && <OutcomeBanner results={results} />}
 
       {step === "details" && (
         <DetailsStep jobRef={jobRef} job={job} project={project} meta={meta} rules={rules} rulesError={rulesError} canAssess={canAssess} />

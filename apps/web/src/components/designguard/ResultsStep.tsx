@@ -4,7 +4,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
@@ -54,9 +54,17 @@ export default function ResultsStep({
 }) {
   const router = useRouter();
   const [toast, show] = useToast();
-  const [, startRefresh] = useTransition();
+  const [refreshing, startRefresh] = useTransition();
   const [filter, setFilter] = useState<FindingFilter>("attention");
   const [running, setRunning] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  // The run counts as running until the refreshed project (with the new results) has arrived, so a second click is impossible.
+  useEffect(() => {
+    if (waiting && !refreshing) {
+      setWaiting(false);
+      setRunning(false);
+    }
+  }, [waiting, refreshing]);
   const [error, setError] = useState<string | null>(null);
   const base = `/api/jobs/${encodeURIComponent(jobRef)}/designguard`;
 
@@ -75,11 +83,12 @@ export default function ResultsStep({
     const problem = await runAssessmentRequest(jobRef);
     if (problem) {
       setError(problem);
+      setRunning(false);
     } else {
       show("Assessment complete");
       startRefresh(() => router.refresh());
+      setWaiting(true);
     }
-    setRunning(false);
   }
 
   async function track(fid: string, owner: string): Promise<string | null> {

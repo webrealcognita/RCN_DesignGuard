@@ -117,6 +117,14 @@ export default function MeasurementsStep({
   // The entry fields restart from the saved values whenever those change (after a save, or a change elsewhere).
   useEffect(() => setDraft(JSON.parse(savedSig)), [savedSig]);
   const [busy, setBusy] = useState<"save" | "run" | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  // Buttons stay busy until the refreshed project has arrived, so a quick second click cannot start another save or run.
+  useEffect(() => {
+    if (waiting && !refreshing) {
+      setWaiting(false);
+      setBusy(null);
+    }
+  }, [waiting, refreshing]);
   const [error, setError] = useState<string | null>(null);
 
   if (!hasFiles) {
@@ -168,6 +176,7 @@ export default function MeasurementsStep({
   async function save(thenRun: boolean) {
     setError(null);
     let problem: string | null = null;
+    let refreshed = false;
     setBusy(thenRun ? "run" : "save");
     try {
       if (dirty || !thenRun) {
@@ -186,19 +195,24 @@ export default function MeasurementsStep({
         if (problem) {
           setError(`Measurements saved, but the assessment could not be run: ${problem}`);
           startRefresh(() => router.refresh());
+          refreshed = true;
           return;
         }
         show("Measurements saved and assessment complete");
         startRefresh(() => router.refresh());
+        refreshed = true;
         setToResults(true);
       } else {
         show("Measurements saved. Re-run the assessment to update the results.");
         startRefresh(() => router.refresh());
+        refreshed = true;
       }
     } catch {
       setError("Could not reach the platform. Check your connection and try again.");
     } finally {
-      setBusy(null);
+      // After a refresh was started, the effect above clears busy once the new data has arrived.
+      if (refreshed) setWaiting(true);
+      else setBusy(null);
     }
   }
 

@@ -263,7 +263,10 @@ test("reviewer runs the training assessment and reads a FAIL finding with clause
   await page.goto(workspace(VIC, "results"));
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: "Not run yet" })).toBeVisible();
-  await main.getByRole("button", { name: "Run assessment" }).click();
+  const run = main.getByRole("button", { name: "Run assessment" });
+  await run.click();
+  // No second run can start while the first is still landing.
+  await expect(run).toBeDisabled();
   await expect(main.getByRole("status").filter({ hasText: /rules checked/ })).toBeVisible();
   await expect(main.getByRole("link", { name: /^Results: / })).toHaveAttribute("aria-current", "step");
 
@@ -284,7 +287,10 @@ test("reviewer runs the training assessment and reads a FAIL finding with clause
   await main.getByRole("button", { name: /^FAIL \d+$/ }).click();
   const first = main.getByRole("article", { name: /: FAIL$/ }).first();
   await first.getByRole("button", { name: "Create tracked action" }).click();
+  // An owner is required.
+  await expect(page.getByRole("button", { name: "Create action" })).toBeDisabled();
   await page.getByRole("button", { name: "Drafting team" }).click();
+  await expect(page.getByRole("button", { name: "Create action" })).toBeEnabled();
   await page.getByRole("button", { name: "Create action" }).click();
   await expect(first.getByText("Tracked on Actions board")).toBeVisible();
 });
@@ -373,6 +379,23 @@ test("the Results step is coloured by the outcome, not a plain green tick", asyn
   const results = page.getByRole("main").getByRole("link", { name: /^Results: / });
   const tone = await results.locator("[data-tone]").getAttribute("data-tone");
   expect(["fail", "verify", "pass"]).toContain(tone);
+});
+
+test("the outcome banner sits under the stepper on every step", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await prepareVic(page);
+  const tops: number[] = [];
+  for (const step of ["details", "drawings", "measurements", "results"]) {
+    await page.goto(workspace(VIC, step));
+    const nav = page.getByRole("navigation", { name: "Assessment steps" });
+    const banner = page.getByRole("main").getByRole("status").filter({ hasText: /rules checked/ });
+    await expect(banner).toBeVisible();
+    const n = (await nav.boundingBox())!;
+    const b = (await banner.boundingBox())!;
+    expect(b.y, `${step}: banner below stepper`).toBeGreaterThan(n.y + n.height - 1);
+    tops.push(Math.round(b.y - n.y));
+  }
+  expect(new Set(tops).size, "same offset on every step").toBe(1);
 });
 
 for (const v of VARIANTS.slice(0, 3)) {

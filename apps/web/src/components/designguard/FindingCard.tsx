@@ -38,7 +38,10 @@ function TrackDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const ready = owner.trim() !== "";
+
   async function submit() {
+    if (!ready) return;
     setBusy(true);
     setError(null);
     const problem = await onTrack(finding.fid, owner.trim());
@@ -71,11 +74,12 @@ function TrackDialog({
           id={`dg-owner-${finding.fid}`}
           value={owner}
           onChange={(e) => setOwner(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && !busy && void submit()}
-          placeholder="Who will fix this?"
+          onKeyDown={(e) => e.key === "Enter" && !busy && ready && void submit()}
+          placeholder="Who will fix this?" required
           inputProps={{ maxLength: 120 }}
           sx={fieldSx}
         />
+        <Box sx={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 }}>Required. Type a name or pick a suggestion.</Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
           {OWNERS.map((o) => (
             <ButtonBase
@@ -98,7 +102,7 @@ function TrackDialog({
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       <Box sx={{ mt: 3, display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 1 }}>
         <AppButton onClick={onClose} disabled={busy}>Cancel</AppButton>
-        <AppButton variant="primary" onClick={() => void submit()} loading={busy}>Create action</AppButton>
+        <AppButton variant="primary" onClick={() => void submit()} loading={busy} disabled={!ready}>Create action</AppButton>
       </Box>
     </Dialog>
   );
@@ -195,7 +199,7 @@ export default function FindingCard({
         ]}
       />
 
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 1.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 1.5, alignItems: "start" }}>
         <Box sx={{ ...PANEL, bgcolor: "var(--subtle)", border: "1px solid var(--border)" }}>
           <Box sx={PANEL_TITLE}>Why it was flagged</Box>
           <Box sx={PANEL_BODY}>{f.explanation}</Box>
