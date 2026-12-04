@@ -62,25 +62,50 @@ def _refuse_direct_upload() -> None:
         raise HTTPException(403, "Upload drawings through RDMS Modules")
 
 
+def _update(pid: str, mutate, texts: Optional[dict] = None):
+    """storage.update (row-locked read-modify-write) with a missing project as 404."""
+    try:
+        return storage.update(pid, mutate, texts)
+    except KeyError:
+        raise HTTPException(404, "Project not found")
+
+
+def _add_file(doc: dict, rec: dict) -> dict:
+    """Runs under the project lock: idempotent per file id, and never records bytes that are gone."""
+    existing = next((f for f in doc["files"] if f["id"] == rec["id"]), None)
+    if existing:
+        return existing  # a concurrent or retried registration of the same file
+    if not filestore.path_for(rec["key"]).is_file():
+        raise HTTPException(409, "Stored drawing no longer exists")
+    doc["files"].append(rec)
+    doc["results"] = None
+    return rec
+
+
 def _ingest(p: dict, src: Path, original_name: str, fid: Optional[str] = None, key: Optional[str] = None) -> dict:
-    """Extract and register a drawing. With `key` the bytes are already in the file store, so they are not rewritten."""
+    """Extract (slow, unlocked), then register the drawing under the project lock.
+
+    With `key` the bytes are already in the file store, so they are not rewritten.
+    """
     fid = fid or uuid.uuid4().hex[:8]
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(original_name).name)[:80] or "drawing"
     try:
         ex = extraction.extract(src)
     except Exception as e:  # noqa: BLE001 - surface any parser error to the user
         raise HTTPException(422, f"Could not read {safe}: {e}")
-    if key is None:
+    standalone = key is None
+    if standalone:
         key = filestore.standalone_key(p["id"], fid)
         filestore.write(key, src.read_bytes())
-    storage.save_text(p["id"], fid, ex["page_text"])
     rec = {"id": fid, "name": safe, "key": key, "type": src.suffix[1:].lower(), "pages": ex["pages"],
            "measures": ex["measures"], "warnings": ex["warnings"],
            "uploaded": datetime.now().isoformat(timespec="seconds")}
-    p["files"].append(rec)
-    p["results"] = None
-    storage.save(p)
-    return rec
+    try:
+        return _update(p["id"], lambda doc: _add_file(doc, rec), {fid: ex["page_text"]})
+    except HTTPException:
+        if standalone:
+            filestore.delete(key)
+        raise
 
 
 # ------------------------------------------------------------------ metadata
@@ -125,10 +150,8 @@ def get_project(pid: str, user=require("designguard.view")):
 
 @app.put("/api/projects/{pid}")
 def update_project(pid: str, body: ProjectIn, user=require("designguard.assess")):
-    p = _get(pid)
-    p.update(body.model_dump(exclude={"job_ref"}))  # job_ref is immutable
-    p["results"] = None
-    storage.save(p)
+    fields = body.model_dump(exclude={"job_ref"})  # job_ref is immutable
+    p = _update(pid, lambda doc: doc.update(fields, results=None) or doc)
     activity.record("project_updated", "Updated the property and client details", p, actor=actor(user))
     return p
 
@@ -205,18 +228,21 @@ def register_stored_file(pid: str, body: StoredFileIn, user=require("designguard
         tmp.unlink(missing_ok=True)
 
 
-@app.delete("/api/projects/{pid}/files/{fid}")
-def delete_file(pid: str, fid: str, user=require("designguard.assess")):
-    p = _get(pid)
-    rec = next((f for f in p["files"] if f["id"] == fid), None)
+def _remove_file(doc: dict, fid: str) -> dict:
+    rec = next((f for f in doc["files"] if f["id"] == fid), None)
     if not rec:
         raise HTTPException(404, "File not found")
+    doc["files"] = [f for f in doc["files"] if f["id"] != fid]
+    doc["results"] = None
+    return rec
+
+
+@app.delete("/api/projects/{pid}/files/{fid}")
+def delete_file(pid: str, fid: str, user=require("designguard.assess")):
+    rec, p = _update(pid, lambda doc: (_remove_file(doc, fid), doc))
     if rec.get("key", "").startswith("standalone/"):
         filestore.delete(rec["key"])
     storage.delete_text(pid, fid)
-    p["files"] = [f for f in p["files"] if f["id"] != fid]
-    p["results"] = None
-    storage.save(p)
     activity.record("file_removed", f"Removed drawing {rec['name']}", p, actor=actor(user))
     return {"deleted": fid}
 
@@ -229,24 +255,33 @@ def get_measurements(pid: str, user=require("designguard.view")):
 
 @app.put("/api/projects/{pid}/measurements")
 def set_measurements(pid: str, body: dict[str, Optional[float]], user=require("designguard.assess")):
-    p = _get(pid)
     unknown = [k for k in body if k not in MEASURES]
     if unknown:
         raise HTTPException(400, f"Unknown measures: {', '.join(unknown)}")
     if any(v is not None and v < 0 for v in body.values()):
         raise HTTPException(400, "Measurements cannot be negative.")
-    p["manual"] = {k: v for k, v in body.items() if v is not None}
-    p["results"] = None
-    storage.save(p)
+    manual = {k: v for k, v in body.items() if v is not None}
+    p = _update(pid, lambda doc: doc.update(manual=manual, results=None) or doc)
     activity.record("measurements", f"Saved measurements ({len(p['manual'])} entered by hand)", p, actor=actor(user))
     return engine.resolve(p)
 
 
+def _file_ids(p: dict) -> set:
+    return {f["id"] for f in p["files"]}
+
+
 @app.post("/api/projects/{pid}/assess")
 def assess(pid: str, user=require("designguard.assess")):
-    p = _get(pid)
-    p["results"] = engine.assess(p, storage.texts(p))
-    storage.save(p)
+    p = _get(pid)  # snapshot: the assessment runs unlocked
+    results = engine.assess(p, storage.texts(p))
+
+    def keep(doc):
+        if _file_ids(doc) != _file_ids(p):
+            raise HTTPException(409, "Drawings changed, run the assessment again")
+        doc["results"] = results
+
+    _update(pid, keep)
+    p["results"] = results
     r, s = p["results"], p["results"]["summary"]
     activity.record("assess", f"Ran the assessment: {s['FAIL']} FAIL, {s['REVIEW']} REVIEW, {s['VERIFY']} VERIFY",
                     p, actor=actor(user), outcome=r["outcome"])
@@ -380,26 +415,23 @@ def list_actions(user=require("designguard.view")):
 
 @app.post("/api/projects/{pid}/actions")
 def create_action(pid: str, body: ActionIn, user=require("designguard.assess")):
-    p = _get(pid)
-    f = next((f for f in (p.get("results") or {}).get("findings", []) if f["fid"] == body.fid), None)
-    if not f:
-        raise HTTPException(409, "Finding not found. Re-run the assessment first.")
-    a = {"id": uuid.uuid4().hex[:8], "fid": f["fid"], "rule_id": f["rule_id"], "title": f["title"],
-         "finding_status": f["status"], "clause": f.get("clause"), "location": f.get("location"),
-         "action": f.get("corrective_action"), "status": "Open", **body.model_dump(exclude={"fid"}),
-         "signed_off_by": "", "created": datetime.now().isoformat(timespec="seconds")}
-    p.setdefault("actions", []).append(a)
-    storage.save(p)
+    def add(doc):
+        f = next((f for f in (doc.get("results") or {}).get("findings", []) if f["fid"] == body.fid), None)
+        if not f:
+            raise HTTPException(409, "Finding not found. Re-run the assessment first.")
+        a = {"id": uuid.uuid4().hex[:8], "fid": f["fid"], "rule_id": f["rule_id"], "title": f["title"],
+             "finding_status": f["status"], "clause": f.get("clause"), "location": f.get("location"),
+             "action": f.get("corrective_action"), "status": "Open", **body.model_dump(exclude={"fid"}),
+             "signed_off_by": "", "created": datetime.now().isoformat(timespec="seconds")}
+        doc.setdefault("actions", []).append(a)
+        return a, doc
+
+    a, p = _update(pid, add)
     activity.record("action_created", f"Created a tracked action: {a['title']}", p, actor=actor(user))
     return a
 
 
-@app.put("/api/projects/{pid}/actions/{aid}")
-def update_action(pid: str, aid: str, body: ActionUpdate, user=require("designguard.assess")):
-    p = _get(pid)
-    a = next((a for a in p.get("actions", []) if a["id"] == aid), None)
-    if not a:
-        raise HTTPException(404, "Action not found")
+def _action_fields(a: dict, body: ActionUpdate, user) -> dict:
     fields = body.model_dump()
     if body.status == "Closed":
         identity.check(user, "designguard.action.signoff")
@@ -409,9 +441,20 @@ def update_action(pid: str, aid: str, body: ActionUpdate, user=require("designgu
             raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
     elif user is not None:
         fields["signed_off_by"] = ""  # platform mode: only a sign-off by the signed-in reviewer is recorded
-    before = a["status"]
-    a.update({k: v for k, v in fields.items() if v or k == "status"})
-    storage.save(p)
+    return fields
+
+
+@app.put("/api/projects/{pid}/actions/{aid}")
+def update_action(pid: str, aid: str, body: ActionUpdate, user=require("designguard.assess")):
+    def change(doc):
+        a = next((a for a in doc.get("actions", []) if a["id"] == aid), None)
+        if not a:
+            raise HTTPException(404, "Action not found")
+        fields, before = _action_fields(a, body, user), a["status"]
+        a.update({k: v for k, v in fields.items() if v or k == "status"})
+        return a, before, doc
+
+    a, before, p = _update(pid, change)
     if a["status"] == "Closed" and before != "Closed":
         activity.record("action_closed", f"Closed action \"{a['title']}\", signed off by {a['signed_off_by']}", p, actor=actor(user))
     elif a["status"] != before:
