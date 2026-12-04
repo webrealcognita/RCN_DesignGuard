@@ -16,11 +16,21 @@ export class EngineError extends Error {
 }
 
 const LONG_MS = 120_000;
+/** The engine may still finish the work after we stop waiting: callers must not clean up on this status. */
+export const ENGINE_TIMEOUT = 504;
+
+const isTimeout = (e: unknown) => {
+  const name = (e as { name?: unknown } | null)?.name;
+  return name === "TimeoutError" || name === "AbortError";
+};
 
 async function call(path: string, user: ActingUser, init: RequestInit = {}, timeoutMs?: number): Promise<Response> {
   try {
     return await engineFetch(path, user, init, timeoutMs);
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) {
+      throw new EngineError(ENGINE_TIMEOUT, "DesignGuard is still reading the drawing. Refresh in a minute.");
+    }
     throw new EngineError(503, "DesignGuard engine not reachable.");
   }
 }

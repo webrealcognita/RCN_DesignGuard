@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { addStoredDrawing, ensureJobProject, type DgFile } from "@/lib/designguard";
+import { addStoredDrawing, ENGINE_TIMEOUT, EngineError, ensureJobProject, type DgFile } from "@/lib/designguard";
 import { engineErr, err, guard } from "@/lib/dgRoute";
 import { actingUser } from "@/lib/engine";
 import { deleteStoredFile, jobFileKey, writeStoredFile } from "@/lib/fileStore";
@@ -52,8 +52,10 @@ export async function POST(req: Request, { params }: { params: { ref: string } }
     recorded = true;
     file = await addStoredDrawing(project.id, id, key, upload.name, user);
   } catch (e) {
-    if (recorded) await db.file.delete({ where: { id } }).catch(() => undefined);
-    if (stored) await deleteStoredFile(key).catch(() => undefined);
+    // On a timeout the engine may still register the file: keep the row and bytes it will point at.
+    const stillReading = e instanceof EngineError && e.status === ENGINE_TIMEOUT;
+    if (recorded && !stillReading) await db.file.delete({ where: { id } }).catch(() => undefined);
+    if (stored && !stillReading) await deleteStoredFile(key).catch(() => undefined);
     return engineErr(e);
   }
   // The engine has accepted the file: never clean up from here on; an audit failure is not fatal.

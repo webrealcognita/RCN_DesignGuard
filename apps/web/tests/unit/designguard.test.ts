@@ -37,6 +37,15 @@ test("getJobProject returns null on 404 and throws EngineError(503) when unreach
   await expect(getJobProject("A1-0001-26", user)).rejects.toBeInstanceOf(EngineError);
 });
 
+test("a timeout is 504 'still reading', not 'not reachable'", async () => {
+  for (const name of ["TimeoutError", "AbortError"]) {
+    fetchMock.mockRejectedValueOnce(new DOMException("The operation timed out.", name));
+    await expect(getJobProject("A1-0001-26", user)).rejects.toMatchObject({
+      status: 504, message: "DesignGuard is still reading the drawing. Refresh in a minute.",
+    });
+  }
+});
+
 test("engine errors carry status and detail", async () => {
   fetchMock.mockResolvedValueOnce(json({ detail: "Could not read x.pdf: bad" }, 422));
   await expect(getJobProject("A1-0001-26", user)).rejects.toMatchObject({ status: 422, message: "Could not read x.pdf: bad" });

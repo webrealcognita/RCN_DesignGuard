@@ -137,6 +137,26 @@ test("upload cleans up when engine unreachable", async () => {
   expect(await filesOnDisk()).toEqual([]);
 });
 
+test("upload timeout keeps the row and bytes and returns 504", async () => {
+  fetchMock
+    .mockResolvedValueOnce(json(project))
+    .mockRejectedValueOnce(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+  const res = await upload(req("plan.pdf"), params);
+  expect(res.status).toBe(504);
+  expect(await res.json()).toEqual({ error: "DesignGuard is still reading the drawing. Refresh in a minute." });
+  expect(await db.file.count()).toBe(1);
+  expect(await filesOnDisk()).toHaveLength(1);
+});
+
+test("assess passes the engine's 'drawings changed' 409 through", async () => {
+  fetchMock
+    .mockResolvedValueOnce(json({ ...project, files: [{ id: "f1" }] }))
+    .mockResolvedValueOnce(json({ detail: "Drawings changed, run the assessment again" }, 409));
+  const res = await assess(post(), params);
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: "Drawings changed, run the assessment again" });
+});
+
 test("upload refuses without designguard.assess", async () => {
   await sessionFor("estimator@rcn.test");
   expect((await upload(req("plan.pdf"), params)).status).toBe(403);
