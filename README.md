@@ -1,99 +1,74 @@
-# RCN DesignGuard v0.1 — Residential Design Compliance & Governance (prototype)
+# RCN Platform
 
-Local web app that reviews residential drawing packages against layered rules
-(national → state → council → estate → client) and reports **what fails, why, where, and how to fix it**.
+One combined Realcognita platform: a Next.js web app plus Python engines.
 
-> **Controlled test build.** Runs on `127.0.0.1` only. Use sample or sanitised drawings only.
-> No authentication, client separation or validated compliance library yet.
+## Layout
 
-## Quick start
+- `services/designguard/` — DesignGuard drawing compliance engine (FastAPI) with the Quality Gate sub-app. See [services/designguard/README.md](services/designguard/README.md).
+- `apps/web/` — Next.js web app (sign-in, permissions, jobs, module shell). Calls the engines from the server only.
+- `infra/db/` — database bootstrap SQL.
+- `docs/` — project documentation.
 
-Requires **Python 3.11+**.
+## Secrets
 
-**Windows:** double-click `start.bat` (creates `.venv`, installs, opens the browser).
-**macOS / Linux:** `./start.sh`
+Use 32+ character random values for `SESSION_SECRET` and `ENGINE_SERVICE_TOKEN`:
 
-Manual:
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python run.py            # add --reload while developing
-```
-Open **http://127.0.0.1:8765**
-
-## Training walkthrough (5 minutes)
-1. Click **Load training example** (fictional Lot 214, VIC, GRZ1 + BMO, Riverbend Estate, Demo Builder Co).
-2. **Measurements** tab: note the height conflict (8.6 m site plan vs 9.4 m elevations).
-3. **Save and run assessment** → 4 FAIL, 1 REVIEW, 7 VERIFY.
-4. Open the **PDF report**, **CSV**, and **Marked-up drawing** (redline boxes + summary sheet).
-5. Enter `9.4` as building height → re-run: council height rule becomes FAIL, the drawing conflict stays flagged.
-
-## Testing and accuracy
-Tester setup, workflow test script, issue reporting and the accuracy test process: **[docs/TESTING.md](docs/TESTING.md)**.
-Answer-key template: `docs/DesignGuard_answer_key_template.xlsx` (regenerate with `python scripts/make_answer_key.py <out.xlsx>`).
-Score a filled-in key: `python scripts/accuracy.py <answer_key.xlsx> <drawings_folder>` → `reports/`.
-
-## RCN AI Quality Gate
-Sister product (client redlines → change register → drafting → checks → Team Leader/QA sign-off), served by the same
-server at **http://127.0.0.1:8765/qg/**. Code in `quality_gate/`, data in `data/quality_gate/`, guide in `quality_gate/README.md`.
-
-## Status meanings (core rule of the system)
-| Status | Meaning |
-|---|---|
-| FAIL | Confirmed breach of a **validated** rule, based on consistent evidence |
-| REVIEW | A **draft** (unvalidated) rule appears breached → qualified reviewer must assess |
-| VERIFY | Evidence missing, undetectable or conflicting → **never** treated as compliant |
-| PASS | Evidence meets the rule (indicative only when the rule is draft) |
-
-The system never states a design is "compliant".
-
-## Structure
-```
-app/
-  main.py        FastAPI routes + static UI
-  engine.py      evidence resolution, applicability, rule evaluation, outcome
-  extraction.py  PDF (pdfplumber, with bbox) + DXF (ezdxf) text/measurement extraction
-  measures.py    measurement catalogue (regex patterns, units, derived ratios)
-  rules.py       rule library loader (layered JSON)
-  exprs.py       safe formula evaluator for formula-based limits
-  reporting.py   PDF + CSV report      annotate.py  redline mark-up PDF
-  storage.py     JSON-per-project storage (data/projects/<id>/)
-rules/           national/ states/ councils/<STATE>/ estates/<STATE>/ clients/
-static/          index.html, app.js, styles.css (no build step)
-samples/         fictional training PDF + DXF, test_cases.json
-scripts/         make_samples.py (regenerates samples)
-tests/           pytest suite (engine, cases, API)
-docs/            PROCESS.md (end-to-end process + roadmap), PROMPTS.md (next-step prompts)
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-## Rule schema (JSON)
-```json
-{"id": "RB-3.1", "title": "Minimum front setback", "type": "min", "measure": "front_setback_m",
- "value": 4.5, "clause": "Riverbend Design Guidelines v2 s3.1", "severity": "high",
- "applies_when": {"zone": ["GRZ*"], "overlays_any": ["BMO"]},
- "corrective_action": "Relocate the dwelling to achieve 4.5 m."}
+Never commit `.env` files.
+
+## Dev quick start (PowerShell)
+
+Needs Docker Desktop, Node 24+ and Python 3.11+.
+
+```powershell
+Copy-Item .env.example .env                      # then set real values (see Secrets)
+Copy-Item apps/web/.env.example apps/web/.env    # DATABASE_URL, SESSION_SECRET, ENGINE_SERVICE_TOKEN, SEED_PASSWORD ...
+Copy-Item services/designguard/.env.example services/designguard/.env   # DG_SERVICE_TOKEN = ENGINE_SERVICE_TOKEN
+
+docker compose up -d db                          # PostgreSQL on 127.0.0.1:5433
+
+cd apps/web
+npm ci
+npx prisma migrate deploy
+npm run db:seed                                  # training users and jobs; password = SEED_PASSWORD
+npm run dev                                      # http://127.0.0.1:3000   (second terminal: engine below)
+
+cd ../../services/designguard
+python -m venv .venv; .venv\Scripts\activate; pip install -r requirements-dev.txt
+python run.py                                    # http://127.0.0.1:8765
 ```
-Types: `min`, `max`, `min_expr`/`max_expr` (`expr` uses measure keys + min/max/abs), `required`, `text_present` (`patterns`).
-Library `status`: `validated`, `training` (fictional, demo only) or `draft`. Draft breaches report as REVIEW.
 
-## API
-`GET /api/meta` · `GET|POST /api/projects` · `GET|PUT|DELETE /api/projects/{id}` · `GET /api/projects/{id}/rules`
-`POST /api/projects/{id}/files` · `GET|PUT /api/projects/{id}/measurements` · `POST /api/projects/{id}/assess`
-`GET /api/projects/{id}/report.pdf|report.csv` · `GET /api/projects/{id}/annotated/{fileId}.pdf` · `POST /api/demo`
-Interactive docs: http://127.0.0.1:8765/docs
+`infra/db/init.sql` creates the `rcn_test` and `rcn_e2e` databases, but only when the `db-data` volume is first created.
+If the volume already exists, create them by hand (`docker compose exec db psql -U rcn -c "CREATE DATABASE rcn_test"`, same for
+`rcn_e2e`) or run `docker compose down -v` — which wipes all local database data.
 
-## Tests
-```bash
-pip install -r requirements-dev.txt
-pytest -q
+Tests: `cd apps/web; npm test; npm run test:db; npm run test:e2e` and `cd services/designguard; python -m pytest -q`.
+
+## Full stack in Docker
+
+```powershell
+docker compose up -d --build
+docker compose logs -f web                       # wait for "Ready" (migrations run first), then Ctrl+C
+cd apps/web; npm run db:seed                     # once, from the host (same database, port 5433)
 ```
 
-## Known limitations (v0.1)
-Text-labelled dimensions only (no geometry/dimension-entity reading, no OCR for scans) · DXF mark-up not produced ·
-side setback formula uses the max wall height for all walls · state/national rules are unvalidated candidates ·
-no auth, audit log, multi-user or tenancy · JSON file storage.
+Seeding uses `apps/web/.env` from the dev quick start: `DATABASE_URL` pointing at 127.0.0.1:5433 with the same
+`POSTGRES_PASSWORD`, and `SEED_PASSWORD`. Seed only after the web container has applied migrations, or it fails with
+"relation core.… does not exist".
 
-## Using with Claude Code / Antigravity
-Open this folder as the project root. `CLAUDE.md` (Claude Code) and `AGENTS.md` (Antigravity and other agents)
-hold the project context and guardrails. Ready-made next-step prompts are in `docs/PROMPTS.md`.
+Open http://127.0.0.1:3000 and sign in as `reviewer@rcn.test`.
+The DesignGuard engine has no published port: only the web container can reach it, with the service token.
+`docker compose down` stops the stack; add `-v` to also delete the database and engine data.
+
+## Visual parity check
+
+Compares the old DesignGuard UI with the new app (sign-in and home, 1440 and 390 wide, light and dark).
+Run the engine standalone without a token, then:
+
+```powershell
+cd services/designguard; $env:DG_SERVICE_TOKEN = ""; python run.py     # old UI on :8765
+cd apps/web; npx playwright test --grep @parity                        # writes test-results/parity/*.png
+```

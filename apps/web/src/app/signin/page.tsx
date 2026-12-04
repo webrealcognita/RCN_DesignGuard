@@ -1,0 +1,140 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/auth/safeNext";
+import { getSession } from "@/lib/auth/session";
+import SignInForm from "./SignInForm";
+
+export const metadata = { title: "Sign in · RCN Platform" };
+export const dynamic = "force-dynamic";
+
+const points = [
+  { d: "M12 21s7-4.5 7-11a7 7 0 1 0-14 0c0 6.5 7 11 7 11z M12 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", t: "Every finding shows the rule, design value, sheet location and fix." },
+  { d: "M12 3 2.5 20h19z M12 10v4M12 17v.01", t: "Missing or conflicting evidence is flagged, never assumed to pass." },
+  { d: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z M9 12l2 2 4-4", t: "Rules are approved by named, qualified reviewers." },
+];
+
+const lightOnly = { display: "block", "[data-theme=dark] &": { display: "none" } };
+const darkOnly = { display: "none", "[data-theme=dark] &": { display: "block" } };
+
+function Logo({ width }: { width: number }) {
+  /* eslint-disable @next/next/no-img-element */
+  return (
+    <>
+      <Box component="img" src="/brand/realcognita-midnight.png" alt="Realcognita" width={width} sx={{ ...lightOnly, height: "auto" }} />
+      <Box component="img" src="/brand/realcognita-white.png" alt="" aria-hidden width={width} sx={{ ...darkOnly, height: "auto" }} />
+    </>
+  );
+}
+
+export default async function SignInPage({ searchParams }: { searchParams: { next?: string | string[] } }) {
+  const next = safeNext(searchParams.next);
+  if (await getSession()) redirect(next);
+
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1.1fr) minmax(0,1fr)" }, minHeight: "100dvh" }}>
+      <Box
+        component="section"
+        aria-label="About the platform"
+        sx={{
+          display: { xs: "none", md: "grid" },
+          gridTemplateRows: "auto 1fr",
+          gap: 4,
+          position: "relative",
+          overflow: "hidden",
+          background: "var(--hero-bg)",
+          color: "var(--hero-text)",
+          borderRight: "1px solid var(--hero-border)",
+          p: "clamp(28px, 4vw, 56px)",
+        }}
+      >
+        <Box
+          component="svg"
+          viewBox="0 0 200 200"
+          aria-hidden
+          sx={{ position: "absolute", right: -140, bottom: -140, width: 560, height: 560, fill: "none", strokeWidth: 5, pointerEvents: "none" }}
+        >
+          <path d="M100 8 182 55v90l-82 47-82-47V55z" stroke="#2DD67F" strokeOpacity=".12" />
+          <path d="M108 52 150 76 108 100 66 76z" stroke="#2DD67F" strokeOpacity=".16" />
+          <path d="M108 78 150 102 108 126 66 102z" stroke="#00A59E" strokeOpacity=".16" />
+          <path d="M108 104 150 128 108 152 66 128z" stroke="#00A59E" strokeOpacity=".16" />
+        </Box>
+        <Box><Logo width={180} /></Box>
+        <Box sx={{ position: "relative", display: "grid", gap: 4, alignContent: "center", maxWidth: 560 }}>
+          <Box sx={{ display: "grid", gap: "14px" }}>
+            <Typography
+              component="h1"
+              sx={{ fontSize: "clamp(30px, 3.1vw, 44px)", fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.08 }}
+            >
+              Catch issues{" "}
+              <Box
+                component="em"
+                sx={{ fontStyle: "normal", background: "var(--grad)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
+              >
+                before
+              </Box>{" "}
+              documentation reaches the client.
+            </Typography>
+            <Typography sx={{ color: "var(--hero-muted)", fontSize: 16, maxWidth: "46ch" }}>
+              Check drawing packages against national, state, council, estate and builder rules, with every finding traced to the sheet.
+            </Typography>
+          </Box>
+          <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: "14px" }}>
+            {points.map((p) => (
+              <Box component="li" key={p.t} sx={{ display: "flex", alignItems: "center", gap: "14px", fontSize: 15 }}>
+                <Box
+                  sx={{
+                    flex: "none", width: 34, height: 34, borderRadius: "10px", display: "grid", placeItems: "center",
+                    background: "linear-gradient(135deg, rgba(0,165,158,.16), rgba(45,214,127,.16))",
+                  }}
+                >
+                  <Box
+                    component="svg"
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                    sx={{ width: 16, height: 16, fill: "none", stroke: "var(--hero-eyebrow)", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }}
+                  >
+                    <path d={p.d} />
+                  </Box>
+                </Box>
+                {p.t}
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      </Box>
+
+      <Box component="main" sx={{ display: "grid", gridTemplateRows: "auto 1fr auto", p: "20px clamp(16px, 3vw, 32px)", background: "var(--page-bg)" }}>
+        <Box sx={{ display: { xs: "block", md: "none" } }}><Logo width={150} /></Box>
+        <Box sx={{ display: "grid", placeItems: "center", py: 3 }}>
+          <Box
+            sx={{
+              width: "100%", maxWidth: 420, bgcolor: "var(--surface)", border: "1px solid var(--border)", borderRadius: "18px",
+              boxShadow: "0 1px 2px rgba(7,23,28,.05), 0 30px 60px rgba(7,23,28,.10)",
+              p: { xs: "28px 20px", sm: "36px 32px" }, display: "grid", gap: "18px", position: "relative", overflow: "hidden",
+              "&::before": { content: '""', position: "absolute", inset: "0 0 auto", height: 3, background: "linear-gradient(90deg, #00A59E, #2DD67F, #00A59E)" },
+            }}
+          >
+            <Box
+              sx={{
+                width: 52, height: 52, borderRadius: "14px", display: "grid", placeItems: "center", bgcolor: "var(--teal-soft)",
+                boxShadow: "0 0 0 6px color-mix(in srgb, var(--teal-soft) 45%, transparent)",
+              }}
+            >
+              <Box component="img" src="/brand/realcognita-mark.png" alt="" width={30} sx={{ height: "auto" }} />
+            </Box>
+            <Box>
+              <Typography component="h2" sx={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.025em", color: "var(--heading)" }}>
+                Sign in to RCN Platform
+              </Typography>
+              <Typography sx={{ mt: 0.5, color: "var(--muted)" }}>Use your Realcognita email and password.</Typography>
+            </Box>
+            <SignInForm next={next} />
+            <Typography sx={{ fontSize: 12, color: "var(--muted)" }}>Controlled test build · sample or sanitised drawings only</Typography>
+          </Box>
+        </Box>
+        <Typography sx={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}>Realcognita · RCN Platform</Typography>
+      </Box>
+    </Box>
+  );
+}

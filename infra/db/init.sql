@@ -1,0 +1,2 @@
+CREATE DATABASE rcn_test;
+CREATE DATABASE rcn_e2e;

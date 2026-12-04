@@ -1,0 +1,548 @@
+"""RCN DesignGuard v0.1 - FastAPI app (localhost-only controlled test build)."""
+import json
+import re
+import shutil
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
+
+from . import activity, annotate, engine, extraction, guides, rcodes_ref, reporting, rules, service_auth, storage
+from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
+from .measures import DERIVED, MEASURES
+
+app = FastAPI(title="RCN DesignGuard", version=VERSION)
+SLUG = r"^[a-z0-9-]*$"
+
+
+class ProjectIn(BaseModel):
+    name: str = Field("", max_length=200)
+    state: str
+    suburb: str = Field("", max_length=120)
+    address: str = Field("", max_length=200)
+    lot: str = Field("", max_length=60)
+    council: str = Field("", pattern=SLUG, max_length=80)
+    zone: str = Field("", max_length=20)
+    density_code: str = Field("", pattern=r"^(R-MD\d+|R\d+(\.\d)?)?$", max_length=10)
+    overlays: list[str] = []
+    estate: str = Field("", pattern=SLUG, max_length=80)
+    client: str = Field("", pattern=SLUG, max_length=80)
+    drafter: str = Field("", max_length=120)
+    revision: str = Field("", max_length=20)
+
+    @field_validator("state")
+    @classmethod
+    def _state(cls, v):
+        if v not in STATES:
+            raise ValueError(f"state must be one of {', '.join(STATES)}")
+        return v
+
+
+def _get(pid: str) -> dict:
+    try:
+        return storage.load(pid)
+    except KeyError:
+        raise HTTPException(404, "Project not found")
+
+
+def _ingest(p: dict, src: Path, original_name: str) -> dict:
+    fid = uuid.uuid4().hex[:8]
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(original_name).name)[:80] or "drawing"
+    fdir = storage.pdir(p["id"]) / "files"
+    fdir.mkdir(parents=True, exist_ok=True)
+    stored = fdir / f"{fid}_{safe}"
+    shutil.copyfile(src, stored) if src != stored else None
+    try:
+        ex = extraction.extract(stored)
+    except Exception as e:  # noqa: BLE001 - surface any parser error to the user
+        stored.unlink(missing_ok=True)
+        raise HTTPException(422, f"Could not read {safe}: {e}")
+    (fdir / f"{fid}.text.json").write_text(json.dumps(ex["page_text"]), encoding="utf-8")
+    rec = {"id": fid, "name": safe, "stored": stored.name, "type": stored.suffix[1:].lower(), "pages": ex["pages"],
+           "measures": ex["measures"], "warnings": ex["warnings"],
+           "uploaded": datetime.now().isoformat(timespec="seconds")}
+    p["files"].append(rec)
+    p["results"] = None
+    storage.save(p)
+    return rec
+
+
+# ------------------------------------------------------------------ metadata
+@app.get("/api/meta")
+def meta():
+    return {"version": VERSION, "states": STATES, "zones": ZONES, "overlays": OVERLAYS,
+            "libraries": rules.catalog(),
+            "measures": {k: {"label": v["label"], "unit": v["unit"]} for k, v in MEASURES.items()},
+            "derived": {k: {"label": v["label"], "unit": v["unit"]} for k, v in DERIVED.items()}}
+
+
+# ------------------------------------------------------------------ projects
+@app.get("/api/projects")
+def list_projects():
+    return storage.list_all()
+
+
+@app.post("/api/projects")
+def create_project(body: ProjectIn):
+    p = storage.create(body.model_dump())
+    activity.record("project_created", "Created the project", p)
+    return p
+
+
+@app.get("/api/projects/{pid}")
+def get_project(pid: str):
+    return _get(pid)
+
+
+@app.put("/api/projects/{pid}")
+def update_project(pid: str, body: ProjectIn):
+    p = _get(pid)
+    p.update(body.model_dump())
+    p["results"] = None
+    storage.save(p)
+    activity.record("project_updated", "Updated the property and client details", p)
+    return p
+
+
+@app.delete("/api/projects/{pid}")
+def delete_project(pid: str):
+    p = _get(pid)
+    storage.delete(pid)
+    activity.record("project_deleted", "Deleted the project", {"name": p.get("name") or p.get("address")})
+    return {"deleted": pid}
+
+
+@app.get("/api/projects/{pid}/rules")
+def project_rules(pid: str):
+    p = _get(pid)
+    return [{"id": r["id"], "title": r["title"], "layer": r.get("layer"), "library": r["library"],
+             "validated": r["validated"], "clause": r.get("clause"), "applies": engine.applies(r, p)}
+            for r in rules.load_for_project(p)]
+
+
+# ------------------------------------------------------------------ drawings
+@app.post("/api/projects/{pid}/files")
+async def upload(pid: str, file: UploadFile = File(...)):
+    p = _get(pid)
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in (".pdf", ".dxf"):
+        raise HTTPException(400, "Upload a PDF or DXF drawing.")
+    data = await file.read()
+    if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
+    tmp = storage.pdir(pid) / f"upload_{uuid.uuid4().hex[:6]}{ext}"
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    tmp.write_bytes(data)
+    try:
+        rec = _ingest(p, tmp, file.filename or f"drawing{ext}")
+        found = sum(len(v) for v in rec["measures"].values())
+        activity.record("upload", f"Uploaded {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p)
+        return rec
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@app.delete("/api/projects/{pid}/files/{fid}")
+def delete_file(pid: str, fid: str):
+    p = _get(pid)
+    rec = next((f for f in p["files"] if f["id"] == fid), None)
+    if not rec:
+        raise HTTPException(404, "File not found")
+    fdir = storage.pdir(pid) / "files"
+    (fdir / rec["stored"]).unlink(missing_ok=True)
+    (fdir / f"{fid}.text.json").unlink(missing_ok=True)
+    p["files"] = [f for f in p["files"] if f["id"] != fid]
+    p["results"] = None
+    storage.save(p)
+    activity.record("file_removed", f"Removed drawing {rec['name']}", p)
+    return {"deleted": fid}
+
+
+# ------------------------------------------------------------------ measurements + assessment
+@app.get("/api/projects/{pid}/measurements")
+def get_measurements(pid: str):
+    return engine.resolve(_get(pid))
+
+
+@app.put("/api/projects/{pid}/measurements")
+def set_measurements(pid: str, body: dict[str, Optional[float]]):
+    p = _get(pid)
+    unknown = [k for k in body if k not in MEASURES]
+    if unknown:
+        raise HTTPException(400, f"Unknown measures: {', '.join(unknown)}")
+    if any(v is not None and v < 0 for v in body.values()):
+        raise HTTPException(400, "Measurements cannot be negative.")
+    p["manual"] = {k: v for k, v in body.items() if v is not None}
+    p["results"] = None
+    storage.save(p)
+    activity.record("measurements", f"Saved measurements ({len(p['manual'])} entered by hand)", p)
+    return engine.resolve(p)
+
+
+@app.post("/api/projects/{pid}/assess")
+def assess(pid: str):
+    p = _get(pid)
+    p["results"] = engine.assess(p, storage.texts(p))
+    storage.save(p)
+    r, s = p["results"], p["results"]["summary"]
+    activity.record("assess", f"Ran the assessment: {s['FAIL']} FAIL, {s['REVIEW']} REVIEW, {s['VERIFY']} VERIFY",
+                    p, outcome=r["outcome"])
+    return r
+
+
+def _results(p):
+    if not p.get("results"):
+        raise HTTPException(409, "Run the assessment first.")
+    return p["results"]
+
+
+@app.get("/api/projects/{pid}/report.pdf")
+def report_pdf(pid: str):
+    p = _get(pid)
+    data = reporting.pdf_report(p, _results(p))
+    activity.record("report", "Opened the PDF report", p)
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="DesignGuard_{pid}.pdf"'})
+
+
+@app.get("/api/projects/{pid}/report.csv")
+def report_csv(pid: str):
+    p = _get(pid)
+    return Response(reporting.csv_report(_results(p)), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="DesignGuard_{pid}.csv"'})
+
+
+@app.get("/api/projects/{pid}/annotated/{fid}.pdf")
+def annotated(pid: str, fid: str):
+    p = _get(pid)
+    res = _results(p)
+    rec = next((f for f in p["files"] if f["id"] == fid and f["type"] == "pdf"), None)
+    if not rec:
+        raise HTTPException(404, "PDF drawing not found")
+    data = annotate.annotate_pdf(storage.pdir(pid) / "files" / rec["stored"], rec["name"], res)
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="Markup_{rec["name"]}"'})
+
+
+@app.get("/api/projects/{pid}/files/{fid}")
+def original(pid: str, fid: str):
+    p = _get(pid)
+    rec = next((f for f in p["files"] if f["id"] == fid), None)
+    if not rec:
+        raise HTTPException(404, "File not found")
+    return FileResponse(storage.pdir(pid) / "files" / rec["stored"], filename=rec["name"])
+
+
+# ------------------------------------------------------------------ training example
+@app.post("/api/demo")
+def demo():
+    p = storage.create({
+        "name": "Training - Lot 214 Example Court (fictional)", "state": "VIC", "suburb": "Riverbend (fictional)",
+        "address": "214 Example Court, Riverbend VIC (fictional)", "lot": "Lot 214 PS000000",
+        "council": "sample-city-council", "zone": "GRZ1", "overlays": ["BMO"], "estate": "riverbend-estate",
+        "client": "demo-builder", "drafter": "Training", "revision": "B"})
+    _ingest(p, SAMPLES_DIR / "RCN_training_drawings.pdf", "RCN_training_drawings.pdf")
+    activity.record("project_created", "Loaded the training example", p)
+    return storage.load(p["id"])
+
+
+# ------------------------------------------------------------------ rule library (read-only)
+@app.get("/api/rules")
+def all_rules():
+    return [{k: r.get(k) for k in ("id", "title", "layer", "library", "library_status", "library_version",
+                                   "validated", "validated_by", "validated_on", "clause", "source")}
+            for r in rules.load_all()]
+
+
+# ------------------------------------------------------------------ activity log (notifications)
+CLIENT_EVENTS = {"sign_in": "Signed in", "sign_out": "Signed out"}
+
+
+class ClientEvent(BaseModel):
+    kind: str
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, v):
+        if v not in CLIENT_EVENTS:
+            raise ValueError(f"kind must be one of {', '.join(CLIENT_EVENTS)}")
+        return v
+
+
+@app.get("/api/activity")
+def list_activity(limit: int = 100):
+    return activity.recent(min(max(limit, 1), 500))
+
+
+@app.post("/api/activity")
+def client_activity(body: ClientEvent):
+    return activity.record(body.kind, CLIENT_EVENTS[body.kind])
+
+
+# ------------------------------------------------------------------ tracked actions
+STAGES = ("Open", "In progress", "Re-check", "Sign-off", "Closed")
+
+
+class ActionIn(BaseModel):
+    fid: str = Field(max_length=20)
+    owner: str = Field("", max_length=120)
+    due: str = Field("", max_length=20)
+    note: str = Field("", max_length=1000)
+
+
+class ActionUpdate(BaseModel):
+    status: str
+    owner: str = Field("", max_length=120)
+    due: str = Field("", max_length=20)
+    note: str = Field("", max_length=1000)
+    signed_off_by: str = Field("", max_length=120)
+
+    @field_validator("status")
+    @classmethod
+    def _status(cls, v):
+        if v not in STAGES:
+            raise ValueError(f"status must be one of {', '.join(STAGES)}")
+        return v
+
+
+@app.get("/api/actions")
+def list_actions():
+    out = []
+    for item in storage.list_all():
+        p = storage.load(item["id"])
+        out += [{**a, "project_id": p["id"], "project": item["name"]} for a in p.get("actions", [])]
+    return out
+
+
+@app.post("/api/projects/{pid}/actions")
+def create_action(pid: str, body: ActionIn):
+    p = _get(pid)
+    f = next((f for f in (p.get("results") or {}).get("findings", []) if f["fid"] == body.fid), None)
+    if not f:
+        raise HTTPException(409, "Finding not found. Re-run the assessment first.")
+    a = {"id": uuid.uuid4().hex[:8], "fid": f["fid"], "rule_id": f["rule_id"], "title": f["title"],
+         "finding_status": f["status"], "clause": f.get("clause"), "location": f.get("location"),
+         "action": f.get("corrective_action"), "status": "Open", **body.model_dump(exclude={"fid"}),
+         "signed_off_by": "", "created": datetime.now().isoformat(timespec="seconds")}
+    p.setdefault("actions", []).append(a)
+    storage.save(p)
+    activity.record("action_created", f"Created a tracked action: {a['title']}", p)
+    return a
+
+
+@app.put("/api/projects/{pid}/actions/{aid}")
+def update_action(pid: str, aid: str, body: ActionUpdate):
+    p = _get(pid)
+    a = next((a for a in p.get("actions", []) if a["id"] == aid), None)
+    if not a:
+        raise HTTPException(404, "Action not found")
+    if body.status == "Closed" and not (body.signed_off_by or a.get("signed_off_by")).strip():
+        raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
+    before = a["status"]
+    a.update({k: v for k, v in body.model_dump().items() if v or k == "status"})
+    storage.save(p)
+    if a["status"] == "Closed" and before != "Closed":
+        activity.record("action_closed", f"Closed action \"{a['title']}\", signed off by {a['signed_off_by']}", p)
+    elif a["status"] != before:
+        activity.record("action_moved", f"Moved action \"{a['title']}\" to {a['status']}", p)
+    return a
+
+
+# ------------------------------------------------------------------ WA compliance guides
+class ByIn(BaseModel):
+    by: str = Field("", max_length=120)
+
+
+class RowsIn(BaseModel):
+    rows: list[dict]
+    by: str = Field("", max_length=120)
+
+
+class ReviewIn(BaseModel):
+    row_id: str = Field(max_length=20)
+    code: str = Field(max_length=12)
+    decision: str = Field(max_length=20)
+    by: str = Field("", max_length=120)
+    value: Optional[str] = Field(None, max_length=40)
+    citation: Optional[str] = Field(None, max_length=300)
+    note: Optional[str] = Field(None, max_length=1000)
+
+
+class GuideEditIn(BaseModel):
+    by: str = Field("", max_length=120)
+    name: Optional[str] = Field(None, max_length=200)
+    authority: Optional[str] = None
+    authority_slug: Optional[str] = Field(None, max_length=80)
+    state: Optional[str] = None
+    links: Optional[list[dict]] = None
+
+
+def _check_guide_fields(authority, authority_slug, state) -> None:
+    if authority is not None and authority not in ("council", "estate", "state"):
+        raise HTTPException(422, "Authority must be council, estate or state.")
+    if authority_slug is not None and not re.fullmatch(r"[a-z0-9-]+", authority_slug):
+        raise HTTPException(422, "Short name: lower-case letters, numbers and hyphens only.")
+    if state is not None and state not in STATES:
+        raise HTTPException(422, "Unknown state.")
+
+
+def _clean_links(items) -> list[dict]:
+    try:
+        return [{"label": str(l.get("label", ""))[:120], "url": str(l["url"])[:500]}
+                for l in items if str(l.get("url", "")).startswith(("http://", "https://"))]
+    except (TypeError, AttributeError, KeyError):
+        raise HTTPException(422, "Links must be a list of {label, url}.")
+
+
+def _guide_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except KeyError:
+        raise HTTPException(404, "Guide or row not found")
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/reference/wa-rcodes")
+def wa_reference():
+    d = rcodes_ref.load()
+    return {**d, "verified": rcodes_ref.is_verified(d)}
+
+
+@app.post("/api/reference/wa-rcodes/verify")
+def wa_reference_verify(body: ByIn):
+    lib = _guide_call(rcodes_ref.verify, body.by)
+    activity.record("reference_verify", f"Verified the R-Codes reference library ({lib.get('edition', '')})")
+    return {**lib, "verified": True}
+
+
+@app.get("/api/guides")
+def list_guides():
+    return guides.list_all()
+
+
+@app.post("/api/guides")
+async def upload_guide(file: UploadFile = File(...), name: str = Form(..., max_length=200),
+                       authority: str = Form(...), authority_slug: str = Form(..., max_length=80),
+                       state: str = Form(...), links: str = Form("[]")):
+    _check_guide_fields(authority, authority_slug, state)
+    try:
+        link_list = _clean_links(json.loads(links or "[]"))
+    except ValueError:
+        raise HTTPException(422, "Links must be a JSON list of {label, url}.")
+    data = await file.read()
+    if not (file.filename or "").lower().endswith(".pdf") or not data.startswith(b"%PDF"):
+        raise HTTPException(400, "Upload the guide as a PDF.")
+    if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
+    g = _guide_call(guides.create, name, authority, authority_slug, state, data, link_list)
+    activity.record("guide_upload", f'Uploaded the guide "{name}" ({len(g["rows"])} rows read)')
+    return g
+
+
+@app.get("/api/guides/{gid}")
+def get_guide(gid: str):
+    return _guide_call(guides.get, gid)
+
+
+@app.patch("/api/guides/{gid}")
+def edit_guide(gid: str, body: GuideEditIn):
+    _check_guide_fields(body.authority, body.authority_slug, body.state)
+    links = None if body.links is None else _clean_links(body.links)
+    g = _guide_call(guides.update_meta, gid, body.by, name=body.name, links=links, authority=body.authority,
+                    authority_slug=body.authority_slug, state=body.state)
+    activity.record("guide_edit", f'{body.by.strip()} edited the details of "{g["name"]}"')
+    return g
+
+
+@app.delete("/api/guides/{gid}")
+def delete_guide(gid: str, body: ByIn):
+    g = _guide_call(guides.delete, gid, body.by)
+    activity.record("guide_delete", f'{body.by.strip()} deleted the guide "{g["name"]}"'
+                    + (" and its published rules stopped applying" if g.get("rules_withdrawn") else ""))
+    return {"deleted": gid}
+
+
+@app.get("/api/guides/{gid}/file")
+def guide_file(gid: str):
+    _guide_call(guides.get, gid)
+    return FileResponse(guides.pdf_path(gid), media_type="application/pdf")
+
+
+@app.put("/api/guides/{gid}/rows")
+def confirm_guide_rows(gid: str, body: RowsIn):
+    g = _guide_call(guides.confirm_rows, gid, body.rows, body.by)
+    activity.record("guide_rows", f'Confirmed {len(g["rows"])} rows of "{g["name"]}"')
+    return g
+
+
+@app.post("/api/guides/{gid}/compare")
+def compare_guide(gid: str):
+    g = _guide_call(guides.get, gid)
+    guides.save(guides.compare(g))
+    activity.record("guide_compare", f'Checked "{g["name"]}" against the R-Codes')
+    return g
+
+
+@app.put("/api/guides/{gid}/review")
+def review_guide_cell(gid: str, body: ReviewIn):
+    g = _guide_call(guides.decide, gid, body.row_id, body.code, body.decision, body.by,
+                    value=body.value, citation=body.citation, note=body.note)
+    activity.record("guide_review", f'{body.by} decided {body.row_id} {body.code} ({body.decision}) in "{g["name"]}"')
+    return g
+
+
+@app.post("/api/guides/{gid}/publish")
+def publish_guide(gid: str, body: ByIn):
+    path = _guide_call(guides.publish, gid, body.by)
+    g = guides.get(gid)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["rules"])
+    activity.record("guide_publish", f'Published {n} verified rule(s) from "{g["name"]}"')
+    return g | {"published_rules": n}
+
+
+# ------------------------------------------------------------------ RCN AI Quality Gate (sister product, mounted at /qg)
+# Own package, SQLite store and data folder; shares this server and port. Mounted sub-apps skip lifespan, so init here.
+import os  # noqa: E402
+os.environ.setdefault("RCN_DATA_DIR", str(DATA_DIR.parent / "quality_gate"))
+os.environ.setdefault("RCN_BASE_URL", "http://127.0.0.1:8765/qg")
+from quality_gate import db as qg_db  # noqa: E402
+from quality_gate.main import app as qg_app  # noqa: E402
+qg_db.init()
+app.mount("/qg", qg_app)
+
+
+
+@app.middleware("http")
+async def revalidate_pages(request, call_next):
+    """Pages, scripts and styles: browser must re-check (cheap 304) so testers never mix old and new files."""
+    resp = await call_next(request)
+    if "/api/" not in request.url.path:
+        resp.headers.setdefault("Cache-Control", "no-cache")
+    return resp
+
+
+service_auth.configured_token()  # a too-short DG_SERVICE_TOKEN stops startup
+
+
+@app.middleware("http")
+async def service_token_guard(request, call_next):
+    """Platform mode (DG_SERVICE_TOKEN set): /api/* needs X-Service-Token; optional X-Acting-User is parsed."""
+    request.state.acting_user = None
+    token = service_auth.configured_token()
+    if token is not None and request.url.path.startswith("/api/"):
+        if not service_auth.token_matches(token, request.headers.get("x-service-token")):
+            return JSONResponse({"detail": "Service token required"}, status_code=401)
+        try:
+            request.state.acting_user = service_auth.parse_acting_user(request.headers.get("x-acting-user"))
+        except ValueError:
+            return JSONResponse({"detail": "Bad X-Acting-User header"}, status_code=400)
+    return await call_next(request)
+
+
+app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

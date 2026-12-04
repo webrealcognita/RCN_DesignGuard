@@ -1,0 +1,27 @@
+import { expect, test } from "vitest";
+import { navFor, railWanted, type NavGroup } from "@/lib/nav";
+import { PERMISSION_KEYS } from "@/lib/permissions";
+
+const labels = (g: NavGroup[]) => g.flatMap((x) => x.items.map((i) => i.label));
+const SOON = ["AI Estimating", "AI Rapid Estimate", "AI Intelligence Engine"];
+
+test("menu shows only permitted modules, plus the coming-soon ones", () => {
+  expect(labels(navFor(["jobs.view"]))).toEqual(["Jobs", ...SOON]);
+  expect(labels(navFor([...PERMISSION_KEYS]))).toEqual(["Jobs", "DesignGuard", "Quality Gate", ...SOON]);
+  expect(navFor([]).flatMap((g) => g.items).every((i) => i.soon)).toBe(true);
+});
+
+test("empty groups are dropped", () => {
+  expect(navFor([]).map((g) => g.label)).toEqual(["Modules"]);
+  expect(navFor(["jobs.view"]).map((g) => g.label)).toEqual(["Workspace", "Modules"]);
+});
+
+test("icon rail: laptops by default, remembered choice on any desktop, never on tablets and phones", () => {
+  expect(railWanted(1440, null)).toBe(false);
+  expect(railWanted(1180, null)).toBe(true);
+  expect(railWanted(861, null)).toBe(true);
+  expect(railWanted(860, null)).toBe(false);
+  expect(railWanted(1440, "rail")).toBe(true);
+  expect(railWanted(1000, "open")).toBe(false);
+  expect(railWanted(390, "rail")).toBe(false);
+});

@@ -1,0 +1,17 @@
+export const PERMISSIONS = {
+  "jobs.view": "View jobs",
+  "audit.view": "View activity",
+  "designguard.view": "Open DesignGuard",
+  "designguard.assess": "Run DesignGuard assessments",
+  "designguard.guide.verify": "Verify compliance guides",
+  "designguard.guide.publish": "Publish compliance guide rules",
+  "qg.view": "Open Quality Gate",
+  "qg.signoff": "Sign off in Quality Gate",
+} as const satisfies Record<string, string>;
+
+export type Permission = keyof typeof PERMISSIONS;
+export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];
+
+export function can(s: { permissions: string[] } | null, p: Permission): boolean {
+  return !!s && s.permissions.includes(p);
+}

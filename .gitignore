@@ -2,12 +2,21 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-data/quality_gate/
-quality_gate/.env
-data/projects/*
-!data/projects/.gitkeep
+node_modules/
+.next/
+apps/web/src/generated/
+test-results/
+playwright-report/
 
 # Generated outputs
-reports/
 *.zip
 .env
+
+# Superpowers plan workspace
+.superpowers/
+videos/*.mp4
+
+# Windows/OneDrive artefacts and client material (never commit)
+desktop.ini
+docs/drawings/
+docs/wa_compliance/
