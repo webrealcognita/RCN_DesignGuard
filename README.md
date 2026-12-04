@@ -51,10 +51,15 @@ Tests: `cd apps/web; npm test; npm run test:db; npm run test:e2e` and `cd servic
 
 ```powershell
 docker compose up -d --build
+docker compose logs -f web                       # wait for "Ready" (migrations run first), then Ctrl+C
 cd apps/web; npm run db:seed                     # once, from the host (same database, port 5433)
 ```
 
-Open http://127.0.0.1:3000 and sign in as `reviewer@rcn.test`. The web container applies migrations when it starts.
+Seeding uses `apps/web/.env` from the dev quick start: `DATABASE_URL` pointing at 127.0.0.1:5433 with the same
+`POSTGRES_PASSWORD`, and `SEED_PASSWORD`. Seed only after the web container has applied migrations, or it fails with
+"relation core.… does not exist".
+
+Open http://127.0.0.1:3000 and sign in as `reviewer@rcn.test`.
 The DesignGuard engine has no published port: only the web container can reach it, with the service token.
 `docker compose down` stops the stack; add `-v` to also delete the database and engine data.
 
