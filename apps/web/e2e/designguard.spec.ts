@@ -88,6 +88,8 @@ test("reviewer uploads the training PDF in the workspace and sees it listed with
   const res = await page.request.get(href!);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("application/pdf");
+  // PDFs open in the new tab rather than downloading.
+  expect(res.headers()["content-disposition"]).toMatch(/^inline;/);
 
   await main.getByRole("button", { name: "Review measurements" }).click();
   await expect(page).toHaveURL(/\?step=measurements$/);
@@ -165,6 +167,39 @@ test("no sideways page scroll on the job page and workspace at 1440, 1180, 860 a
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${url} at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test("all five steps and the chosen libraries are fully visible at 1440, 1180, 860 and 390", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await ensureScreenshotData(page);
+  const names = {
+    Council: "Sample City Council (fictional training)",
+    Estate: "Riverbend Estate Design Guidelines (fictional training)",
+    Client: "Demo Builder Co - drafting standards (fictional training)",
+  };
+  for (const width of [1440, 1180, 860, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(workspace("A1-0002-26", "details"));
+    const main = page.getByRole("main");
+    const nav = main.getByRole("navigation", { name: "Assessment steps" });
+    const box = (await nav.boundingBox())!;
+    const links = nav.getByRole("link");
+    await expect(links).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      const b = (await links.nth(i).boundingBox())!;
+      expect(b.x, `step ${i + 1} left edge at ${width}px`).toBeGreaterThanOrEqual(box.x);
+      expect(b.x + b.width, `step ${i + 1} right edge at ${width}px`).toBeLessThanOrEqual(box.x + box.width);
+    }
+    for (const [label, name] of Object.entries(names)) {
+      const select = main.getByRole("combobox", { name: new RegExp(`^${label}`) });
+      await expect(select, `${label} at ${width}px`).toHaveText(name);
+      // Nothing inside the select is cut off with an ellipsis.
+      const clipped = await select.evaluate((el) =>
+        [el, ...el.querySelectorAll("*")].some((n) => n.scrollWidth > n.clientWidth + 1),
+      );
+      expect(clipped, `${label} value clipped at ${width}px`).toBe(false);
     }
   }
 });

@@ -24,6 +24,18 @@ export const fieldSx = {
   "& .MuiSelect-select.MuiOutlinedInput-input": { pr: 5 },
 };
 
+/** Select whose chosen value wraps onto a second line instead of being cut off; one line keeps the 44px height. */
+export const wrapSelectSx = {
+  ...fieldSx,
+  height: "auto",
+  minHeight: 44,
+  // Doubled class: outranks MUI's own `.MuiSelect-select` nowrap/ellipsis rule, which is inserted later.
+  "& .MuiSelect-select.MuiSelect-select": {
+    display: "flex", alignItems: "center", minWidth: 0, py: "10px", lineHeight: 1.4,
+    height: "auto !important", minHeight: 0, whiteSpace: "normal", overflowWrap: "anywhere",
+  },
+};
+
 /** Menu paper for MUI Select, matching the card surface. */
 export const menuProps = {
   PaperProps: {

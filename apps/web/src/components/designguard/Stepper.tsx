@@ -9,11 +9,14 @@ import type { Outcome } from "@/lib/dgTypes";
 
 const GRAD_DONE = "linear-gradient(135deg, #2DD67F, #00A59E)";
 const GRAD_CURRENT = "linear-gradient(135deg, #0D998E, #006A63)";
+/** Container widths: below NARROW the sub-labels go; below COMPACT (phones) the steps become five dots under a summary line. */
+const NARROW = "@container steps (max-width: 1000px)";
+const COMPACT = "@container steps (max-width: 760px)";
 
 /**
  * The five assessment steps as links (`?step=<key>`): number or tick, label, sub-label. Plain clicks switch steps
- * in place through `onSelect`; the links still work in a new tab. Below ~1000px the sub-labels go, below ~760px
- * only the current step keeps its label and the bar scrolls sideways.
+ * in place through `onSelect`; the links still work in a new tab. Below ~1000px the sub-labels go; below ~760px the
+ * five steps become evenly spaced dots under a "Step 2 of 5 · Drawings" line, so all of them stay in view.
  */
 export default function Stepper({
   state, current, outcome, onSelect,
@@ -33,6 +36,10 @@ export default function Stepper({
     ol.scrollTo({ left: el.offsetLeft - (ol.clientWidth - el.offsetWidth) / 2 });
   }, [current]);
 
+  const toneOf = (k: StepKey) =>
+    k === "results" && outcome ? `var(--${OUTCOME_TONE[outcome]})` : k === current ? "var(--link)" : "var(--muted)";
+  const at = Math.max(0, STEPS.findIndex((s) => s.key === current));
+
   const click = (k: StepKey) => (e: MouseEvent) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -49,13 +56,27 @@ export default function Stepper({
         boxShadow: "0 1px 2px rgba(7,23,28,.04)",
       }}
     >
+      {/* Phones: the current step in words (the links below carry the same text for screen readers). */}
+      <Box
+        aria-hidden
+        sx={{
+          display: "none",
+          [COMPACT]: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 1, rowGap: 0.25, px: 2, pt: 1.5 },
+        }}
+      >
+        <Box component="span" sx={{ fontSize: 12.5, fontWeight: 650, color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
+          Step {at + 1} of {STEPS.length}
+        </Box>
+        <Box component="span" sx={{ fontSize: 14.5, fontWeight: 750, color: "var(--heading)" }}>{STEPS[at].label}</Box>
+        <Box component="span" sx={{ ml: "auto", fontSize: 12.5, fontWeight: 600, color: toneOf(current) }}>{state.sub[current]}</Box>
+      </Box>
       <Box
         component="ol"
         ref={list}
         sx={{
           position: "relative", listStyle: "none", m: 0, p: 1, display: "flex", alignItems: "center", overflowX: "auto", scrollbarWidth: "none",
           "&::-webkit-scrollbar": { display: "none" },
-          "@container steps (max-width: 760px)": { p: 0.75 },
+          [COMPACT]: { px: 1.25, pt: 0.75, pb: 1 },
         }}
       >
         {STEPS.map(({ key, label }, i) => {
@@ -63,7 +84,6 @@ export default function Stepper({
           const done = state.done[key];
           const reached = done || cur;
           const sub = state.sub[key];
-          const subColor = key === "results" && outcome ? `var(--${OUTCOME_TONE[outcome]})` : cur ? "var(--link)" : "var(--muted)";
           return (
             <Box
               component="li"
@@ -77,7 +97,8 @@ export default function Stepper({
                     background: reached ? GRAD_DONE : "var(--border)",
                     transition: "background .4s var(--ease)",
                   },
-                  "@container steps (max-width: 760px)": { "&::before": { minWidth: 10, mx: 0.5 } },
+                  [NARROW]: { "&::before": { minWidth: 10, mx: 0.5 } },
+                  [COMPACT]: { flex: "1 1 0", "&::before": { minWidth: 8, mx: 0.5 } },
                 }),
               }}
             >
@@ -100,7 +121,8 @@ export default function Stepper({
                     boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--link) 28%, transparent)",
                     "&:hover": { bgcolor: "color-mix(in srgb, var(--link) 11%, transparent)" },
                   }),
-                  "@container steps (max-width: 760px)": { py: 0.5, pl: 0.5, pr: cur ? 1.25 : 0.5, gap: 1 },
+                  [NARROW]: { pr: 1.25 },
+                  [COMPACT]: { p: 0.5, gap: 0, borderRadius: "50%", ...(cur && { bgcolor: "transparent", boxShadow: "none" }) },
                 }}
               >
                 <Box
@@ -116,7 +138,6 @@ export default function Stepper({
                       color: "#fff", borderColor: "transparent", background: GRAD_CURRENT,
                       boxShadow: "0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent), 0 6px 14px rgba(0,119,111,.3)",
                     }),
-                    "@container steps (max-width: 760px)": { width: 28, height: 28, fontSize: 12 },
                   }}
                 >
                   {done && !cur ? <Icon name="check" size={16} strokeWidth={2.8} /> : i + 1}
@@ -125,7 +146,7 @@ export default function Stepper({
                   component="span"
                   sx={{
                     display: "grid", gap: "1px", whiteSpace: "nowrap", textAlign: "left",
-                    "@container steps (max-width: 760px)": { display: cur ? "grid" : "none" },
+                    [COMPACT]: { display: "none" },
                   }}
                 >
                   <Box component="span" sx={{ fontSize: 14, lineHeight: 1.3, fontWeight: cur ? 750 : 650, color: cur ? "var(--heading)" : "var(--text)" }}>
@@ -134,8 +155,8 @@ export default function Stepper({
                   <Box
                     component="span"
                     sx={{
-                      fontSize: 11.5, lineHeight: 1.3, fontWeight: 550, color: subColor,
-                      "@container steps (max-width: 1000px)": { display: "none" },
+                      fontSize: 11.5, lineHeight: 1.3, fontWeight: 550, color: toneOf(key),
+                      [NARROW]: { display: "none" },
                     }}
                   >
                     {sub}

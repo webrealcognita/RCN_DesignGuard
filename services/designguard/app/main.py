@@ -339,7 +339,11 @@ def original(pid: str, fid: str, user=require("designguard.view")):
     rec = next((f for f in p["files"] if f["id"] == fid), None)
     if not rec:
         raise HTTPException(404, "File not found")
-    return FileResponse(filestore.path_for(rec["key"]), filename=rec["name"])
+    # PDFs open in the browser tab; DXF (no browser viewer) stays a download.
+    inline = rec["name"].lower().endswith(".pdf")
+    return FileResponse(filestore.path_for(rec["key"]), filename=rec["name"],
+                        media_type="application/pdf" if inline else None,
+                        content_disposition_type="inline" if inline else "attachment")
 
 
 # ------------------------------------------------------------------ training example

@@ -41,5 +41,8 @@ export function libraryName(meta: DgMeta | null, kind: LibraryKind, state: strin
   return librariesFor(meta, kind, state).find((l) => l.id === id)?.name ?? id;
 }
 
-/** Option label: name, plus "(draft)" or "(training)" when the library is not validated. */
-export const libraryOption = (l: DgLibrary) => (l.status === "draft" || l.status === "training" ? `${l.name} (${l.status})` : l.name);
+/** "draft" or "training" for a library that is not validated, unless its name already says so. */
+export function libraryStatusNote(l: DgLibrary): string | undefined {
+  if (l.status !== "draft" && l.status !== "training") return undefined;
+  return new RegExp(`\\b${l.status}\\b`, "i").test(l.name) ? undefined : l.status;
+}

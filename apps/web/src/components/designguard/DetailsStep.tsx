@@ -14,12 +14,12 @@ import { useState, useTransition } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import FactGrid from "@/components/ui/FactGrid";
-import { fieldSx, FieldLabel, FormField, menuProps } from "@/components/ui/fields";
+import { fieldSx, FieldLabel, FormField, menuProps, wrapSelectSx } from "@/components/ui/fields";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { firstOnPhone, phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { useToast } from "@/components/ui/Toast";
-import { librariesFor, libraryName, type LibraryKind } from "@/lib/dgFormat";
+import { librariesFor, libraryName, libraryStatusNote, type LibraryKind } from "@/lib/dgFormat";
 import type { DgDetails, DgLibrary, DgMeta, DgProject, DgRuleRow } from "@/lib/dgTypes";
 import { Tag } from "./StatusTag";
 
@@ -70,7 +70,7 @@ function SelectField({
     const o = all.find((x) => x.value === v);
     if (!o) return <Box component="span" sx={{ color: "var(--muted)" }}>{empty}</Box>;
     return (
-      <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <Box component="span" sx={{ minWidth: 0 }}>
         {o.label}
         {o.suffix && <Box component="span" sx={{ color: "var(--muted)", fontWeight: 500 }}> ({o.suffix})</Box>}
       </Box>
@@ -85,7 +85,7 @@ function SelectField({
         displayEmpty
         disabled={disabled}
         onChange={(e) => onChange(String(e.target.value))}
-        input={<OutlinedInput sx={fieldSx} />}
+        input={<OutlinedInput sx={wrapSelectSx} />}
         MenuProps={menuProps}
         renderValue={render}
         IconComponent={Chevron}
@@ -104,8 +104,7 @@ function SelectField({
   );
 }
 
-const libOptions = (libs: DgLibrary[]): Option[] =>
-  libs.map((l) => ({ value: l.id, label: l.name, suffix: l.status === "draft" || l.status === "training" ? l.status : undefined }));
+const libOptions = (libs: DgLibrary[]): Option[] => libs.map((l) => ({ value: l.id, label: l.name, suffix: libraryStatusNote(l) }));
 
 const LAYERS: Record<string, string> = { national: "National", state: "State", council: "Council", estate: "Estate", client: "Client" };
 const layerName = (l: string | null) => (l ? LAYERS[l] ?? l : "—");
@@ -314,7 +313,13 @@ export default function DetailsStep({
         )}
         {canAssess ? (
           <Box component="form" onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", columnGap: 2.5, rowGap: 2.5 }}>
+            {/* Two columns at most (one below ~740px), wide enough that library names read in full. */}
+            <Box
+              sx={{
+                display: "grid", columnGap: 2.5, rowGap: 2.5, alignItems: "start",
+                gridTemplateColumns: "repeat(auto-fill, minmax(max(min(100%, 360px), calc(50% - 10px)), 1fr))",
+              }}
+            >
               <SelectField
                 id="dg-council" label="Council" value={d.council} onChange={(v) => set("council", v)}
                 options={libOptions(councils)} empty={councils.length ? "None / not applicable" : `No council libraries for ${state} yet`}

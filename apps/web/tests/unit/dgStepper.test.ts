@@ -84,6 +84,8 @@ describe("Stepper", () => {
     expect(html.match(/aria-current="step"/g)).toHaveLength(1);
     expect(html).toContain('aria-label="Drawings: 1 file"');
     expect(html).toContain("Property &amp; rules");
+    // Phone summary line (shown by a container query): which step, of how many.
+    expect(html.replace(/<style[^>]*>.*?<\/style>/g, "").replace(/<[^>]+>/g, "")).toContain("Step 2 of 5Drawings1 file");
   });
 });
 
