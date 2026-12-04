@@ -6,8 +6,9 @@ export async function middleware(req: NextRequest) {
   if (await verifySession(req.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
   const { pathname, search } = req.nextUrl;
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-  const url = req.nextUrl.clone();
-  url.pathname = "/signin";
+  // From req.url, not nextUrl: nextUrl turns 127.0.0.1 into localhost, another origin without the session cookie.
+  // req.url keeps the browser's host because of skipMiddlewareUrlNormalize in next.config.mjs.
+  const url = new URL("/signin", req.url);
   url.search = `?next=${encodeURIComponent(pathname + search)}`;
   return NextResponse.redirect(url);
 }

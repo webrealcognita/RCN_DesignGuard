@@ -4,7 +4,7 @@ import { PERMISSIONS, type Permission } from "@/lib/permissions";
 
 export default function NoAccess({ permission }: { permission: Permission }) {
   return (
-    <Box role="alert" sx={{ p: 4, maxWidth: 560 }}>
+    <Box role="alert" sx={{ maxWidth: 560 }}>
       <Typography variant="h5" fontWeight={800} gutterBottom>
         You don&apos;t have access to this page.
       </Typography>

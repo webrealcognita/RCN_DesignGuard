@@ -32,7 +32,7 @@ export default async function JobsPage({ searchParams }: { searchParams: { q?: s
   const jobs = await listJobs(q, PAGE);
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box>
       <PageHeader title="Jobs" />
       <Box component="form" method="get" action="/jobs" sx={{ display: "flex", gap: 1, mb: 2, maxWidth: 560 }}>
         <TextField

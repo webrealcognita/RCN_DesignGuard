@@ -38,7 +38,7 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
   const status = can(s, "designguard.view") ? await designguardStatus(actingUser(s)) : null;
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box>
       <PageHeader eyebrow={job.jobRef} title={job.title} subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`} />
       <Stack direction="row" flexWrap="wrap" gap={4} sx={{ mb: 3 }}>
         <Fact label="Customer" value={job.customer} />

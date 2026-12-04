@@ -24,7 +24,7 @@ export default async function DesignGuardPage() {
   const status = await designguardStatus(actingUser(s));
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box>
       <PageHeader title="DesignGuard" />
       <Box sx={{ mb: 2 }}>
         <EngineStatusAlert status={status} />

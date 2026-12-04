@@ -5,7 +5,7 @@ import NextLink from "next/link";
 
 export default function JobNotFound() {
   return (
-    <Box sx={{ p: 4 }}>
+    <Box>
       <Typography variant="h5" fontWeight={800} gutterBottom>
         No job with that reference.
       </Typography>
