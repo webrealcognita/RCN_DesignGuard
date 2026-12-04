@@ -7,7 +7,7 @@ issue, rule/clause, design value, location on drawing and corrective action.
 
 ## Commands
 - Web: `cd apps/web; npm run dev` (http://127.0.0.1:3000) | `npm test` | `npm run test:db` | `npm run test:e2e`; also `npm run typecheck`, `npm run lint`, `npm run build`.
-- Engine: `cd services/designguard; python run.py` (http://127.0.0.1:8765; `--reload` for dev); `python -m pytest -q` (must stay green); regenerate samples: `python scripts/make_samples.py`.
+- Engine: needs `docker compose up -d db`. `cd services/designguard; python run.py` (needs `DG_DATABASE_URL`; http://127.0.0.1:8765; `--reload` for dev); `python -m pytest -q` (needs `DG_TEST_DATABASE_URL`; must stay green); regenerate samples: `python scripts/make_samples.py`.
 - Stack: `docker compose up -d --build` (db on 127.0.0.1:5433, web on 127.0.0.1:3000, engine internal only).
 
 ## Architecture
@@ -17,7 +17,8 @@ issue, rule/clause, design value, location on drawing and corrective action.
 - `services/designguard/app/extraction.py` — pdfplumber `page.search` (keeps page + bbox) and ezdxf TEXT/MTEXT (keeps insert point)
 - `services/designguard/app/measures.py` — measurement catalogue (regex, units, aggregate) + derived ratios
 - `services/designguard/app/rules.py` + `services/designguard/rules/**/*.json` — layered rule libraries; `services/designguard/app/exprs.py` safe formula evaluator
-- `services/designguard/app/reporting.py` (PDF/CSV), `services/designguard/app/annotate.py` (redline PDF), `services/designguard/app/storage.py` (projects in PostgreSQL, schema `designguard`, Alembic migrations run at engine start; project = one JSONB doc, page text in its own table)
+- `services/designguard/app/reporting.py` (PDF/CSV), `services/designguard/app/annotate.py` (redline PDF), `services/designguard/app/storage.py` (projects in PostgreSQL, schema `designguard`, Alembic migrations run at engine start; project = one JSONB doc, page text in its own table; doc writes go through `storage.update`, a row-locked read-modify-write)
+- `services/designguard/app/db.py` (SQLAlchemy engine, Alembic migrate), `app/filestore.py` (shared file store keys `jobs/<ref>/<id>`, `standalone/<pid>/<fid>`), `app/identity.py` (acting user + permission checks)
 - `services/designguard/static/` — no build step; `app.js` talks to `/api/*`
 - `services/designguard/quality_gate/` — RCN AI Quality Gate (sister product: client redlines → change register → drafting → AI check →
   Team Leader/QA sign-off). Mounted at `/qg` in `services/designguard/app/main.py`; own SQLite in `services/designguard/data/quality_gate/`; its UI calls `/qg/api/*`.

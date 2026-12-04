@@ -49,7 +49,7 @@ volume at `/data/files` in Docker. Engine `.env` keys: `DG_DATABASE_URL`, `DG_TE
 
 `infra/db/init.sql` creates the `rcn_test` and `rcn_e2e` databases, but only when the `db-data` volume is first created.
 If the volume already exists, create them by hand (`docker compose exec db psql -U rcn -c "CREATE DATABASE rcn_test"`, same for
-`rcn_e2e`) or run `docker compose down -v` — which wipes all local database data.
+`rcn_e2e`) or run `docker compose down -v` — which wipes all local database data and uploaded drawings.
 
 Tests: `cd apps/web; npm test; npm run test:db; npm run test:e2e` and `cd services/designguard; python -m pytest -q`.
 
@@ -67,7 +67,8 @@ Seeding uses `apps/web/.env` from the dev quick start: `DATABASE_URL` pointing a
 
 Open http://127.0.0.1:3000 and sign in as `reviewer@rcn.test`.
 The DesignGuard engine has no published port: only the web container can reach it, with the service token.
-`docker compose down` stops the stack; add `-v` to also delete the database and engine data.
+`docker compose down` stops the stack; add `-v` to also delete the database, engine data and every uploaded drawing
+(the `files` volume).
 
 ## Visual parity check
 
