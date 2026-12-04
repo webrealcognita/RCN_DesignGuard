@@ -184,6 +184,9 @@ def register_stored_file(pid: str, body: StoredFileIn):
     p = _get(pid)
     if not p.get("job_ref") or body.key != filestore.job_key(p["job_ref"], body.file_id):
         raise HTTPException(400, "File key does not belong to this project's job")
+    existing = next((f for f in p["files"] if f["id"] == body.file_id), None)
+    if existing:
+        return existing  # idempotent: a retried registration does not re-extract or duplicate
     ext = Path(body.name).suffix.lower()
     if ext not in (".pdf", ".dxf"):
         raise HTTPException(400, "Upload a PDF or DXF drawing.")

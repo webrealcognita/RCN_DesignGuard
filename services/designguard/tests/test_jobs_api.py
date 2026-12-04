@@ -54,6 +54,19 @@ def test_stored_file_is_read_by_key(platform):
     assert platform.post(f"/api/projects/{pid}/assess").json()["outcome"] in {"ACTION_REQUIRED", "REVIEW_REQUIRED", "NO_BREACHES"}
 
 
+def test_registering_same_file_twice_is_idempotent(platform):
+    pid = platform.post("/api/projects", json={"state": "VIC", "job_ref": "A1-0001-26"}).json()["id"]
+    fid = str(uuid.uuid4())
+    key = filestore.job_key("A1-0001-26", fid)
+    filestore.write(key, (SAMPLES_DIR / "RCN_training_drawings.pdf").read_bytes())
+    body = {"file_id": fid, "key": key, "name": "RCN_training_drawings.pdf"}
+    first = platform.post(f"/api/projects/{pid}/stored-files", json=body)
+    second = platform.post(f"/api/projects/{pid}/stored-files", json=body)
+    assert first.status_code == 200 and second.status_code == 200
+    assert second.json() == first.json()
+    assert [f["id"] for f in platform.get(f"/api/projects/{pid}").json()["files"]] == [fid]
+
+
 def test_stored_file_key_must_match_job(platform):
     pid = platform.post("/api/projects", json={"state": "WA", "job_ref": "A1-0001-26"}).json()["id"]
     fid = str(uuid.uuid4())
