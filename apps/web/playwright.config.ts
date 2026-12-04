@@ -7,6 +7,8 @@ import { defineConfig, devices } from "@playwright/test";
 const ENGINE_SERVICE_TOKEN = "e2e-service-token-not-a-secret-0123456789";
 const SESSION_SECRET = "e2e-session-secret-not-a-secret-0123456789";
 
+const FILE_STORE = path.join(os.tmpdir(), "rcn-platform-e2e", "files");
+
 export default defineConfig({
   testDir: "e2e",
   // One session per person: parallel sign-ins as the same seeded user would end each other's sessions.
@@ -36,6 +38,7 @@ export default defineConfig({
         DESIGNGUARD_URL: "http://127.0.0.1:8766",
         ENGINE_SERVICE_TOKEN,
         SESSION_SECRET,
+        FILE_STORE_DIR: FILE_STORE,
         COOKIE_SECURE: "false",
       },
     },
@@ -48,6 +51,8 @@ export default defineConfig({
       env: {
         DG_PORT: "8766",
         DG_SERVICE_TOKEN: ENGINE_SERVICE_TOKEN,
+        DG_DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
+        DG_FILE_STORE: FILE_STORE,
         DG_DATA: path.join(os.tmpdir(), "rcn-platform-e2e", "designguard"),
       },
     },

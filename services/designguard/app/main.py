@@ -1,7 +1,8 @@
 """RCN DesignGuard v0.1 - FastAPI app (localhost-only controlled test build)."""
 import json
+import logging
 import re
-import shutil
+import tempfile
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -12,12 +13,15 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, engine, extraction, guides, rcodes_ref, reporting, rules, service_auth, storage
+from . import activity, annotate, identity, engine, extraction, filestore, guides, rcodes_ref, reporting, rules, service_auth, storage
+from .identity import actor, require, reviewer_name
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
 
 app = FastAPI(title="RCN DesignGuard", version=VERSION)
+log = logging.getLogger(__name__)
 SLUG = r"^[a-z0-9-]*$"
+JOB_REF = r"^([A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?)?$"
 
 
 class ProjectIn(BaseModel):
@@ -34,6 +38,7 @@ class ProjectIn(BaseModel):
     client: str = Field("", pattern=SLUG, max_length=80)
     drafter: str = Field("", max_length=120)
     revision: str = Field("", max_length=20)
+    job_ref: str = Field("", pattern=JOB_REF, max_length=40)  # used on create only; immutable afterwards
 
     @field_validator("state")
     @classmethod
@@ -50,26 +55,68 @@ def _get(pid: str) -> dict:
         raise HTTPException(404, "Project not found")
 
 
-def _ingest(p: dict, src: Path, original_name: str) -> dict:
-    fid = uuid.uuid4().hex[:8]
-    safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(original_name).name)[:80] or "drawing"
-    fdir = storage.pdir(p["id"]) / "files"
-    fdir.mkdir(parents=True, exist_ok=True)
-    stored = fdir / f"{fid}_{safe}"
-    shutil.copyfile(src, stored) if src != stored else None
+def _platform_mode() -> bool:
+    return service_auth.configured_token() is not None
+
+
+def _refuse_direct_upload() -> None:
+    if _platform_mode():
+        raise HTTPException(403, "Upload drawings through RDMS Modules")
+
+
+def _update(pid: str, mutate, texts: Optional[dict] = None):
+    """storage.update (row-locked read-modify-write) with a missing project as 404."""
     try:
-        ex = extraction.extract(stored)
+        return storage.update(pid, mutate, texts)
+    except KeyError:
+        raise HTTPException(404, "Project not found")
+
+
+def _record_upload(text: str, p: dict, user) -> None:
+    """The drawing is already saved: an activity-log failure is logged, never turned into an error response
+    (the platform cleans up the stored bytes when registration fails)."""
+    try:
+        activity.record("upload", text, p, actor=actor(user))
+    except Exception:  # noqa: BLE001
+        log.exception("upload saved but its activity record failed")
+
+
+def _add_file(doc: dict, rec: dict) -> dict:
+    """Runs under the project lock: idempotent per file id, and never records bytes that are gone."""
+    existing = next((f for f in doc["files"] if f["id"] == rec["id"]), None)
+    if existing:
+        return existing  # a concurrent or retried registration of the same file
+    if not filestore.path_for(rec["key"]).is_file():
+        raise HTTPException(409, "Stored drawing no longer exists")
+    doc["files"].append(rec)
+    doc["results"] = None
+    return rec
+
+
+def _ingest(p: dict, src: Path, original_name: str, fid: Optional[str] = None, key: Optional[str] = None) -> dict:
+    """Extract (slow, unlocked), then register the drawing under the project lock.
+
+    With `key` the bytes are already in the file store, so they are not rewritten.
+    """
+    fid = fid or uuid.uuid4().hex[:8]
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(original_name).name)[:80] or "drawing"
+    try:
+        ex = extraction.extract(src)
     except Exception as e:  # noqa: BLE001 - surface any parser error to the user
-        stored.unlink(missing_ok=True)
         raise HTTPException(422, f"Could not read {safe}: {e}")
-    (fdir / f"{fid}.text.json").write_text(json.dumps(ex["page_text"]), encoding="utf-8")
-    rec = {"id": fid, "name": safe, "stored": stored.name, "type": stored.suffix[1:].lower(), "pages": ex["pages"],
+    standalone = key is None
+    if standalone:
+        key = filestore.standalone_key(p["id"], fid)
+        filestore.write(key, src.read_bytes())
+    rec = {"id": fid, "name": safe, "key": key, "type": src.suffix[1:].lower(), "pages": ex["pages"],
            "measures": ex["measures"], "warnings": ex["warnings"],
            "uploaded": datetime.now().isoformat(timespec="seconds")}
-    p["files"].append(rec)
-    p["results"] = None
-    storage.save(p)
-    return rec
+    try:
+        return _update(p["id"], lambda doc: _add_file(doc, rec), {fid: ex["page_text"]})
+    except HTTPException:
+        if standalone:
+            filestore.delete(key)
+        raise
 
 
 # ------------------------------------------------------------------ metadata
@@ -83,42 +130,56 @@ def meta():
 
 # ------------------------------------------------------------------ projects
 @app.get("/api/projects")
-def list_projects():
+def list_projects(user=require("designguard.view")):
     return storage.list_all()
 
 
 @app.post("/api/projects")
-def create_project(body: ProjectIn):
-    p = storage.create(body.model_dump())
-    activity.record("project_created", "Created the project", p)
+def create_project(body: ProjectIn, user=require("designguard.assess")):
+    if _platform_mode() and not body.job_ref:
+        raise HTTPException(422, "job_ref is required")
+    try:
+        p = storage.create({**body.model_dump(), "job_ref": body.job_ref or None})
+    except storage.DuplicateJob:
+        raise HTTPException(409, "This job already has a DesignGuard project")
+    activity.record("project_created", "Created the project", p, actor=actor(user))
+    return p
+
+
+@app.get("/api/jobs/{job_ref}/project")
+def project_for_job(job_ref: str, user=require("designguard.view")):
+    p = storage.find_by_job(job_ref) if re.fullmatch(JOB_REF, job_ref) else None
+    if p is None:
+        raise HTTPException(404, "No DesignGuard project for this job")
     return p
 
 
 @app.get("/api/projects/{pid}")
-def get_project(pid: str):
+def get_project(pid: str, user=require("designguard.view")):
     return _get(pid)
 
 
 @app.put("/api/projects/{pid}")
-def update_project(pid: str, body: ProjectIn):
-    p = _get(pid)
-    p.update(body.model_dump())
-    p["results"] = None
-    storage.save(p)
-    activity.record("project_updated", "Updated the property and client details", p)
+def update_project(pid: str, body: ProjectIn, user=require("designguard.assess")):
+    fields = body.model_dump(exclude={"job_ref"})  # job_ref is immutable
+    p = _update(pid, lambda doc: doc.update(fields, results=None) or doc)
+    activity.record("project_updated", "Updated the property and client details", p, actor=actor(user))
     return p
 
 
 @app.delete("/api/projects/{pid}")
-def delete_project(pid: str):
+def delete_project(pid: str, user=require("designguard.assess")):
     p = _get(pid)
+    for f in p["files"]:
+        if f.get("key", "").startswith("standalone/"):
+            filestore.delete(f["key"])
     storage.delete(pid)
-    activity.record("project_deleted", "Deleted the project", {"name": p.get("name") or p.get("address")})
+    activity.record("project_deleted", "Deleted the project", {"name": p.get("name") or p.get("address")}, actor=actor(user))
     return {"deleted": pid}
 
 
 @app.get("/api/projects/{pid}/rules")
-def project_rules(pid: str):
+def project_rules(pid: str, user=require("designguard.view")):
     p = _get(pid)
     return [{"id": r["id"], "title": r["title"], "layer": r.get("layer"), "library": r["library"],
              "validated": r["validated"], "clause": r.get("clause"), "applies": engine.applies(r, p)}
@@ -127,7 +188,8 @@ def project_rules(pid: str):
 
 # ------------------------------------------------------------------ drawings
 @app.post("/api/projects/{pid}/files")
-async def upload(pid: str, file: UploadFile = File(...)):
+async def upload(pid: str, file: UploadFile = File(...), user=require("designguard.assess")):
+    _refuse_direct_upload()
     p = _get(pid)
     ext = Path(file.filename or "").suffix.lower()
     if ext not in (".pdf", ".dxf"):
@@ -135,63 +197,105 @@ async def upload(pid: str, file: UploadFile = File(...)):
     data = await file.read()
     if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
-    tmp = storage.pdir(pid) / f"upload_{uuid.uuid4().hex[:6]}{ext}"
-    tmp.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.gettempdir()) / f"dg_upload_{uuid.uuid4().hex[:8]}{ext}"
     tmp.write_bytes(data)
     try:
         rec = _ingest(p, tmp, file.filename or f"drawing{ext}")
         found = sum(len(v) for v in rec["measures"].values())
-        activity.record("upload", f"Uploaded {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p)
+        _record_upload(f"Uploaded {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p, user)
         return rec
     finally:
         tmp.unlink(missing_ok=True)
 
 
-@app.delete("/api/projects/{pid}/files/{fid}")
-def delete_file(pid: str, fid: str):
+class StoredFileIn(BaseModel):
+    file_id: str = Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    key: str
+    name: str = Field(max_length=200)
+
+
+@app.post("/api/projects/{pid}/stored-files")
+def register_stored_file(pid: str, body: StoredFileIn, user=require("designguard.assess")):
     p = _get(pid)
-    rec = next((f for f in p["files"] if f["id"] == fid), None)
+    if not p.get("job_ref") or body.key != filestore.job_key(p["job_ref"], body.file_id):
+        raise HTTPException(400, "File key does not belong to this project's job")
+    existing = next((f for f in p["files"] if f["id"] == body.file_id), None)
+    if existing:
+        return existing  # idempotent: a retried registration does not re-extract or duplicate
+    ext = Path(body.name).suffix.lower()
+    if ext not in (".pdf", ".dxf"):
+        raise HTTPException(400, "Upload a PDF or DXF drawing.")
+    stored = filestore.path_for(body.key)
+    if not stored.is_file():
+        raise HTTPException(404, "File not found in the file store")
+    tmp = Path(tempfile.gettempdir()) / f"dg_stored_{uuid.uuid4().hex[:8]}{ext}"
+    tmp.write_bytes(stored.read_bytes())  # extraction dispatches on the file suffix; store keys have none
+    try:
+        rec = _ingest(p, tmp, body.name, fid=body.file_id, key=body.key)
+        found = sum(len(v) for v in rec["measures"].values())
+        _record_upload(f"Registered {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p, user)
+        return rec
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _remove_file(doc: dict, fid: str) -> dict:
+    rec = next((f for f in doc["files"] if f["id"] == fid), None)
     if not rec:
         raise HTTPException(404, "File not found")
-    fdir = storage.pdir(pid) / "files"
-    (fdir / rec["stored"]).unlink(missing_ok=True)
-    (fdir / f"{fid}.text.json").unlink(missing_ok=True)
-    p["files"] = [f for f in p["files"] if f["id"] != fid]
-    p["results"] = None
-    storage.save(p)
-    activity.record("file_removed", f"Removed drawing {rec['name']}", p)
+    doc["files"] = [f for f in doc["files"] if f["id"] != fid]
+    doc["results"] = None
+    return rec
+
+
+@app.delete("/api/projects/{pid}/files/{fid}")
+def delete_file(pid: str, fid: str, user=require("designguard.assess")):
+    rec, p = _update(pid, lambda doc: (_remove_file(doc, fid), doc))
+    if rec.get("key", "").startswith("standalone/"):
+        filestore.delete(rec["key"])
+    storage.delete_text(pid, fid)
+    activity.record("file_removed", f"Removed drawing {rec['name']}", p, actor=actor(user))
     return {"deleted": fid}
 
 
 # ------------------------------------------------------------------ measurements + assessment
 @app.get("/api/projects/{pid}/measurements")
-def get_measurements(pid: str):
+def get_measurements(pid: str, user=require("designguard.view")):
     return engine.resolve(_get(pid))
 
 
 @app.put("/api/projects/{pid}/measurements")
-def set_measurements(pid: str, body: dict[str, Optional[float]]):
-    p = _get(pid)
+def set_measurements(pid: str, body: dict[str, Optional[float]], user=require("designguard.assess")):
     unknown = [k for k in body if k not in MEASURES]
     if unknown:
         raise HTTPException(400, f"Unknown measures: {', '.join(unknown)}")
     if any(v is not None and v < 0 for v in body.values()):
         raise HTTPException(400, "Measurements cannot be negative.")
-    p["manual"] = {k: v for k, v in body.items() if v is not None}
-    p["results"] = None
-    storage.save(p)
-    activity.record("measurements", f"Saved measurements ({len(p['manual'])} entered by hand)", p)
+    manual = {k: v for k, v in body.items() if v is not None}
+    p = _update(pid, lambda doc: doc.update(manual=manual, results=None) or doc)
+    activity.record("measurements", f"Saved measurements ({len(p['manual'])} entered by hand)", p, actor=actor(user))
     return engine.resolve(p)
 
 
+def _file_ids(p: dict) -> set:
+    return {f["id"] for f in p["files"]}
+
+
 @app.post("/api/projects/{pid}/assess")
-def assess(pid: str):
-    p = _get(pid)
-    p["results"] = engine.assess(p, storage.texts(p))
-    storage.save(p)
+def assess(pid: str, user=require("designguard.assess")):
+    p = _get(pid)  # snapshot: the assessment runs unlocked
+    results = engine.assess(p, storage.texts(p))
+
+    def keep(doc):
+        if _file_ids(doc) != _file_ids(p):
+            raise HTTPException(409, "Drawings changed, run the assessment again")
+        doc["results"] = results
+
+    _update(pid, keep)
+    p["results"] = results
     r, s = p["results"], p["results"]["summary"]
     activity.record("assess", f"Ran the assessment: {s['FAIL']} FAIL, {s['REVIEW']} REVIEW, {s['VERIFY']} VERIFY",
-                    p, outcome=r["outcome"])
+                    p, actor=actor(user), outcome=r["outcome"])
     return r
 
 
@@ -202,58 +306,59 @@ def _results(p):
 
 
 @app.get("/api/projects/{pid}/report.pdf")
-def report_pdf(pid: str):
+def report_pdf(pid: str, user=require("designguard.view")):
     p = _get(pid)
     data = reporting.pdf_report(p, _results(p))
-    activity.record("report", "Opened the PDF report", p)
+    activity.record("report", "Opened the PDF report", p, actor=actor(user))
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="DesignGuard_{pid}.pdf"'})
 
 
 @app.get("/api/projects/{pid}/report.csv")
-def report_csv(pid: str):
+def report_csv(pid: str, user=require("designguard.view")):
     p = _get(pid)
     return Response(reporting.csv_report(_results(p)), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="DesignGuard_{pid}.csv"'})
 
 
 @app.get("/api/projects/{pid}/annotated/{fid}.pdf")
-def annotated(pid: str, fid: str):
+def annotated(pid: str, fid: str, user=require("designguard.view")):
     p = _get(pid)
     res = _results(p)
     rec = next((f for f in p["files"] if f["id"] == fid and f["type"] == "pdf"), None)
     if not rec:
         raise HTTPException(404, "PDF drawing not found")
-    data = annotate.annotate_pdf(storage.pdir(pid) / "files" / rec["stored"], rec["name"], res)
+    data = annotate.annotate_pdf(filestore.path_for(rec["key"]), rec["name"], res)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="Markup_{rec["name"]}"'})
 
 
 @app.get("/api/projects/{pid}/files/{fid}")
-def original(pid: str, fid: str):
+def original(pid: str, fid: str, user=require("designguard.view")):
     p = _get(pid)
     rec = next((f for f in p["files"] if f["id"] == fid), None)
     if not rec:
         raise HTTPException(404, "File not found")
-    return FileResponse(storage.pdir(pid) / "files" / rec["stored"], filename=rec["name"])
+    return FileResponse(filestore.path_for(rec["key"]), filename=rec["name"])
 
 
 # ------------------------------------------------------------------ training example
 @app.post("/api/demo")
-def demo():
+def demo(user=require("designguard.assess")):
+    _refuse_direct_upload()
     p = storage.create({
         "name": "Training - Lot 214 Example Court (fictional)", "state": "VIC", "suburb": "Riverbend (fictional)",
         "address": "214 Example Court, Riverbend VIC (fictional)", "lot": "Lot 214 PS000000",
         "council": "sample-city-council", "zone": "GRZ1", "overlays": ["BMO"], "estate": "riverbend-estate",
         "client": "demo-builder", "drafter": "Training", "revision": "B"})
     _ingest(p, SAMPLES_DIR / "RCN_training_drawings.pdf", "RCN_training_drawings.pdf")
-    activity.record("project_created", "Loaded the training example", p)
+    activity.record("project_created", "Loaded the training example", p, actor=actor(user))
     return storage.load(p["id"])
 
 
 # ------------------------------------------------------------------ rule library (read-only)
 @app.get("/api/rules")
-def all_rules():
+def all_rules(user=require("designguard.view")):
     return [{k: r.get(k) for k in ("id", "title", "layer", "library", "library_status", "library_version",
                                    "validated", "validated_by", "validated_on", "clause", "source")}
             for r in rules.load_all()]
@@ -275,13 +380,13 @@ class ClientEvent(BaseModel):
 
 
 @app.get("/api/activity")
-def list_activity(limit: int = 100):
+def list_activity(limit: int = 100, user=require("designguard.view")):
     return activity.recent(min(max(limit, 1), 500))
 
 
 @app.post("/api/activity")
-def client_activity(body: ClientEvent):
-    return activity.record(body.kind, CLIENT_EVENTS[body.kind])
+def client_activity(body: ClientEvent, user=require("designguard.assess")):
+    return activity.record(body.kind, CLIENT_EVENTS[body.kind], actor=actor(user))
 
 
 # ------------------------------------------------------------------ tracked actions
@@ -311,7 +416,7 @@ class ActionUpdate(BaseModel):
 
 
 @app.get("/api/actions")
-def list_actions():
+def list_actions(user=require("designguard.view")):
     out = []
     for item in storage.list_all():
         p = storage.load(item["id"])
@@ -320,36 +425,51 @@ def list_actions():
 
 
 @app.post("/api/projects/{pid}/actions")
-def create_action(pid: str, body: ActionIn):
-    p = _get(pid)
-    f = next((f for f in (p.get("results") or {}).get("findings", []) if f["fid"] == body.fid), None)
-    if not f:
-        raise HTTPException(409, "Finding not found. Re-run the assessment first.")
-    a = {"id": uuid.uuid4().hex[:8], "fid": f["fid"], "rule_id": f["rule_id"], "title": f["title"],
-         "finding_status": f["status"], "clause": f.get("clause"), "location": f.get("location"),
-         "action": f.get("corrective_action"), "status": "Open", **body.model_dump(exclude={"fid"}),
-         "signed_off_by": "", "created": datetime.now().isoformat(timespec="seconds")}
-    p.setdefault("actions", []).append(a)
-    storage.save(p)
-    activity.record("action_created", f"Created a tracked action: {a['title']}", p)
+def create_action(pid: str, body: ActionIn, user=require("designguard.assess")):
+    def add(doc):
+        f = next((f for f in (doc.get("results") or {}).get("findings", []) if f["fid"] == body.fid), None)
+        if not f:
+            raise HTTPException(409, "Finding not found. Re-run the assessment first.")
+        a = {"id": uuid.uuid4().hex[:8], "fid": f["fid"], "rule_id": f["rule_id"], "title": f["title"],
+             "finding_status": f["status"], "clause": f.get("clause"), "location": f.get("location"),
+             "action": f.get("corrective_action"), "status": "Open", **body.model_dump(exclude={"fid"}),
+             "signed_off_by": "", "created": datetime.now().isoformat(timespec="seconds")}
+        doc.setdefault("actions", []).append(a)
+        return a, doc
+
+    a, p = _update(pid, add)
+    activity.record("action_created", f"Created a tracked action: {a['title']}", p, actor=actor(user))
     return a
 
 
+def _action_fields(a: dict, body: ActionUpdate, user) -> dict:
+    fields = body.model_dump()
+    if body.status == "Closed":
+        identity.check(user, "designguard.action.signoff")
+        fields["signed_off_by"] = reviewer_name(user, body.signed_off_by)
+        stored = "" if user is not None else a.get("signed_off_by", "")  # platform: never reuse a stored name
+        if not (fields["signed_off_by"] or stored).strip():
+            raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
+    elif user is not None:
+        fields["signed_off_by"] = ""  # platform mode: only a sign-off by the signed-in reviewer is recorded
+    return fields
+
+
 @app.put("/api/projects/{pid}/actions/{aid}")
-def update_action(pid: str, aid: str, body: ActionUpdate):
-    p = _get(pid)
-    a = next((a for a in p.get("actions", []) if a["id"] == aid), None)
-    if not a:
-        raise HTTPException(404, "Action not found")
-    if body.status == "Closed" and not (body.signed_off_by or a.get("signed_off_by")).strip():
-        raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
-    before = a["status"]
-    a.update({k: v for k, v in body.model_dump().items() if v or k == "status"})
-    storage.save(p)
+def update_action(pid: str, aid: str, body: ActionUpdate, user=require("designguard.assess")):
+    def change(doc):
+        a = next((a for a in doc.get("actions", []) if a["id"] == aid), None)
+        if not a:
+            raise HTTPException(404, "Action not found")
+        fields, before = _action_fields(a, body, user), a["status"]
+        a.update({k: v for k, v in fields.items() if v or k == "status"})
+        return a, before, doc
+
+    a, before, p = _update(pid, change)
     if a["status"] == "Closed" and before != "Closed":
-        activity.record("action_closed", f"Closed action \"{a['title']}\", signed off by {a['signed_off_by']}", p)
+        activity.record("action_closed", f"Closed action \"{a['title']}\", signed off by {a['signed_off_by']}", p, actor=actor(user))
     elif a["status"] != before:
-        activity.record("action_moved", f"Moved action \"{a['title']}\" to {a['status']}", p)
+        activity.record("action_moved", f"Moved action \"{a['title']}\" to {a['status']}", p, actor=actor(user))
     return a
 
 
@@ -409,27 +529,28 @@ def _guide_call(fn, *args, **kw):
 
 
 @app.get("/api/reference/wa-rcodes")
-def wa_reference():
+def wa_reference(user=require("designguard.view")):
     d = rcodes_ref.load()
     return {**d, "verified": rcodes_ref.is_verified(d)}
 
 
 @app.post("/api/reference/wa-rcodes/verify")
-def wa_reference_verify(body: ByIn):
-    lib = _guide_call(rcodes_ref.verify, body.by)
-    activity.record("reference_verify", f"Verified the R-Codes reference library ({lib.get('edition', '')})")
+def wa_reference_verify(body: ByIn, user=require("designguard.guide.verify")):
+    by = reviewer_name(user, body.by)
+    lib = _guide_call(rcodes_ref.verify, by)
+    activity.record("reference_verify", f"Verified the R-Codes reference library ({lib.get('edition', '')})", actor=actor(user))
     return {**lib, "verified": True}
 
 
 @app.get("/api/guides")
-def list_guides():
+def list_guides(user=require("designguard.view")):
     return guides.list_all()
 
 
 @app.post("/api/guides")
 async def upload_guide(file: UploadFile = File(...), name: str = Form(..., max_length=200),
                        authority: str = Form(...), authority_slug: str = Form(..., max_length=80),
-                       state: str = Form(...), links: str = Form("[]")):
+                       state: str = Form(...), links: str = Form("[]"), user=require("designguard.guide.verify")):
     _check_guide_fields(authority, authority_slug, state)
     try:
         link_list = _clean_links(json.loads(links or "[]"))
@@ -441,68 +562,73 @@ async def upload_guide(file: UploadFile = File(...), name: str = Form(..., max_l
     if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
     g = _guide_call(guides.create, name, authority, authority_slug, state, data, link_list)
-    activity.record("guide_upload", f'Uploaded the guide "{name}" ({len(g["rows"])} rows read)')
+    activity.record("guide_upload", f'Uploaded the guide "{name}" ({len(g["rows"])} rows read)', actor=actor(user))
     return g
 
 
 @app.get("/api/guides/{gid}")
-def get_guide(gid: str):
+def get_guide(gid: str, user=require("designguard.view")):
     return _guide_call(guides.get, gid)
 
 
 @app.patch("/api/guides/{gid}")
-def edit_guide(gid: str, body: GuideEditIn):
+def edit_guide(gid: str, body: GuideEditIn, user=require("designguard.guide.verify")):
+    by = reviewer_name(user, body.by)
     _check_guide_fields(body.authority, body.authority_slug, body.state)
     links = None if body.links is None else _clean_links(body.links)
-    g = _guide_call(guides.update_meta, gid, body.by, name=body.name, links=links, authority=body.authority,
+    g = _guide_call(guides.update_meta, gid, by, name=body.name, links=links, authority=body.authority,
                     authority_slug=body.authority_slug, state=body.state)
-    activity.record("guide_edit", f'{body.by.strip()} edited the details of "{g["name"]}"')
+    activity.record("guide_edit", f'{by} edited the details of "{g["name"]}"', actor=actor(user))
     return g
 
 
 @app.delete("/api/guides/{gid}")
-def delete_guide(gid: str, body: ByIn):
-    g = _guide_call(guides.delete, gid, body.by)
-    activity.record("guide_delete", f'{body.by.strip()} deleted the guide "{g["name"]}"'
-                    + (" and its published rules stopped applying" if g.get("rules_withdrawn") else ""))
+def delete_guide(gid: str, body: ByIn, user=require("designguard.guide.verify")):
+    by = reviewer_name(user, body.by)
+    g = _guide_call(guides.delete, gid, by)
+    activity.record("guide_delete", f'{by} deleted the guide "{g["name"]}"'
+                    + (" and its published rules stopped applying" if g.get("rules_withdrawn") else ""), actor=actor(user))
     return {"deleted": gid}
 
 
 @app.get("/api/guides/{gid}/file")
-def guide_file(gid: str):
+def guide_file(gid: str, user=require("designguard.view")):
     _guide_call(guides.get, gid)
     return FileResponse(guides.pdf_path(gid), media_type="application/pdf")
 
 
 @app.put("/api/guides/{gid}/rows")
-def confirm_guide_rows(gid: str, body: RowsIn):
-    g = _guide_call(guides.confirm_rows, gid, body.rows, body.by)
-    activity.record("guide_rows", f'Confirmed {len(g["rows"])} rows of "{g["name"]}"')
+def confirm_guide_rows(gid: str, body: RowsIn, user=require("designguard.guide.verify")):
+    by = reviewer_name(user, body.by)
+    g = _guide_call(guides.confirm_rows, gid, body.rows, by)
+    activity.record("guide_rows", f'Confirmed {len(g["rows"])} rows of "{g["name"]}"', actor=actor(user))
     return g
 
 
 @app.post("/api/guides/{gid}/compare")
-def compare_guide(gid: str):
+def compare_guide(gid: str, user=require("designguard.guide.verify")):
     g = _guide_call(guides.get, gid)
     guides.save(guides.compare(g))
-    activity.record("guide_compare", f'Checked "{g["name"]}" against the R-Codes')
+    activity.record("guide_compare", f'Checked "{g["name"]}" against the R-Codes', actor=actor(user))
     return g
 
 
 @app.put("/api/guides/{gid}/review")
-def review_guide_cell(gid: str, body: ReviewIn):
-    g = _guide_call(guides.decide, gid, body.row_id, body.code, body.decision, body.by,
+def review_guide_cell(gid: str, body: ReviewIn, user=require("designguard.guide.verify")):
+    by = reviewer_name(user, body.by)
+    g = _guide_call(guides.decide, gid, body.row_id, body.code, body.decision, by,
                     value=body.value, citation=body.citation, note=body.note)
-    activity.record("guide_review", f'{body.by} decided {body.row_id} {body.code} ({body.decision}) in "{g["name"]}"')
+    activity.record("guide_review", f'{by} decided {body.row_id} {body.code} ({body.decision}) in "{g["name"]}"', actor=actor(user))
     return g
 
 
 @app.post("/api/guides/{gid}/publish")
-def publish_guide(gid: str, body: ByIn):
-    path = _guide_call(guides.publish, gid, body.by)
+def publish_guide(gid: str, body: ByIn, user=require("designguard.guide.publish")):
+    by = reviewer_name(user, body.by)
+    path = _guide_call(guides.publish, gid, by)
     g = guides.get(gid)
     n = len(json.loads(path.read_text(encoding="utf-8"))["rules"])
-    activity.record("guide_publish", f'Published {n} verified rule(s) from "{g["name"]}"')
+    activity.record("guide_publish", f'Published {n} verified rule(s) from "{g["name"]}"', actor=actor(user))
     return g | {"published_rules": n}
 
 

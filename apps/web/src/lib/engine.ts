@@ -12,7 +12,9 @@ export function encodeActingUser(u: ActingUser): string {
   return Buffer.from(json, "utf8").toString("base64url");
 }
 
-export function engineFetch(path: string, user: ActingUser, init: RequestInit = {}): Promise<Response> {
+export function engineFetch(path: string, user: ActingUser, init: RequestInit = {},
+  timeoutMs = 5000,
+): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("X-Service-Token", process.env.ENGINE_SERVICE_TOKEN ?? "");
   headers.set("X-Acting-User", encodeActingUser(user));
@@ -20,7 +22,7 @@ export function engineFetch(path: string, user: ActingUser, init: RequestInit = 
     ...init,
     headers,
     cache: "no-store",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 }
 
