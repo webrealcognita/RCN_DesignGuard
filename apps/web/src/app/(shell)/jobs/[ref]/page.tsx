@@ -7,8 +7,10 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
+import DesignGuardPanel from "@/components/designguard/DesignGuardPanel";
 import PageHeader from "@/components/PageHeader";
 import { requireSession } from "@/lib/auth/session";
+import { getJobProject, type DgProject } from "@/lib/designguard";
 import { actingUser, designguardStatus } from "@/lib/engine";
 import { getJob } from "@/lib/jobs";
 import { jobRefFromParam } from "@/lib/jobRef";
@@ -35,7 +37,10 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
   const job = ref ? await getJob(ref) : null;
   if (!job) notFound();
 
-  const status = can(s, "designguard.view") ? await designguardStatus(actingUser(s)) : null;
+  const showDg = can(s, "designguard.view");
+  const status = showDg ? await designguardStatus(actingUser(s)) : null;
+  let project: DgProject | null = null;
+  if (status?.ok) project = await getJobProject(job.jobRef, actingUser(s)).catch(() => null);
 
   return (
     <Box>
@@ -68,6 +73,14 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
         </Box>
       )}
       {status && <EngineStatusAlert status={status} jobState={job.state} />}
+      {showDg && (
+        <DesignGuardPanel
+          jobRef={job.jobRef}
+          files={(project?.files ?? []).map((f) => ({ id: f.id, name: f.name, pages: f.pages }))}
+          results={project?.results ?? null}
+          canAssess={can(s, "designguard.assess")}
+        />
+      )}
     </Box>
   );
 }

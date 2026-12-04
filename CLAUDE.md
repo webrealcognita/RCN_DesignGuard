@@ -12,12 +12,12 @@ issue, rule/clause, design value, location on drawing and corrective action.
 
 ## Architecture
 - `apps/web/` — Next.js 14 app (MUI, Prisma 7 on PostgreSQL). Owns sign-in, sessions, permissions, jobs and the module shell; the `core` schema holds users, roles, permissions, jobs and activity. It calls engines server-side with the shared service token (`X-Service-Token`).
-- `docker-compose.yml` — `db`, `designguard` (no published port) and `web`.
+- `docker-compose.yml` — `db`, `designguard` (no published port) and `web`. Shared drawing file store: `data/files` in dev, the `files` volume at `/data/files` in Docker (web writes, engine mounts read-only). Web env `FILE_STORE_DIR`; engine `.env` keys `DG_DATABASE_URL`, `DG_TEST_DATABASE_URL`, `DG_FILE_STORE`, `DG_SERVICE_TOKEN`.
 - `services/designguard/app/engine.py` — resolve evidence (drawing vs manual, conflicts) → applicability → evaluate → findings/outcome
 - `services/designguard/app/extraction.py` — pdfplumber `page.search` (keeps page + bbox) and ezdxf TEXT/MTEXT (keeps insert point)
 - `services/designguard/app/measures.py` — measurement catalogue (regex, units, aggregate) + derived ratios
 - `services/designguard/app/rules.py` + `services/designguard/rules/**/*.json` — layered rule libraries; `services/designguard/app/exprs.py` safe formula evaluator
-- `services/designguard/app/reporting.py` (PDF/CSV), `services/designguard/app/annotate.py` (redline PDF), `services/designguard/app/storage.py` (JSON per project)
+- `services/designguard/app/reporting.py` (PDF/CSV), `services/designguard/app/annotate.py` (redline PDF), `services/designguard/app/storage.py` (projects in PostgreSQL, schema `designguard`, Alembic migrations run at engine start; project = one JSONB doc, page text in its own table)
 - `services/designguard/static/` — no build step; `app.js` talks to `/api/*`
 - `services/designguard/quality_gate/` — RCN AI Quality Gate (sister product: client redlines → change register → drafting → AI check →
   Team Leader/QA sign-off). Mounted at `/qg` in `services/designguard/app/main.py`; own SQLite in `services/designguard/data/quality_gate/`; its UI calls `/qg/api/*`.

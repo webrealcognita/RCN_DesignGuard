@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
-import { resetTestDatabase } from "../tests/setup/resetDb";
+import pg from "pg";
+import { assertTestDatabase, resetTestDatabase } from "../tests/setup/resetDb";
 import { E2E_PASSWORD } from "./helpers";
 
 // Fresh e2e database for every run: migrate, empty the core tables, seed the training users and jobs.
@@ -8,8 +9,23 @@ export default async function globalSetup(): Promise<void> {
   const url = process.env.E2E_DATABASE_URL;
   if (!url) throw new Error("E2E_DATABASE_URL is not set");
   await resetTestDatabase(url);
+  await resetEngineTables(url);
   execSync("npx prisma db seed", {
     stdio: "inherit",
     env: { ...process.env, DATABASE_URL: url, SEED_PASSWORD: E2E_PASSWORD },
   });
+}
+
+/** The engine creates the designguard schema on start; empty it when it exists (same _e2e name guard). */
+async function resetEngineTables(url: string): Promise<void> {
+  assertTestDatabase(url);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query(
+      "DO $$ BEGIN IF to_regclass('designguard.projects') IS NOT NULL THEN TRUNCATE designguard.projects, designguard.activity RESTART IDENTITY CASCADE; END IF; END $$;",
+    );
+  } finally {
+    await client.end();
+  }
 }

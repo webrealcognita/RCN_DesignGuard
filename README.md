@@ -41,6 +41,12 @@ python -m venv .venv; .venv\Scripts\activate; pip install -r requirements-dev.tx
 python run.py                                    # http://127.0.0.1:8765
 ```
 
+Data layout: the `core` schema (users, jobs, files, activity) belongs to the web app (Prisma); the `designguard` schema (projects,
+page text, activity) belongs to the engine (Alembic, applied when `python run.py` starts). Uploaded drawings live in a shared
+file store: `data/files` in dev (override with `FILE_STORE_DIR` for web and `DG_FILE_STORE` for the engine) and the `files`
+volume at `/data/files` in Docker. Engine `.env` keys: `DG_DATABASE_URL`, `DG_TEST_DATABASE_URL` (a database ending `_test` or
+`_e2e`), `DG_FILE_STORE`, `DG_SERVICE_TOKEN`.
+
 `infra/db/init.sql` creates the `rcn_test` and `rcn_e2e` databases, but only when the `db-data` volume is first created.
 If the volume already exists, create them by hand (`docker compose exec db psql -U rcn -c "CREATE DATABASE rcn_test"`, same for
 `rcn_e2e`) or run `docker compose down -v` — which wipes all local database data.

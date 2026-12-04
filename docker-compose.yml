@@ -22,8 +22,14 @@ services:
       DG_HOST: 0.0.0.0
       DG_PORT: "8765"
       DG_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
+      DG_DATABASE_URL: postgresql://rcn:${POSTGRES_PASSWORD}@db:5432/rcn
+      DG_FILE_STORE: /data/files
     volumes:
       - engine-data:/app/data
+      - files:/data/files:ro
+    depends_on:
+      db:
+        condition: service_healthy
     # No ports: only the web service can reach the engine, over the compose network.
 
   web:
@@ -33,8 +39,11 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       ENGINE_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
       DESIGNGUARD_URL: http://designguard:8765
+      FILE_STORE_DIR: /data/files
       COOKIE_SECURE: "false"
       HOSTNAME: 0.0.0.0
+    volumes:
+      - files:/data/files
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -46,3 +55,4 @@ services:
 volumes:
   db-data:
   engine-data:
+  files:
