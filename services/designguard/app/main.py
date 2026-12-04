@@ -1,5 +1,6 @@
 """RCN DesignGuard v0.1 - FastAPI app (localhost-only controlled test build)."""
 import json
+import logging
 import re
 import tempfile
 import uuid
@@ -18,6 +19,7 @@ from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STAT
 from .measures import DERIVED, MEASURES
 
 app = FastAPI(title="RCN DesignGuard", version=VERSION)
+log = logging.getLogger(__name__)
 SLUG = r"^[a-z0-9-]*$"
 JOB_REF = r"^([A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?)?$"
 
@@ -68,6 +70,15 @@ def _update(pid: str, mutate, texts: Optional[dict] = None):
         return storage.update(pid, mutate, texts)
     except KeyError:
         raise HTTPException(404, "Project not found")
+
+
+def _record_upload(text: str, p: dict, user) -> None:
+    """The drawing is already saved: an activity-log failure is logged, never turned into an error response
+    (the platform cleans up the stored bytes when registration fails)."""
+    try:
+        activity.record("upload", text, p, actor=actor(user))
+    except Exception:  # noqa: BLE001
+        log.exception("upload saved but its activity record failed")
 
 
 def _add_file(doc: dict, rec: dict) -> dict:
@@ -191,7 +202,7 @@ async def upload(pid: str, file: UploadFile = File(...), user=require("designgua
     try:
         rec = _ingest(p, tmp, file.filename or f"drawing{ext}")
         found = sum(len(v) for v in rec["measures"].values())
-        activity.record("upload", f"Uploaded {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p, actor=actor(user))
+        _record_upload(f"Uploaded {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p, user)
         return rec
     finally:
         tmp.unlink(missing_ok=True)
@@ -222,7 +233,7 @@ def register_stored_file(pid: str, body: StoredFileIn, user=require("designguard
     try:
         rec = _ingest(p, tmp, body.name, fid=body.file_id, key=body.key)
         found = sum(len(v) for v in rec["measures"].values())
-        activity.record("upload", f"Registered {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p, actor=actor(user))
+        _record_upload(f"Registered {rec['name']} ({rec['pages']} page(s), {found} value(s) read)", p, user)
         return rec
     finally:
         tmp.unlink(missing_ok=True)

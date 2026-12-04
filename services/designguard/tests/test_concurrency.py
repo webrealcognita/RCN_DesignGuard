@@ -126,3 +126,17 @@ def test_registration_on_deleted_project_is_404_not_resurrection(platform, monke
     assert platform.post(f"/api/projects/{pid}/stored-files", json=body).status_code == 404
     with pytest.raises(KeyError):
         storage.load(pid)
+
+
+def test_activity_failure_after_registration_still_succeeds(platform, monkeypatch, caplog):
+    pid = _project(platform)
+    body = _stored()
+
+    def activity_down(*a, **kw):
+        raise RuntimeError("activity log down")
+
+    monkeypatch.setattr(app.main.activity, "record", activity_down)
+    r = platform.post(f"/api/projects/{pid}/stored-files", json=body)
+    assert r.status_code == 200 and r.json()["id"] == body["file_id"]
+    assert [f["id"] for f in storage.load(pid)["files"]] == [body["file_id"]]
+    assert "activity log down" in caplog.text
