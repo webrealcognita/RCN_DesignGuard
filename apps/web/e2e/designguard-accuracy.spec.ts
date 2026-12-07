@@ -30,8 +30,10 @@ test("reviewer runs the accuracy check and sees GATE MET with zero false passes"
   await expect(main.getByRole("group", { name: "False passes" })).toContainText("0");
   await expect(main.getByRole("row", { name: /A1-0102-26/ })).toBeVisible();
   await expect(main.getByRole("list", { name: "Run history" }).getByRole("listitem")).toHaveCount(1);
-  // Case names come from the test set ("... is never compliant"); the report's own text never claims it.
-  await expect(main.getByRole("status")).not.toContainText(/compliant/i);
+  await expect(main.getByRole("group", { name: "Missed" })).toContainText("0");
+  await expect(main.getByRole("group", { name: "Errors" })).toContainText("0");
+  // Invariant 1: nothing on the page, case names included, ever says "compliant".
+  await expect(main).not.toHaveText(/\bcompliant\b/i);
 
   for (const [w, h] of [[1870, 1000], [1440, 1000], [1024, 900], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });

@@ -19,8 +19,9 @@ test("drafter starts revision B, uploads a revised drawing and sees resolved and
   await signInAs(page, "drafter@rcn.test");
 
   // Rev A: the height-breach drawing, assessed (set up through the API, as the demo spec does).
+  // The stored revision is old free text ("Rev C"): the engine reads it as A, and every screen must say A.
   const put = await page.request.put(api(), {
-    data: { council: "sample-city-council", estate: "riverbend-estate", client: "demo-builder", zone: "GRZ1", overlays: [], revision: "A" },
+    data: { council: "sample-city-council", estate: "riverbend-estate", client: "demo-builder", zone: "GRZ1", overlays: [], revision: "Rev C" },
   });
   expect(put.ok()).toBe(true);
   const up = await page.request.post(api("/files"), {

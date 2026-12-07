@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { libraryStatusNote } from "@/lib/dgFormat";
+import { gateBlockers, libraryStatusNote } from "@/lib/dgFormat";
+
+describe("gateBlockers", () => {
+  test("lists only the non-zero blockers", () => {
+    expect(gateBlockers({ false_passes: 2, missed: 0, errors: 1 })).toBe("2 false passes · 1 error");
+    expect(gateBlockers({ false_passes: 1, missed: 3, errors: 0 })).toBe("1 false pass · 3 missed");
+    expect(gateBlockers({ false_passes: 0, missed: 0, errors: 0 })).toBe("");
+  });
+});
 import type { DgLibrary } from "@/lib/dgTypes";
 
 const lib = (name: string, status: string): DgLibrary => ({ id: "x", name, status, rule_count: 1 });

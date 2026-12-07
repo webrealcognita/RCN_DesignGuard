@@ -99,6 +99,15 @@ test("rule review paths reject bad ids and wrong methods", () => {
   expect(matchRule(GLOBAL_RULES, "GET", ["rules", "lib", "r1", "versions", "1", "validate"])).toBe("method_not_allowed");
 });
 
+test("rule ids need an alphanumeric character: no all-dots or all-punctuation segments", () => {
+  for (const bad of ["..", ".", "...", "-", "._-"]) {
+    expect(matchRule(GLOBAL_RULES, "GET", ["rules", bad, "r1"])).toBe("not_found");
+    expect(matchRule(GLOBAL_RULES, "GET", ["rules", "lib", bad])).toBe("not_found");
+  }
+  expect(matchRule(GLOBAL_RULES, "GET", ["rules", "a.b", "VIC-A5"])).not.toBe("not_found");
+  expect(matchRule(GLOBAL_RULES, "GET", ["rules", "lib", "r1.2_x"])).not.toBe("not_found");
+});
+
 test("wrong method is method_not_allowed", () => {
   expect(matchRule(JOB_RULES, "DELETE", ["measurements"])).toBe("method_not_allowed");
   expect(matchRule(GLOBAL_RULES, "POST", ["rules"])).toBe("method_not_allowed");

@@ -32,15 +32,11 @@ const DENSITY_CODES = [
 
 const EMPTY: DgDetails = { council: "", estate: "", client: "", zone: "", overlays: [], density_code: "", drafter: "", revision: "" };
 
-const LABEL = /^[A-Z]{1,3}$/;
-// The label is the drawing set's revision letter; older free text ("Rev C") is not one, so it reads as unset.
-const revisionOf = (p: DgProject) => (LABEL.test(p.revision ?? "") ? p.revision : "");
-
 const pick = (p: DgProject | null): DgDetails =>
   p
     ? {
         council: p.council ?? "", estate: p.estate ?? "", client: p.client ?? "", zone: p.zone ?? "",
-        overlays: p.overlays ?? [], density_code: p.density_code ?? "", drafter: p.drafter ?? "", revision: revisionOf(p),
+        overlays: p.overlays ?? [], density_code: p.density_code ?? "", drafter: p.drafter ?? "", revision: p.revision ?? "",
       }
     : EMPTY;
 

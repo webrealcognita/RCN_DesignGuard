@@ -19,7 +19,7 @@ const FID = "(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-
 const AID = "[0-9a-f]{8}";
 const PID = "\\d{14}-[0-9a-f]{6}";
 const GID = "[a-z0-9-]+";
-const RID = "[A-Za-z0-9._-]{1,80}";
+const RID = "(?=[A-Za-z0-9._-]*[A-Za-z0-9])[A-Za-z0-9._-]{1,80}"; // at least one alphanumeric: no "..", "-"
 const VN = "\\d{1,4}";
 const RULE = `rules/${RID}/${RID}`;
 const REV = "(?:[A-Z]{1,3}|current)";

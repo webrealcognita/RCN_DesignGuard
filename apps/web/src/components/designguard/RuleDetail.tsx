@@ -162,7 +162,8 @@ function EditForm({ detail, open, busy, run }: {
   );
 }
 
-function OpenChange({ detail, open, canEdit, canValidate, userId, userName, busy, run }: {
+function OpenChange({ detail, open, canEdit, canValidate, userId, userName, today, busy, run }: {
+  today: string;
   detail: DgRuleDetail;
   open: DgRuleVersion;
   canEdit: boolean;
@@ -175,8 +176,13 @@ function OpenChange({ detail, open, canEdit, canValidate, userId, userName, busy
   const [note, setNote] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const path = `rules/${encodeURIComponent(detail.rule.library_id)}/${encodeURIComponent(detail.rule.id)}/versions/${open.version}`;
-  const call = (action: string, body: unknown = {}) => run(async () => (await dgCall(`${path}/${action}`, "POST", body)).error ?? null);
+  // `expected_log` is the version as this page loaded it: the engine refuses if it was edited since.
+  const call = (action: string, body: object = {}) =>
+    run(async () => (await dgCall(`${path}/${action}`, "POST", { ...body, expected_log: open.log.length })).error ?? null);
   const mine = wroteVersion(open, userId, userName);
+  const takesEffectNow = !open.effective_from || open.effective_from <= today;
+  const pending = detail.versions.find((v) => v.status === "validated" && v.effective_from && v.effective_from > today);
+  const validatesWholeRule = !detail.file_rule.validated && detail.rule.rule_version == null;
   return (
     <SectionCard
       title={`Open change: version ${open.version}`}
@@ -185,6 +191,12 @@ function OpenChange({ detail, open, canEdit, canValidate, userId, userName, busy
     >
       <Box sx={{ display: "grid", gap: 2 }}>
         <Changes v={open} />
+        {validatesWholeRule && (
+          <Alert severity="warning">Validating this change also validates the whole rule: it will be able to raise FAIL.</Alert>
+        )}
+        {canValidate && open.status === "reviewed" && !mine && takesEffectNow && pending && (
+          <Alert severity="info">Validating this change cancels the pending change due on {formatStamp(pending.effective_from)}.</Alert>
+        )}
         {canValidate && mine && open.status === "reviewed" && (
           <Box sx={{ fontSize: 14, color: "var(--muted)" }}>You made this change, so another reviewer must validate it.</Box>
         )}
@@ -220,7 +232,8 @@ function OpenChange({ detail, open, canEdit, canValidate, userId, userName, busy
 }
 
 function Changes({ v }: { v: DgRuleVersion }) {
-  const keys = Object.keys(v.fields);
+  // `fields` is the full set of overrides (carried from the live version); `before` holds only what this version changed.
+  const keys = Object.keys(v.before);
   return (
     <Box sx={{ display: "grid", gap: 0.5 }}>
       {keys.map((k) => (
@@ -279,7 +292,7 @@ export default function RuleDetail({ detail, canEdit, canValidate, userId, userN
       {open && (
         <OpenChange
           detail={detail} open={open} canEdit={canEdit} canValidate={canValidate} userId={userId} userName={userName}
-          busy={busy} run={run}
+          today={today} busy={busy} run={run}
         />
       )}
       {canEdit && <EditForm key={formKey} detail={detail} open={open} busy={busy} run={run} />}

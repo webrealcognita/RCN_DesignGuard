@@ -143,8 +143,6 @@ function RemoveDialog({
   );
 }
 
-const revLabel = (r: string | undefined) => (r ?? "").replace(/^rev(ision)?\s*/i, "").trim() || "A";
-
 function StartRevisionDialog({
   open, current, onClose, onConfirm, busy, error, note, setNote,
 }: {
@@ -436,7 +434,7 @@ export default function DrawingsStep({
     }
   }
 
-  const current = revLabel(revision);
+  const current = revision ?? "A"; // the engine returns the label it will use; the project may not have loaded yet
   const pages = files.reduce((n, f) => n + (f.pages || 0), 0);
 
   return (

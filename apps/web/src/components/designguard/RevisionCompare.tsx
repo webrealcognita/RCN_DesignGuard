@@ -64,17 +64,21 @@ export default function RevisionCompare({
   const [showAll, setShowAll] = useState<"changed" | "all">("changed");
   const base = `/api/jobs/${encodeURIComponent(jobRef)}/designguard`;
 
+  // Another revision's comparison never shows under this title.
+  useEffect(() => setData(null), [from]);
+
   useEffect(() => {
     let live = true;
     setError(null);
+    const fail = (message: string) => { setData(null); setError(message); };
     fetch(`${base}/compare/${from}/current`)
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
         if (!live) return;
         if (res.ok) setData(body as DgCompare);
-        else setError(typeof body?.error === "string" ? body.error : `Could not compare revisions (${res.status}).`);
+        else fail(typeof body?.error === "string" ? body.error : `Could not compare revisions (${res.status}).`);
       })
-      .catch(() => live && setError("Could not reach the platform. Check your connection and try again."));
+      .catch(() => live && fail("Could not reach the platform. Check your connection and try again."));
     return () => { live = false; };
   }, [base, from, refreshKey]);
 

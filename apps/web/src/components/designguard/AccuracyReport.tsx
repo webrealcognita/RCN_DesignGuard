@@ -10,7 +10,7 @@ import Icon from "@/components/ui/Icon";
 import KpiTile from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
-import { formatStamp, plural, type TagTone } from "@/lib/dgFormat";
+import { formatStamp, gateBlockers, plural, type TagTone } from "@/lib/dgFormat";
 import type { DgGateCase, DgGateRun, DgGateVerdict, Status } from "@/lib/dgTypes";
 import StatusTag, { Tag } from "./StatusTag";
 
@@ -122,6 +122,9 @@ function Banner({ run, latest }: { run: DgGateRun; latest: boolean }) {
         <Box sx={{ mt: 0.5, fontSize: 13, color: "var(--muted)", overflowWrap: "anywhere" }}>
           {latest ? "Latest run" : "Earlier run"} · {formatStamp(run.run_at)} · by {run.run_by} · rules{" "}
           <Box component="span" sx={{ fontFamily: "var(--mono)" }}>{run.rules_fingerprint.slice(0, 8)}</Box>
+          {!met && gateBlockers(run.summary) && (
+            <Box sx={{ mt: 0.5, fontSize: 13.5, fontWeight: 600, color: "var(--heading)" }}>{gateBlockers(run.summary)}</Box>
+          )}
         </Box>
       </Box>
     </Box>
@@ -206,6 +209,8 @@ export default function AccuracyReport({ runs: initial, latest }: { runs: DgGate
           <Box component="section" aria-label="Run totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
             {tile("Checks", s.checks, undefined, plural(s.cases, "case"))}
             {tile("False passes", s.false_passes, s.false_passes > 0 ? "FAIL" : undefined, "Must be zero")}
+            {tile("Missed", s.missed, s.missed > 0 ? "FAIL" : undefined, "Must be zero")}
+            {tile("Errors", s.errors, s.errors > 0 ? "FAIL" : undefined, "Must be zero")}
             {tile("Catch rate", s.catch_rate == null ? "n/a" : `${Math.round(s.catch_rate * 1000) / 10}%`)}
             {tile("False alarms", s.false_alarms)}
             {tile("Downgraded", s.downgraded)}
