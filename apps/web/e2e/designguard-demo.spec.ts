@@ -1,5 +1,9 @@
+import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers";
+
+// The engine reads and annotates PDFs: allow for slow runs on a busy machine.
+test.setTimeout(180_000);
 
 // The clean demo job: A1-0107-26 stays empty in the demo pack so the drawing is uploaded live.
 const REF = "A1-0107-26";
@@ -48,7 +52,42 @@ test("drafter runs the full flow on the clean demo job and gets 'No breaches fou
   await main.getByRole("link", { name: /^Report/ }).click();
   const pdf = main.getByRole("link", { name: "Open PDF report" });
   await expect(pdf).toBeVisible();
-  const res = await page.request.get((await pdf.getAttribute("href"))!);
+  const res = await page.request.get((await pdf.getAttribute("href"))!, { timeout: 120_000 });
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("application/pdf");
+});
+
+test("reviewer loads the setback job, creates an action from its FAIL finding and closes it on the board", async ({ page }) => {
+  const SET = "A1-0101-26";
+  const api = (p = "") => `/api/jobs/${SET}/designguard${p}`;
+  await signInAs(page, "reviewer@rcn.test");
+  const put = await page.request.put(api(), {
+    data: { council: "sample-city-council", estate: "riverbend-estate", client: "demo-builder", zone: "GRZ1", overlays: [] },
+  });
+  expect(put.ok()).toBe(true);
+  const post = await page.request.post(api("/files"), {
+    multipart: {
+      file: { name: `${SET}.pdf`, mimeType: "application/pdf", buffer: fs.readFileSync(`../../services/designguard/samples/demo/${SET}.pdf`) },
+    },
+  });
+  expect(post.ok()).toBe(true);
+
+  await page.goto(`/jobs/${SET}/designguard?step=results`);
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Run assessment" }).click();
+  const card = main.getByRole("article", { name: /: FAIL$/ });
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Create tracked action" }).click();
+  await page.getByRole("button", { name: "Drafting team" }).click();
+  await page.getByRole("button", { name: "Create action" }).click();
+  await expect(card.getByText("Tracked on Actions board")).toBeVisible({ timeout: 60_000 });
+
+  await page.goto("/designguard/actions");
+  const act = main.locator("article[data-action-id]").filter({ hasText: "RB-3.1" }).filter({ hasText: SET });
+  await expect(act).toBeVisible();
+  for (const stage of ["Sign-off", "Closed"]) {
+    await act.getByRole("combobox", { name: /^Stage for / }).click();
+    await page.getByRole("option", { name: stage }).click();
+  }
+  await expect(act.getByText("Signed off by Riley Reviewer (training)")).toBeVisible();
 });
