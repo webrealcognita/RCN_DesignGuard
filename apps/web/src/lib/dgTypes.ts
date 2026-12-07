@@ -176,6 +176,8 @@ export type DgProjectRow = {
   revision: string | null;
   summary: Record<Status, number> | null;
   job_ref: string | null;
+  /** Added after the first release; older engines omit it, so fall back to `created`. */
+  assessed_at?: string | null;
 };
 
 /** GET /api/projects/{pid}/rules */

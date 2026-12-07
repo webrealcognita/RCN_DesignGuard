@@ -17,7 +17,7 @@ export default async function globalSetup(): Promise<void> {
 }
 
 /** The engine creates the designguard schema on start; empty it when it exists (same _e2e name guard). */
-async function resetEngineTables(url: string): Promise<void> {
+export async function resetEngineTables(url: string): Promise<void> {
   assertTestDatabase(url);
   const client = new pg.Client({ connectionString: url });
   await client.connect();

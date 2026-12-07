@@ -14,6 +14,14 @@ def test_project_round_trip_and_list():
     assert storage.list_all()[0]["job_ref"] == "A1-0001-26"
 
 
+def test_list_exposes_assessed_at_only_once_assessed():
+    p = storage.create({"name": "Lot 2 (training)", "state": "WA", "job_ref": "A1-0003-26"})
+    assert storage.list_all()[0]["assessed_at"] is None
+    p["results"] = {"outcome": "NO_BREACHES", "summary": {}, "assessed_at": "2026-12-04T10:00:00"}
+    storage.save(p)
+    assert storage.list_all()[0]["assessed_at"] == "2026-12-04T10:00:00"
+
+
 def test_duplicate_job_ref_raises():
     storage.create({"state": "WA", "job_ref": "A1-0001-26"})
     with pytest.raises(storage.DuplicateJob):
