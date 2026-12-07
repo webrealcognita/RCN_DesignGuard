@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, rule_versions, rules, service_auth, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_versions, rules, service_auth, storage
 from .identity import actor, require, reviewer_name
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
@@ -162,7 +162,13 @@ def get_project(pid: str, user=require("designguard.view")):
 @app.put("/api/projects/{pid}")
 def update_project(pid: str, body: ProjectIn, user=require("designguard.assess")):
     fields = body.model_dump(exclude={"job_ref"})  # job_ref is immutable
-    p = _update(pid, lambda doc: doc.update(fields, results=None) or doc)
+
+    def change(doc):
+        # Once revisions exist the label belongs to the revision flow, not to the details form.
+        doc.update({k: v for k, v in fields.items() if k != "revision" or not doc["revisions"]}, results=None)
+        return doc
+
+    p = _update(pid, change)
     activity.record("project_updated", "Updated the property and client details", p, actor=actor(user))
     return p
 
@@ -239,9 +245,15 @@ def register_stored_file(pid: str, body: StoredFileIn, user=require("designguard
         tmp.unlink(missing_ok=True)
 
 
+def _old_revision_file(doc: dict, fid: str) -> Optional[dict]:
+    return next((f for r in doc.get("revisions", []) for f in r["files"] if f["id"] == fid), None)
+
+
 def _remove_file(doc: dict, fid: str) -> dict:
     rec = next((f for f in doc["files"] if f["id"] == fid), None)
     if not rec:
+        if _old_revision_file(doc, fid):
+            raise HTTPException(409, "This drawing belongs to an earlier revision and is kept as a record.")
         raise HTTPException(404, "File not found")
     doc["files"] = [f for f in doc["files"] if f["id"] != fid]
     doc["results"] = None
@@ -336,7 +348,7 @@ def annotated(pid: str, fid: str, user=require("designguard.view")):
 @app.get("/api/projects/{pid}/files/{fid}")
 def original(pid: str, fid: str, user=require("designguard.view")):
     p = _get(pid)
-    rec = next((f for f in p["files"] if f["id"] == fid), None)
+    rec = next((f for f in p["files"] if f["id"] == fid), None) or _old_revision_file(p, fid)
     if not rec:
         raise HTTPException(404, "File not found")
     # PDFs open in the browser tab; DXF (no browser viewer) stays a download.
@@ -449,6 +461,25 @@ def reject_rule_version(library_id: str, rule_id: str, n: int, body: RuleRejectI
     by = _rule_by(user, body.by)
     return _rule_event(user, by, "rejected", rule_id,
                        _rule_call(rule_versions.reject, library_id, rule_id, n, by, body.note))
+
+
+# ------------------------------------------------------------------ drawing revisions
+class RevisionIn(BaseModel):
+    note: Optional[str] = Field(None, max_length=300)
+
+
+@app.post("/api/projects/{pid}/revisions")
+def start_revision(pid: str, body: RevisionIn, user=require("designguard.assess")):
+    by = user["name"] if user else "Standalone user"
+    label = _update(pid, lambda doc: (revisions.start(doc, by, body.note), doc)[0])
+    p = _get(pid)
+    activity.record("revision", f"{by} started revision {label}", p, actor=actor(user))
+    return p
+
+
+@app.get("/api/projects/{pid}/compare/{frm}/{to}")
+def compare_revisions(pid: str, frm: str, to: str, user=require("designguard.view")):
+    return revisions.compare(_get(pid), frm, to)
 
 
 # ------------------------------------------------------------------ Gate 2 accuracy runs
