@@ -21,5 +21,17 @@
   {"name": "TC-05 Side setback formula with tall wall",
    "project": {"state": "VIC", "zone": "GRZ1", "overlays": []},
    "manual": {"side_setback_m": 2.0, "wall_height_m": 7.5},
-   "expect": {"VIC-A10": "REVIEW"}}
+   "expect": {"VIC-A10": "REVIEW"}},
+  {"name": "TC-06 Demo A1-0101-26 front setback below estate minimum",
+   "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate"},
+   "manual": {"front_setback_m": 4.0},
+   "expect": {"RB-3.1": "FAIL", "SCC-S-01": "PASS"}},
+  {"name": "TC-07 Demo A1-0103-26 site coverage over estate (validated) and state (draft) limits",
+   "project": {"state": "VIC", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate"},
+   "manual": {"site_area_m2": 500, "building_footprint_m2": 320},
+   "expect": {"RB-2.4": "FAIL", "VIC-A5": "REVIEW"}},
+  {"name": "TC-08 Demo A1-0106-26 builder ceiling height below standard",
+   "project": {"state": "VIC", "zone": "GRZ1", "overlays": [], "client": "demo-builder"},
+   "manual": {"ceiling_height_m": 2.44},
+   "expect": {"DB-02": "FAIL"}}
 ]

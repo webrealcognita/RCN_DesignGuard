@@ -9,11 +9,14 @@ afterAll(async () => { await db.$disconnect(); });
 const refs = (rows: JobRow[]) => rows.map((r) => r.jobRef);
 
 test("lists and searches jobs", async () => {
-  expect(refs(await listJobs())).toEqual(["A1-0001-26", "A1-0001-26-AV1", "A1-0002-26"]);
+  expect(refs(await listJobs())).toEqual([
+    "A1-0001-26", "A1-0001-26-AV1", "A1-0002-26",
+    "A1-0101-26", "A1-0102-26", "A1-0103-26", "A1-0104-26", "A1-0105-26", "A1-0106-26", "A1-0107-26",
+  ]);
   expect(refs(await listJobs("sampleton"))).toEqual(["A1-0001-26", "A1-0001-26-AV1"]);
   expect(refs(await listJobs("builder two"))).toEqual(["A1-0002-26"]);
   expect(refs(await listJobs("jordan"))).toEqual(["A1-0002-26"]);
-  expect(await listJobs("   ")).toHaveLength(3);
+  expect(await listJobs("   ")).toHaveLength(10);
   expect(await listJobs("A1", 2)).toHaveLength(2);
 });
 
