@@ -28,7 +28,13 @@ export default function SectionTabs({ tabs = SECTION_TABS }: { tabs?: readonly {
       component="nav"
       ref={nav}
       aria-label="DesignGuard sections"
-      sx={{ mb: 3, display: "flex", gap: 0.5, overflowX: "auto", scrollbarWidth: "none", borderBottom: "1px solid var(--border)", "&::-webkit-scrollbar": { display: "none" } }}
+      sx={{
+        mb: 3, gap: 0.5, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" },
+        // Phones: a 2×2 grid of pills, so every label shows in full. Wider: an underlined tab strip.
+        display: { xs: "grid", sm: "flex" }, gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        p: { xs: 0.5, sm: 0 }, borderRadius: { xs: "14px", sm: 0 }, bgcolor: { xs: "var(--subtle)", sm: "transparent" },
+        border: { xs: "1px solid var(--border)", sm: 0 }, borderBottom: { sm: "1px solid var(--border)" }, overflowX: { sm: "auto" },
+      }}
     >
       {tabs.map((t) => {
         const on = current(t.href);
@@ -39,9 +45,12 @@ export default function SectionTabs({ tabs = SECTION_TABS }: { tabs?: readonly {
             href={t.href}
             aria-current={on ? "page" : undefined}
             sx={{
-              flex: "none", px: 2, height: 44, display: "inline-flex", alignItems: "center", fontSize: 14.5, fontWeight: on ? 750 : 600,
-              color: on ? "var(--heading)" : "var(--muted)", textDecoration: "none", mb: "-1px", borderBottom: "2px solid",
-              borderColor: on ? "var(--teal)" : "transparent", transition: "color .15s var(--ease), border-color .15s var(--ease)",
+              flex: "none", px: { xs: 1, sm: 2 }, height: { xs: 40, sm: 44 }, display: "inline-flex", alignItems: "center", justifyContent: "center",
+              fontSize: { xs: 14, sm: 14.5 }, fontWeight: on ? 750 : 600, whiteSpace: "nowrap",
+              color: on ? "var(--heading)" : "var(--muted)", textDecoration: "none", transition: "color .15s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease)",
+              borderRadius: { xs: "10px", sm: 0 }, bgcolor: { xs: on ? "var(--surface)" : "transparent", sm: "transparent" },
+              boxShadow: { xs: on ? "0 1px 2px rgba(15, 23, 42, .08), inset 0 0 0 1px var(--border)" : "none", sm: "none" },
+              mb: { sm: "-1px" }, borderBottom: { xs: 0, sm: "2px solid" }, borderColor: { sm: on ? "var(--teal)" : "transparent" },
               "&:hover": { color: "var(--heading)" }, "&:focus-visible": { outline: "2px solid var(--teal)", outlineOffset: -2, borderRadius: "6px" },
             }}
           >

@@ -64,10 +64,14 @@ export default function ActionsBoard({
         <KpiTile label="Awaiting sign-off" value={counts.signoff} hint="Waiting for a reviewer" tone="VERIFY" />
         <KpiTile label="Closed" value={counts.closed} hint="Signed off by a reviewer" tone="PASS" />
       </Box>
+      {/* Columns wrap by the board's own width (not the viewport), so no stage is ever cut off. */}
+      <Box sx={{ containerType: "inline-size", minWidth: 0 }}>
       <Box
         sx={{
-          display: "grid", gap: 2, alignItems: "start", overflowX: "auto", pb: 1, scrollbarWidth: "thin",
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(5, minmax(196px, 1fr))" },
+          display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: "minmax(0, 1fr)",
+          "@container (min-width: 440px)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+          "@container (min-width: 680px)": { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
+          "@container (min-width: 1060px)": { gridTemplateColumns: "repeat(5, minmax(0, 1fr))" },
         }}
       >
         {ACTION_STAGES.map((stage) => {
@@ -103,6 +107,7 @@ export default function ActionsBoard({
             </Box>
           );
         })}
+      </Box>
       </Box>
       {toast}
     </Box>

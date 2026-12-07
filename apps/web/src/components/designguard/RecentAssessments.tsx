@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import SectionCard from "@/components/ui/SectionCard";
-import TableScroll, { tableSx } from "@/components/ui/TableScroll";
+import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { formatStamp, OUTCOME_TONE } from "@/lib/dgFormat";
 import { OUTCOME_LABEL, type DgProjectRow, type Status } from "@/lib/dgTypes";
 import Segments from "./Segments";
@@ -15,6 +15,24 @@ type Seg = "all" | "issues" | "clear";
 const STATUSES: Status[] = ["FAIL", "REVIEW", "VERIFY", "PASS"];
 
 const issues = (p: DgProjectRow) => p.outcome !== null && p.outcome !== "NO_BREACHES";
+const place = (p: DgProjectRow) => [[p.address, p.suburb].filter(Boolean).join(", "), p.state].filter(Boolean).join(" · ");
+
+function Findings({ p, phone }: { p: DgProjectRow; phone?: boolean }) {
+  return (
+    <Box
+      sx={phone
+        ? { display: "flex", flexWrap: "wrap", gap: 0.75 }
+        : { display: "grid", gap: 0.75, gridTemplateColumns: "repeat(2, max-content)" }}
+    >
+      {STATUSES.map((s) => (
+        <StatusTag key={s} status={s} count={p.summary?.[s] ?? 0} />
+      ))}
+    </Box>
+  );
+}
+
+const outcomeTag = (p: DgProjectRow) => p.outcome && <Tag tone={OUTCOME_TONE[p.outcome]}>{OUTCOME_LABEL[p.outcome]}</Tag>;
+const stampSx = { fontSize: 12.5, color: "var(--muted)", whiteSpace: "nowrap" } as const;
 
 /** Assessed jobs, newest first, filterable by whether the engine found anything to act on. */
 export default function RecentAssessments({ rows }: { rows: DgProjectRow[] }) {
@@ -43,46 +61,43 @@ export default function RecentAssessments({ rows }: { rows: DgProjectRow[] }) {
           body={rows.length === 0 ? "Open a job, add its drawings and run the assessment from the DesignGuard workspace." : "Try another filter."}
         />
       ) : (
-        <TableScroll minWidth={880} label="Recent assessments">
-          <Box component="table" sx={tableSx}>
-            <thead>
+        <TableScroll minWidth={{ xs: 0, sm: 560 }} label="Recent assessments">
+          <Box component="table" sx={{ ...tableSx, "& td": { verticalAlign: "middle" } }}>
+            <Box component="thead" sx={{ display: { xs: "none", sm: "table-header-group" } }}>
               <tr>
                 <th>Job</th>
-                <th>Property</th>
-                <th>State</th>
-                <th>Findings</th>
-                <th>Outcome</th>
-                <th>Assessed</th>
+                <th style={{ width: 1 }}>Findings</th>
+                <th style={{ width: 1 }}>Outcome</th>
               </tr>
-            </thead>
+            </Box>
             <tbody>
               {shown.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <Box
-                      component={NextLink}
-                      href={`/jobs/${p.job_ref}/designguard?step=results`}
-                      sx={{ fontFamily: "var(--mono)", fontWeight: 650, color: "var(--link)", textDecoration: "none", whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } }}
-                    >
-                      {p.job_ref}
+                    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap" }}>
+                      <Box
+                        component={NextLink}
+                        href={`/jobs/${p.job_ref}/designguard?step=results`}
+                        sx={{ fontFamily: "var(--mono)", fontSize: 13.5, fontWeight: 650, color: "var(--link)", textDecoration: "none", whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } }}
+                      >
+                        {p.job_ref}
+                      </Box>
+                      <Box sx={phoneOnly}>{outcomeTag(p)}</Box>
+                    </Box>
+                    <Box sx={{ mt: 0.5, fontWeight: 600, color: "var(--heading)", overflowWrap: "anywhere" }}>{p.name}</Box>
+                    {place(p) && <Box sx={{ fontSize: 12.5, color: "var(--muted)", overflowWrap: "anywhere" }}>{place(p)}</Box>}
+                    <Box sx={{ ...phoneOnly, mt: 1.25 }}>
+                      <Findings p={p} phone />
+                      <Box sx={{ ...stampSx, mt: 1 }}>Assessed {formatStamp(p.assessed_at ?? p.created)}</Box>
                     </Box>
                   </td>
-                  <td>
-                    <Box sx={{ fontWeight: 600, color: "var(--heading)" }}>{p.name}</Box>
-                    {(p.address || p.suburb) && (
-                      <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>{[p.address, p.suburb].filter(Boolean).join(", ")}</Box>
-                    )}
-                  </td>
-                  <td>{p.state ?? ""}</td>
-                  <td>
-                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                      {STATUSES.map((s) => (
-                        <StatusTag key={s} status={s} count={p.summary?.[s] ?? 0} />
-                      ))}
-                    </Box>
-                  </td>
-                  <td>{p.outcome && <Tag tone={OUTCOME_TONE[p.outcome]}>{OUTCOME_LABEL[p.outcome]}</Tag>}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{formatStamp(p.assessed_at ?? p.created)}</td>
+                  <Box component="td" sx={smUpCell}>
+                    <Findings p={p} />
+                  </Box>
+                  <Box component="td" sx={{ ...smUpCell, whiteSpace: "nowrap" }}>
+                    {outcomeTag(p)}
+                    <Box sx={{ ...stampSx, mt: 0.75 }}>{formatStamp(p.assessed_at ?? p.created)}</Box>
+                  </Box>
                 </tr>
               ))}
             </tbody>

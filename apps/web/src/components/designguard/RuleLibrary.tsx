@@ -8,7 +8,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { fieldSx, menuProps } from "@/components/ui/fields";
 import KpiTile from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
-import TableScroll, { tableSx } from "@/components/ui/TableScroll";
+import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { formatStamp, libraryStatusNote, plural } from "@/lib/dgFormat";
 import type { DgLibrary, DgLibraryRule, DgMeta } from "@/lib/dgTypes";
 import Segments from "./Segments";
@@ -17,6 +17,31 @@ import { Tag } from "./StatusTag";
 type Seg = "all" | "draft" | "validated";
 
 const layerLabel = (l: string | null) => (l ? l.charAt(0).toUpperCase() + l.slice(1) : "Unlayered");
+// Library versions are free text ("2", "v2-training", "training-1"): only bare numbers get a "v".
+const versionLabel = (v: string | number | null | undefined) => (v == null ? null : /^\d/.test(String(v)) ? `v${v}` : String(v));
+const muted = { fontSize: 12.5, color: "var(--muted)", overflowWrap: "anywhere" } as const;
+
+const statusTag = (r: DgLibraryRule) => (r.validated ? <Tag tone="pass">Validated</Tag> : <Tag tone="neutral">Draft</Tag>);
+
+function Clause({ r }: { r: DgLibraryRule }) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ overflowWrap: "anywhere" }}>{r.clause ?? "No clause"}</Box>
+      {r.source && <Box sx={muted}>{r.source}</Box>}
+    </Box>
+  );
+}
+
+function Library({ r }: { r: DgLibraryRule }) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ overflowWrap: "anywhere" }}>
+        <Box component="span" sx={{ fontWeight: 600, color: "var(--heading)" }}>{layerLabel(r.layer)}</Box> · {r.library}
+      </Box>
+      <Box sx={muted}>{[r.library_status, versionLabel(r.library_version)].filter(Boolean).join(" · ")}</Box>
+    </Box>
+  );
+}
 
 /** Council, estate and client libraries per state with their status and rule counts. */
 function Libraries({ meta }: { meta: DgMeta }) {
@@ -111,47 +136,40 @@ export default function RuleLibrary({ rules, meta }: { rules: DgLibraryRule[]; m
         {shown.length === 0 ? (
           <EmptyState icon="rules" title="No rules in this view" body="Try another status or layer." />
         ) : (
-          <TableScroll minWidth={900} label="Rules">
+          <TableScroll minWidth={{ xs: 0, sm: 680 }} label="Rules">
             <Box component="table" sx={tableSx}>
-              <thead>
+              <Box component="thead" sx={{ display: { xs: "none", sm: "table-header-group" } }}>
                 <tr>
                   <th>Rule</th>
                   <th>Clause / source</th>
-                  <th>Layer</th>
-                  <th>Library</th>
-                  <th>Status</th>
+                  <th>Layer · library</th>
+                  <th style={{ width: 1 }}>Status</th>
                 </tr>
-              </thead>
+              </Box>
               <tbody>
                 {shown.map((r) => (
                   <tr key={`${r.library}-${r.id}`} data-status={r.validated ? "validated" : "draft"}>
                     <td>
-                      <Box sx={{ fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 600, color: "var(--muted)" }}>{r.id}</Box>
-                      <Box sx={{ fontWeight: 600, color: "var(--heading)" }}>{r.title}</Box>
-                    </td>
-                    <td>
-                      <Box>{r.clause ?? "No clause"}</Box>
-                      {r.source && <Box sx={{ fontSize: 12.5, color: "var(--muted)", overflowWrap: "anywhere" }}>{r.source}</Box>}
-                    </td>
-                    <td>{layerLabel(r.layer)}</td>
-                    <td>
-                      <Box>{r.library}</Box>
-                      <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>
-                        {[r.library_status, r.library_version != null ? `v${r.library_version}` : null].filter(Boolean).join(" · ")}
+                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+                        <Box sx={{ fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 600, color: "var(--muted)" }}>{r.id}</Box>
+                        <Box sx={phoneOnly}>{statusTag(r)}</Box>
+                      </Box>
+                      <Box sx={{ fontWeight: 600, color: "var(--heading)", overflowWrap: "anywhere" }}>{r.title}</Box>
+                      <Box sx={{ ...phoneOnly, mt: 1, display: { xs: "grid", sm: "none" }, gap: 0.75 }}>
+                        <Clause r={r} />
+                        <Library r={r} />
                       </Box>
                     </td>
-                    <td>
-                      {r.validated ? (
-                        <Box sx={{ display: "grid", gap: 0.5, justifyItems: "start" }}>
-                          <Tag tone="pass">Validated</Tag>
-                          <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>
-                            {[r.validated_by, r.validated_on ? formatStamp(r.validated_on) : null].filter(Boolean).join(" · ")}
-                          </Box>
+                    <Box component="td" sx={smUpCell}><Clause r={r} /></Box>
+                    <Box component="td" sx={smUpCell}><Library r={r} /></Box>
+                    <Box component="td" sx={{ ...smUpCell, whiteSpace: "nowrap" }}>
+                      {statusTag(r)}
+                      {r.validated && (
+                        <Box sx={{ mt: 0.5, fontSize: 12.5, color: "var(--muted)" }}>
+                          {[r.validated_by, r.validated_on ? formatStamp(r.validated_on) : null].filter(Boolean).join(" · ")}
                         </Box>
-                      ) : (
-                        <Tag tone="neutral">Draft</Tag>
                       )}
-                    </td>
+                    </Box>
                   </tr>
                 ))}
               </tbody>
