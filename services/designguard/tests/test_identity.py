@@ -120,6 +120,7 @@ ROUTES = [
     ("POST", "/api/projects/p1/assess", A), ("GET", "/api/projects/p1/report.pdf", V),
     ("GET", "/api/projects/p1/report.csv", V), ("GET", "/api/projects/p1/annotated/f1.pdf", V),
     ("GET", "/api/projects/p1/files/f1", V), ("POST", "/api/demo", A), ("GET", "/api/rules", V),
+    ("POST", "/api/accuracy/runs", V), ("GET", "/api/accuracy/runs", V), ("GET", "/api/accuracy/runs/r1", V),
     ("GET", "/api/activity", V), ("POST", "/api/activity", A), ("GET", "/api/actions", V),
     ("POST", "/api/projects/p1/actions", A), ("PUT", "/api/projects/p1/actions/a1", A),
     ("GET", "/api/reference/wa-rcodes", V), ("POST", "/api/reference/wa-rcodes/verify", GV),

@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, guides, rcodes_ref, reporting, rule_versions, rules, service_auth, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, rule_versions, rules, service_auth, storage
 from .identity import actor, require, reviewer_name
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
@@ -449,6 +449,30 @@ def reject_rule_version(library_id: str, rule_id: str, n: int, body: RuleRejectI
     by = _rule_by(user, body.by)
     return _rule_event(user, by, "rejected", rule_id,
                        _rule_call(rule_versions.reject, library_id, rule_id, n, by, body.note))
+
+
+# ------------------------------------------------------------------ Gate 2 accuracy runs
+@app.post("/api/accuracy/runs")
+def run_accuracy(user=require("designguard.view")):
+    by = user["name"] if user else "Standalone user"
+    run = gate.run(by)
+    s = run["summary"]
+    activity.record("accuracy_run", f"{by} ran the accuracy check: gate {'met' if s['gate_met'] else 'not met'}, "
+                    f"{s['false_passes']} false passes", actor=actor(user))
+    return run
+
+
+@app.get("/api/accuracy/runs")
+def list_accuracy_runs(user=require("designguard.view")):
+    return gate.list_runs()
+
+
+@app.get("/api/accuracy/runs/{run_id}")
+def get_accuracy_run(run_id: int, user=require("designguard.view")):
+    run = gate.get_run(run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return run
 
 
 # ------------------------------------------------------------------ activity log (notifications)
