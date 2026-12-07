@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, guides, rcodes_ref, reporting, rules, service_auth, storage
+from . import activity, annotate, identity, engine, extraction, filestore, guides, rcodes_ref, reporting, rule_versions, rules, service_auth, storage
 from .identity import actor, require, reviewer_name
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
@@ -360,12 +360,95 @@ def demo(user=require("designguard.assess")):
     return storage.load(p["id"])
 
 
-# ------------------------------------------------------------------ rule library (read-only)
+# ------------------------------------------------------------------ rule library and rule review
 @app.get("/api/rules")
 def all_rules(user=require("designguard.view")):
-    return [{k: r.get(k) for k in ("id", "title", "layer", "library", "library_status", "library_version",
-                                   "validated", "validated_by", "validated_on", "clause", "source")}
+    return [{k: r.get(k) for k in ("id", "library_id", "title", "layer", "library", "library_status", "library_version",
+                                   "validated", "validated_by", "validated_on", "clause", "source",
+                                   "rule_version", "open_version")}
             for r in rules.load_all()]
+
+
+class ByIn(BaseModel):
+    by: str = Field("", max_length=120)
+
+
+class RuleChangeIn(BaseModel):
+    changes: dict
+    note: str = Field(min_length=1, max_length=500)
+    effective_from: Optional[str] = None
+    by: str = Field("", max_length=120)
+
+
+class RuleRejectIn(BaseModel):
+    note: str = Field(min_length=1, max_length=500)
+    by: str = Field("", max_length=120)
+
+
+def _find_rule(library_id: str, rule_id: str, apply_versions: bool = True) -> dict:
+    r = next((r for r in rules.load_all(apply_versions) if r["library_id"] == library_id and r["id"] == rule_id), None)
+    if r is None:
+        raise HTTPException(404, "Rule not found")
+    return r
+
+
+def _rule_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except rule_versions.StateError as e:
+        raise HTTPException(409, str(e))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+def _rule_by(user: dict | None, typed: str) -> dict:
+    name = reviewer_name(user, typed)
+    if not name:
+        raise HTTPException(422, "Your name is required.")
+    return {"id": user["id"] if user else None, "name": name}
+
+
+@app.get("/api/rules/{library_id}/{rule_id}")
+def get_rule(library_id: str, rule_id: str, user=require("designguard.view")):
+    rule = _find_rule(library_id, rule_id)
+    return {"rule": rule, "file_rule": _find_rule(library_id, rule_id, apply_versions=False),
+            "versions": rule_versions.history(library_id, rule_id), "editable": rule_versions.editable_for(rule)}
+
+
+def _rule_event(user, by: dict, verb: str, rule_id: str, version: dict) -> dict:
+    activity.record("rule_change", f"{by['name']} {verb} {rule_id} v{version['version']}", actor=actor(user))
+    return version
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions")
+def propose_rule_version(library_id: str, rule_id: str, body: RuleChangeIn, user=require("designguard.rules.edit")):
+    by = _rule_by(user, body.by)
+    base = _find_rule(library_id, rule_id)
+    v = _rule_call(rule_versions.propose, library_id, rule_id, base, body.changes, body.note, by, body.effective_from)
+    return _rule_event(user, by, "proposed", rule_id, v)
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/submit")
+def submit_rule_version(library_id: str, rule_id: str, n: int, body: ByIn, user=require("designguard.rules.edit")):
+    by = _rule_by(user, body.by)
+    return _rule_event(user, by, "submitted", rule_id, _rule_call(rule_versions.submit, library_id, rule_id, n, by))
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/validate")
+def validate_rule_version(library_id: str, rule_id: str, n: int, body: ByIn, user=require("designguard.rules.validate")):
+    by = _rule_by(user, body.by)
+    return _rule_event(user, by, "validated", rule_id, _rule_call(rule_versions.validate, library_id, rule_id, n, by))
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/reject")
+def reject_rule_version(library_id: str, rule_id: str, n: int, body: RuleRejectIn, user=require("designguard.rules.validate")):
+    by = _rule_by(user, body.by)
+    return _rule_event(user, by, "rejected", rule_id,
+                       _rule_call(rule_versions.reject, library_id, rule_id, n, by, body.note))
 
 
 # ------------------------------------------------------------------ activity log (notifications)
@@ -480,10 +563,6 @@ def update_action(pid: str, aid: str, body: ActionUpdate, user=require("designgu
 
 
 # ------------------------------------------------------------------ WA compliance guides
-class ByIn(BaseModel):
-    by: str = Field("", max_length=120)
-
-
 class RowsIn(BaseModel):
     rows: list[dict]
     by: str = Field("", max_length=120)
