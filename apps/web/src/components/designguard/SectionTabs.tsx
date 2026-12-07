@@ -9,6 +9,7 @@ export const SECTION_TABS = [
   { label: "Overview", href: "/designguard" },
   { label: "Actions", href: "/designguard/actions" },
   { label: "Rule library", href: "/designguard/rules" },
+  { label: "Compliance guides", href: "/designguard/guides" },
 ] as const;
 
 /** Tab links under the DesignGuard section; the current page is marked with aria-current. */
