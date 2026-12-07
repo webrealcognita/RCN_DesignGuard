@@ -1,4 +1,5 @@
 import "dotenv/config";
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -8,6 +9,16 @@ const ENGINE_SERVICE_TOKEN = "e2e-service-token-not-a-secret-0123456789";
 const SESSION_SECRET = "e2e-session-secret-not-a-secret-0123456789";
 
 const FILE_STORE = path.join(os.tmpdir(), "rcn-platform-e2e", "files");
+
+// Guide, published-rule and reference files live in a fresh temp dir per run (never repo data/). Only the main
+// process resets it: Playwright workers load this config again while the engine is running.
+const DG_TMP = path.join(os.tmpdir(), "rcn-platform-e2e", "guides");
+const REFERENCE_FILE = path.join(DG_TMP, "wa_rcodes_vol1.json");
+if (!process.env.TEST_WORKER_INDEX) {
+  fs.rmSync(DG_TMP, { recursive: true, force: true });
+  fs.mkdirSync(DG_TMP, { recursive: true });
+  fs.copyFileSync(path.resolve(__dirname, "../../services/designguard/rules/reference/wa_rcodes_vol1.json"), REFERENCE_FILE);
+}
 
 export default defineConfig({
   testDir: "e2e",
@@ -54,6 +65,9 @@ export default defineConfig({
         DG_DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
         DG_FILE_STORE: FILE_STORE,
         DG_DATA: path.join(os.tmpdir(), "rcn-platform-e2e", "designguard"),
+        DG_GUIDES: path.join(DG_TMP, "guides"),
+        DG_PUBLISHED_RULES: path.join(DG_TMP, "published_rules"),
+        DG_REFERENCE_FILE: REFERENCE_FILE,
       },
     },
   ],

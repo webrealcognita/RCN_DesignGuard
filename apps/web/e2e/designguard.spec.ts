@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { resetEngineTables } from "./global-setup";
 import { signInAs } from "./helpers";
+
+// Other DesignGuard specs share job A1-0002-26; start this file from an empty engine.
+test.beforeAll(async () => {
+  await resetEngineTables(process.env.E2E_DATABASE_URL!);
+});
 
 const DRAWING = "../../services/designguard/samples/RCN_training_drawings.pdf";
 const DRAWING_NAME = "RCN_training_drawings.pdf";

@@ -3,6 +3,7 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import AppButton from "@/components/ui/AppButton";
@@ -10,7 +11,9 @@ import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
 import { useToast } from "@/components/ui/Toast";
+import { actionCounts } from "@/lib/dgActions";
 import { runAssessmentRequest } from "@/lib/dgClient";
+import { plural } from "@/lib/dgFormat";
 import type { DgAction, DgResults, Status } from "@/lib/dgTypes";
 import FindingCard, { filterFindings, type FindingFilter } from "./FindingCard";
 import OutcomeBanner from "./OutcomeBanner";
@@ -147,6 +150,22 @@ export default function ResultsStep({
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
       <OutcomeBanner results={results} />
       {error && <Alert severity="error">{error}</Alert>}
+      {actions.length > 0 && (
+        <Box
+          role="status"
+          sx={{
+            display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5, px: 2.5, py: 1.5,
+            borderRadius: "12px", bgcolor: "var(--surface)", border: "1px solid var(--border)", fontSize: 14, color: "var(--text)",
+          }}
+        >
+          <Box component="span" sx={{ fontWeight: 600 }}>
+            {plural(actions.length, "tracked action")} · {actionCounts(actions).open} open · {actionCounts(actions).signoff} awaiting sign-off
+          </Box>
+          <AppButton component={NextLink} href="/designguard/actions" size="small" endIcon={<Icon name="arrow" size={16} />}>
+            View Actions board
+          </AppButton>
+        </Box>
+      )}
       <SectionCard
         title="Findings"
         subtitle="Each finding shows what the rule requires, what the drawings show, where, and what to do. The engine's grading is shown as returned."
