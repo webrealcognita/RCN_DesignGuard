@@ -6,7 +6,7 @@ from app import filestore, revisions, storage
 from app.config import SAMPLES_DIR
 
 
-def _project(platform, **extra):
+def _project(platform):
     p = platform.post("/api/projects", json={"state": "VIC", "job_ref": "A1-0001-26", "name": "Rev test (training)"}).json()
     return p["id"]
 
@@ -94,3 +94,37 @@ def test_old_revision_files_and_actions(platform):
     assert platform.delete(f"/api/projects/{pid}/files/{fid}").status_code == 409
     assert platform.delete(f"/api/projects/{pid}/files/nope").status_code == 404
     assert a["id"] in [x["id"] for x in platform.get("/api/actions").json()]
+
+
+def test_compare_keys_conflicts_by_measure(platform):
+    pid = _project(platform)
+    c = lambda m, st="VERIFY": {"rule_id": "SYS-CONFLICT", "measure": m, "title": f"Conflict {m}", "status": st}
+    storage.update(pid, lambda d: d.update(
+        revision="B", files=[], results={"findings": [c("site_area_m2")]},
+        revisions=[{"label": "A", "closed_at": "x", "closed_by": "y", "note": None, "manual": {}, "files": [],
+                    "results": {"findings": [c("building_height_m")]}}]))
+    out = platform.get(f"/api/projects/{pid}/compare/A/current").json()["findings"]
+    assert [(r["rule_id"], r["measure"]) for r in out["resolved"]] == [("SYS-CONFLICT", "building_height_m")]
+    assert [(r["rule_id"], r["measure"]) for r in out["new"]] == [("SYS-CONFLICT", "site_area_m2")]
+    assert out["unchanged"] == []
+
+
+def test_label_edge_cases():
+    assert revisions.next_label("ZZ") == "AAA"
+    assert revisions.current_label({"revision": "Rev 2", "revisions": []}) == "A"
+    assert revisions.current_label({"revision": "", "revisions": [{"label": "B"}]}) == "C"
+    doc = {"revision": "B", "files": [{"id": "f"}], "results": None, "manual": {}}
+    assert revisions.start(doc, "x", None) == "C" and doc["revisions"][0]["label"] == "B"
+
+
+def test_delete_project_removes_old_revision_files(platform):
+    pid = _project(platform)
+    fid = uuid.uuid4().hex[:8]
+    key = filestore.standalone_key(pid, fid)
+    filestore.write(key, b"%PDF-1.4 old")
+    storage.update(pid, lambda d: d["revisions"].append(
+        {"label": "A", "closed_at": "x", "closed_by": "y", "note": None, "manual": {}, "results": None,
+         "files": [{"id": fid, "name": "old.pdf", "key": key}]}), texts={fid: ["page"]})
+    assert platform.delete(f"/api/projects/{pid}").status_code == 200
+    assert not filestore.path_for(key).exists()
+    assert storage.texts({"id": pid, "files": [{"id": fid, "name": "old.pdf"}]}) == {}

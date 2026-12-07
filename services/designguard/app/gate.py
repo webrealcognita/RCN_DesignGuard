@@ -16,6 +16,7 @@ from .db import accuracy_runs as t, get_engine
 
 CASES_PATH = SAMPLES_DIR / "test_cases.json"
 DEMO_PATH = SAMPLES_DIR / "demo" / "expected.json"
+SEVERITY = {"FAIL": 0, "VERIFY": 1, "REVIEW": 2, "PASS": 3}
 VERDICTS = ("match", "false_pass", "missed", "false_alarm", "downgraded")
 
 
@@ -40,7 +41,13 @@ def fingerprint() -> str:
 
 
 def _statuses(results: dict) -> dict:
-    return {f["rule_id"]: f["status"] for f in results["findings"]}
+    """One status per rule id; a repeated id (SYS-CONFLICT per measure) keeps the most severe, so nothing flagged is masked."""
+    out: dict = {}
+    for f in results["findings"]:
+        cur = out.get(f["rule_id"])
+        if cur is None or SEVERITY.get(f["status"], 9) < SEVERITY.get(cur, 9):
+            out[f["rule_id"]] = f["status"]
+    return out
 
 
 def _checks(case: dict, results: dict) -> list[dict]:

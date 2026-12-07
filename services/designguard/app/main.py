@@ -176,7 +176,7 @@ def update_project(pid: str, body: ProjectIn, user=require("designguard.assess")
 @app.delete("/api/projects/{pid}")
 def delete_project(pid: str, user=require("designguard.assess")):
     p = _get(pid)
-    for f in p["files"]:
+    for f in p["files"] + [f for r in p.get("revisions", []) for f in r["files"]]:
         if f.get("key", "").startswith("standalone/"):
             filestore.delete(f["key"])
     storage.delete(pid)

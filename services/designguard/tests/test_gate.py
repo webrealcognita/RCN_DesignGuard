@@ -45,7 +45,7 @@ def test_missing_pdf_records_error(tmp_path):
     assert gate.get_run(run["id"])["summary"]["errors"] == 1
 
 
-def test_draft_edit_shows_as_downgrade(tmp_path):
+def test_draft_edit_shows_as_false_pass(tmp_path):
     lib = next(r["library_id"] for r in rules.load_all() if r["id"] == "VIC-A5")
     cases = tmp_path / "cases.json"
     cases.write_text(json.dumps([{
@@ -71,3 +71,13 @@ def test_api_run_and_fetch(platform):
     assert [x["id"] for x in platform.get("/api/accuracy/runs").json()] == [run["id"]]
     assert platform.get("/api/accuracy/runs/9999").status_code == 404
     assert any(a["kind"] == "accuracy_run" for a in platform.get("/api/activity").json())
+
+
+def test_repeated_rule_id_keeps_most_severe_status():
+    f = lambda status, m: {"rule_id": "SYS-CONFLICT", "status": status, "measure": m}
+    case = {"expect": {"SYS-CONFLICT": "VERIFY"}}
+    for order in ([f("VERIFY", "site_area_m2"), f("PASS", "x")], [f("PASS", "x"), f("VERIFY", "site_area_m2")]):
+        (check,) = gate._checks(case, {"findings": order})
+        assert check["actual"] == "VERIFY" and check["verdict"] == "match"
+    (check,) = gate._checks({"expect": {"SYS-CONFLICT": "FAIL"}}, {"findings": [f("FAIL", "a"), f("PASS", "b")]})
+    assert check["actual"] == "FAIL"

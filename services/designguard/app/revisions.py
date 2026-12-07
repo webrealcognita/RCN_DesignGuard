@@ -76,16 +76,17 @@ def _measure_rows(a: dict, b: dict) -> list[dict]:
 
 
 def _statuses(results: dict | None) -> dict:
-    return {f["rule_id"]: f for f in (results or {}).get("findings", [])}
+    return {(f["rule_id"], f.get("measure")): f for f in (results or {}).get("findings", [])}
 
 
 def _finding_rows(a: dict | None, b: dict | None) -> dict:
     fa, fb = _statuses(a), _statuses(b)
     out = {"new": [], "resolved": [], "changed": [], "unchanged": []}
-    for rid in sorted(set(fa) | set(fb)):
-        sa_, sb_ = (fa.get(rid) or {}).get("status"), (fb.get(rid) or {}).get("status")
+    for rid, measure in sorted(set(fa) | set(fb), key=lambda k: (k[0], k[1] or "")):
+        sa_, sb_ = (fa.get((rid, measure)) or {}).get("status"), (fb.get((rid, measure)) or {}).get("status")
         flagged_a, flagged_b = sa_ not in (None, "PASS"), sb_ not in (None, "PASS")
-        row = {"rule_id": rid, "title": (fb.get(rid) or fa.get(rid))["title"], "from_status": sa_, "to_status": sb_}
+        row = {"rule_id": rid, "measure": measure, "title": (fb.get((rid, measure)) or fa.get((rid, measure)))["title"],
+               "from_status": sa_, "to_status": sb_}
         if flagged_b and not flagged_a:
             out["new"].append(row)
         elif flagged_a and not flagged_b:
