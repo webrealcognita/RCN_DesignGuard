@@ -194,6 +194,11 @@ export type DgRuleRow = {
 /** GET /api/rules */
 export type DgLibraryRule = {
   id: string;
+  library_id: string;
+  /** Effective version number from the rule versions store; null when the file rule applies. */
+  rule_version: number | null;
+  /** Number of an open draft or reviewed version, if any. */
+  open_version: number | null;
   title: string;
   layer: string | null;
   library: string;
@@ -318,4 +323,67 @@ export type DgReference = {
     verified_on: string | null;
   };
   items: DgReferenceItem[];
+};
+
+export type RuleVersionStatus = "draft" | "reviewed" | "validated" | "superseded";
+
+export type DgRuleLogEntry = {
+  at: string;
+  by: string;
+  by_id?: string | null;
+  action: string;
+  note?: string | null;
+  before?: Record<string, unknown>;
+};
+
+/** One entry of a rule's version history (engine app/rule_versions.py). */
+export type DgRuleVersion = {
+  id: number;
+  library_id: string;
+  rule_id: string;
+  version: number;
+  fields: Record<string, string | number | null>;
+  before: Record<string, string | number | null>;
+  status: RuleVersionStatus;
+  effective_from: string | null;
+  note: string;
+  log: DgRuleLogEntry[];
+  created_by: string;
+  created_by_id: string | null;
+  created_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  validated_by: string | null;
+  validated_by_id: string | null;
+  validated_on: string | null;
+};
+
+export type DgRuleFile = {
+  id: string;
+  library_id: string;
+  title: string;
+  type?: string;
+  layer: string | null;
+  library: string;
+  library_status: string | null;
+  library_version: string | number | null;
+  rule_version: number | null;
+  open_version: number | null;
+  validated: boolean;
+  validated_by: string | null;
+  validated_on: string | null;
+  value?: number | null;
+  unit?: string;
+  clause: string | null;
+  source: string | null;
+  severity?: string;
+  corrective_action?: string;
+};
+
+/** GET /api/rules/{library_id}/{rule_id}. */
+export type DgRuleDetail = {
+  rule: DgRuleFile;
+  file_rule: DgRuleFile;
+  versions: DgRuleVersion[];
+  editable: string[];
 };

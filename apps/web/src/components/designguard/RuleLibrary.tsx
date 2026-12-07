@@ -3,6 +3,7 @@
 import Box from "@mui/material/Box";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
+import NextLink from "next/link";
 import { useMemo, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import { fieldSx, menuProps } from "@/components/ui/fields";
@@ -14,14 +15,22 @@ import type { DgLibrary, DgLibraryRule, DgMeta } from "@/lib/dgTypes";
 import Segments from "./Segments";
 import { Tag } from "./StatusTag";
 
-type Seg = "all" | "draft" | "validated";
+type Seg = "all" | "draft" | "validated" | "open";
 
 const layerLabel = (l: string | null) => (l ? l.charAt(0).toUpperCase() + l.slice(1) : "Unlayered");
 // Library versions are free text ("2", "v2-training", "training-1"): only bare numbers get a "v".
 const versionLabel = (v: string | number | null | undefined) => (v == null ? null : /^\d/.test(String(v)) ? `v${v}` : String(v));
 const muted = { fontSize: 12.5, color: "var(--muted)", overflowWrap: "anywhere" } as const;
 
-const statusTag = (r: DgLibraryRule) => (r.validated ? <Tag tone="pass">Validated</Tag> : <Tag tone="neutral">Draft</Tag>);
+const statusTag = (r: DgLibraryRule) => (
+  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+    {r.validated ? <Tag tone="pass">Validated</Tag> : <Tag tone="neutral">Draft</Tag>}
+    {r.open_version != null && <Tag tone="review">Change pending</Tag>}
+  </Box>
+);
+
+const ruleHref = (r: DgLibraryRule) => `/designguard/rules/${encodeURIComponent(r.library_id)}/${encodeURIComponent(r.id)}`;
+const link = { color: "inherit", textDecoration: "none", "&:hover": { textDecoration: "underline", color: "var(--link)" } } as const;
 
 function Clause({ r }: { r: DgLibraryRule }) {
   return (
@@ -87,14 +96,17 @@ function Libraries({ meta }: { meta: DgMeta }) {
   );
 }
 
-/** Every rule the engine has loaded, filterable by validation status and layer. Read-only. */
+/** Every rule the engine has loaded, filterable by validation status and layer. Each links to its review page. */
 export default function RuleLibrary({ rules, meta }: { rules: DgLibraryRule[]; meta: DgMeta }) {
   const [seg, setSeg] = useState<Seg>("all");
   const [layer, setLayer] = useState("all");
   const layers = useMemo(() => [...new Set(rules.map((r) => r.layer ?? ""))].sort(), [rules]);
   const validated = rules.filter((r) => r.validated).length;
+  const pending = rules.filter((r) => r.open_version != null).length;
+  const inSeg = (r: DgLibraryRule) =>
+    seg === "all" || (seg === "open" ? r.open_version != null : (seg === "validated") === r.validated);
   const shown = rules.filter(
-    (r) => (seg === "all" || (seg === "validated") === r.validated) && (layer === "all" || (r.layer ?? "") === layer),
+    (r) => inSeg(r) && (layer === "all" || (r.layer ?? "") === layer),
   );
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
@@ -116,6 +128,7 @@ export default function RuleLibrary({ rules, meta }: { rules: DgLibraryRule[]; m
                 { key: "all", label: "All", count: rules.length },
                 { key: "draft", label: "Draft", count: rules.length - validated },
                 { key: "validated", label: "Validated", count: validated },
+                { key: "open", label: "Open change", count: pending },
               ]}
             />
             <Select
@@ -151,10 +164,10 @@ export default function RuleLibrary({ rules, meta }: { rules: DgLibraryRule[]; m
                   <tr key={`${r.library}-${r.id}`} data-status={r.validated ? "validated" : "draft"}>
                     <td>
                       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-                        <Box sx={{ fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 600, color: "var(--muted)" }}>{r.id}</Box>
+                        <Box component={NextLink} href={ruleHref(r)} sx={{ ...link, fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 600, color: "var(--muted)", overflowWrap: "anywhere" }}>{r.id}</Box>
                         <Box sx={phoneOnly}>{statusTag(r)}</Box>
                       </Box>
-                      <Box sx={{ fontWeight: 600, color: "var(--heading)", overflowWrap: "anywhere" }}>{r.title}</Box>
+                      <Box component={NextLink} href={ruleHref(r)} sx={{ ...link, display: "block", fontWeight: 600, color: "var(--heading)", overflowWrap: "anywhere" }}>{r.title}</Box>
                       <Box sx={{ ...phoneOnly, mt: 1, display: { xs: "grid", sm: "none" }, gap: 0.75 }}>
                         <Clause r={r} />
                         <Library r={r} />

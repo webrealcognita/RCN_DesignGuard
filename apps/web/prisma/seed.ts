@@ -15,7 +15,7 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
   {
     key: "drafter",
     name: "Drafter",
-    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view"],
+    permissions: ["jobs.view", "designguard.view", "designguard.assess", "designguard.rules.edit", "qg.view"],
   },
   { key: "estimator", name: "Estimator", permissions: ["jobs.view"] },
 ];

@@ -19,6 +19,9 @@ const FID = "(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-
 const AID = "[0-9a-f]{8}";
 const PID = "\\d{14}-[0-9a-f]{6}";
 const GID = "[a-z0-9-]+";
+const RID = "[A-Za-z0-9._-]{1,80}";
+const VN = "\\d{1,4}";
+const RULE = `rules/${RID}/${RID}`;
 
 const rule = (method: string, path: string, perm: Permission, kind: ProxyRule["kind"] = "json"): ProxyRule => ({
   method, pattern: new RegExp(`^${path}$`), perm, kind,
@@ -56,6 +59,11 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("PUT", `guides/${GID}/review`, VERIFY),
   rule("POST", `guides/${GID}/compare`, VERIFY),
   rule("POST", `guides/${GID}/publish`, "designguard.guide.publish"),
+  rule("GET", RULE, VIEW),
+  rule("POST", `${RULE}/versions`, "designguard.rules.edit"),
+  rule("POST", `${RULE}/versions/${VN}/submit`, "designguard.rules.edit"),
+  rule("POST", `${RULE}/versions/${VN}/validate`, "designguard.rules.validate"),
+  rule("POST", `${RULE}/versions/${VN}/reject`, "designguard.rules.validate"),
   rule("GET", "reference/wa-rcodes", VIEW),
   rule("POST", "reference/wa-rcodes/verify", VERIFY),
 ];
