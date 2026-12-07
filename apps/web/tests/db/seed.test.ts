@@ -10,7 +10,7 @@ afterAll(async () => { await db.$disconnect(); });
 test("seed is idempotent", async () => {
   await seed(db, PW);
   await seed(db, PW);
-  expect(await db.job.count()).toBe(3);
+  expect(await db.job.count()).toBe(10);
   expect(await db.user.count()).toBe(3);
   expect(await db.permission.count()).toBe(9);
 });

@@ -89,6 +89,61 @@ def elevations(c):
         c.drawString(880, 620 - i * 16, ln)
 
 
+GOOD = {  # values that meet every configured VIC/council/estate/client rule (zone GRZ1, no overlays)
+    "SITE AREA": "500 m²", "BUILDING FOOTPRINT": "240 m²", "PERMEABLE AREA": "110 m²", "FRONTAGE": "15.0 m",
+    "FRONT SETBACK": "5.0 m", "SIDE SETBACK": "1.2 m", "REAR SETBACK": "4.0 m", "GARAGE WIDTH": "5.0 m",
+    "BUILDING HEIGHT": "6.2 m", "WALL HEIGHT": "3.4 m", "CEILING HEIGHT": "2550 mm", "STOREYS": "1",
+}
+# ref -> (case title, lot, changes to GOOD (None removes the line), extras). One per Bill 4B case, plus a clean job.
+DEMO = {
+    "A1-0101-26": ("Setback infringement", 101, {"FRONT SETBACK": "4.0 m"}, {}),
+    "A1-0102-26": ("Excessive building height", 102, {"BUILDING HEIGHT": "9.6 m", "STOREYS": "2"}, {}),
+    "A1-0103-26": ("Site coverage over the limit", 103, {"BUILDING FOOTPRINT": "320 m²"}, {}),
+    "A1-0104-26": ("Missing measurements", 104, {"BUILDING HEIGHT": None, "WALL HEIGHT": None}, {}),
+    "A1-0105-26": ("Conflicting drawing information", 105, {}, {"second_site_area": "512 m²"}),
+    "A1-0106-26": ("Incorrect or missing design details", 106, {"CEILING HEIGHT": "2440 mm"}, {"no_north": True}),
+    "A1-0107-26": ("Clean package", 107, {}, {}),
+}
+
+
+def demo_pdf(ref, title, lot, change, extra):
+    vals = {k: v for k, v in (GOOD | change).items() if v is not None}
+    c = canvas.Canvas(str(OUT / "demo" / f"{ref}.pdf"), pagesize=(W, H))
+    c.setTitle(f"{ref} {title} (fictional)")
+    title_block(c, "SITE PLAN", "01", "1:200")
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(50, 790, f"SITE PLAN - LOT {lot} EXAMPLE COURT (FICTIONAL)")
+    c.setFont("Helvetica", 10)
+    site = ["SITE AREA", "BUILDING FOOTPRINT", "PERMEABLE AREA", "FRONTAGE", "FRONT SETBACK", "SIDE SETBACK",
+            "REAR SETBACK", "GARAGE WIDTH"]
+    rows = [f"{k}: {vals[k]}" for k in site if k in vals] + ["ZONE: GRZ1", "LEVELS: RL 24.50 AHD"]
+    if not extra.get("no_north"):
+        rows.append("NORTH")
+    for i, ln in enumerate(rows):
+        c.drawString(60, 740 - i * 18, ln)
+    c.showPage()
+    title_block(c, "ELEVATIONS", "02", "1:100")
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(50, 790, "ELEVATIONS")
+    c.setFont("Helvetica", 10)
+    elev = ["BUILDING HEIGHT", "WALL HEIGHT", "CEILING HEIGHT", "STOREYS"]
+    rows = [f"{k}: {vals[k]}" for k in elev if k in vals]
+    rows += ["MATERIALS SCHEDULE: FACE BRICK, METAL ROOF", "LANDSCAPE PLAN: REFER SHEET 03",
+             "NatHERS ENERGY RATING: 7.0 STARS"]
+    if "second_site_area" in extra:
+        rows.append(f"SITE AREA: {extra['second_site_area']}")
+    for i, ln in enumerate(rows):
+        c.drawString(60, 740 - i * 18, ln)
+    c.showPage()
+    c.save()
+
+
+def demo_pack():
+    (OUT / "demo").mkdir(exist_ok=True)
+    for ref, (title, lot, change, extra) in DEMO.items():
+        demo_pdf(ref, title, lot, change, extra)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     c = canvas.Canvas(str(OUT / "RCN_training_drawings.pdf"), pagesize=(W, H))
@@ -106,6 +161,7 @@ def main():
         msp.add_text(t, dxfattribs={"height": 0.35, "insert": (2, 30 - i * 1.5)})
     msp.add_lwpolyline([(0, 0), (16, 0), (16, 32), (0, 32), (0, 0)])
     doc.saveas(OUT / "RCN_training_site.dxf")
+    demo_pack()
     print("Samples written to", OUT)
 
 

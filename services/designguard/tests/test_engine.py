@@ -90,3 +90,35 @@ def test_action_tracking_needs_named_signoff():
         assert c.get("/api/rules").json()
     finally:
         c.delete(f"/api/projects/{pid}")
+
+
+DEMO_PROJECT = {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [],
+                "estate": "riverbend-estate", "client": "demo-builder"}
+# demo ref -> expected status per rule (estate/council rules are training libraries = validated; state VIC is draft)
+DEMO_EXPECT = {
+    "A1-0101-26": {"RB-3.1": "FAIL", "SCC-S-01": "PASS"},
+    "A1-0102-26": {"SCC-H-01": "FAIL", "VIC-GRZ-H": "PASS"},
+    "A1-0103-26": {"RB-2.4": "FAIL", "VIC-A5": "REVIEW"},
+    "A1-0104-26": {"SCC-H-01": "VERIFY", "VIC-GRZ-H": "VERIFY"},
+    "A1-0105-26": {"SYS-CONFLICT": "VERIFY", "RB-2.4": "VERIFY"},
+    "A1-0106-26": {"DB-02": "FAIL", "DB-04": "VERIFY"},
+    "A1-0107-26": {},
+}
+
+
+@pytest.mark.parametrize("ref", list(DEMO_EXPECT))
+def test_demo_cases_produce_expected_statuses(ref):
+    pdf = ROOT / "samples" / "demo" / f"{ref}.pdf"
+    ex = extraction.extract(pdf)
+    p = {"id": ref, "manual": {}, "files": [{"name": pdf.name, "measures": ex["measures"]}], **DEMO_PROJECT}
+    r = engine.assess(p, {pdf.name: ex["page_text"]})
+    got = by_rule(r)
+    for rule_id, status in DEMO_EXPECT[ref].items():
+        assert got.get(rule_id) == status, f"{ref} {rule_id}: expected {status}, got {got.get(rule_id)}"
+    if ref == "A1-0107-26":
+        assert r["outcome"] == "NO_BREACHES"
+        assert r["outcome_text"].startswith("No breaches found against the configured rules")
+        assert r["summary"]["FAIL"] == r["summary"]["REVIEW"] == r["summary"]["VERIFY"] == 0
+    else:
+        assert r["outcome"] != "NO_BREACHES"
+    assert "compliant" not in r["outcome_text"].lower()
