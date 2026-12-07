@@ -455,6 +455,8 @@ def _action_fields(a: dict, body: ActionUpdate, user) -> dict:
         if not (fields["signed_off_by"] or stored).strip():
             raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
     elif user is not None:
+        if a.get("status") == "Closed":
+            identity.check(user, "designguard.action.signoff")  # reopening a signed-off action is a sign-off decision
         fields["signed_off_by"] = ""  # platform mode: only a sign-off by the signed-in reviewer is recorded
     return fields
 
