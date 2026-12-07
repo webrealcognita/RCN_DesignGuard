@@ -43,6 +43,39 @@ activity = sa.Table(
 )
 
 
+rule_versions = sa.Table(
+    "rule_versions", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("library_id", sa.Text, nullable=False),
+    sa.Column("rule_id", sa.Text, nullable=False),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("fields", JSONB, nullable=False),
+    sa.Column("status", sa.Text, nullable=False),
+    sa.Column("effective_from", sa.Date, nullable=True),
+    sa.Column("note", sa.Text, nullable=False),
+    sa.Column("log", JSONB, nullable=False, server_default=sa.text("'[]'::jsonb")),
+    sa.Column("created_by", sa.Text, nullable=False),
+    sa.Column("created_by_id", sa.Text, nullable=True),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("reviewed_by", sa.Text, nullable=True),
+    sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
+    sa.Column("validated_by", sa.Text, nullable=True),
+    sa.Column("validated_by_id", sa.Text, nullable=True),
+    sa.Column("validated_on", sa.Date, nullable=True),
+    sa.UniqueConstraint("library_id", "rule_id", "version", name="rule_versions_rule_version_key"),
+)
+
+accuracy_runs = sa.Table(
+    "accuracy_runs", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("run_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("run_by", sa.Text, nullable=False),
+    sa.Column("rules_fingerprint", sa.Text, nullable=False),
+    sa.Column("summary", JSONB, nullable=False),
+    sa.Column("cases", JSONB, nullable=False),
+)
+
+
 def normalise_url(url: str) -> str:
     for prefix in ("postgresql://", "postgres://"):
         if url.startswith(prefix):
@@ -86,4 +119,5 @@ def truncate_all() -> None:
     assert_test_database(_env_url())
     with get_engine().begin() as conn:
         conn.execute(sa.text(
-            f"TRUNCATE {SCHEMA}.activity, {SCHEMA}.file_texts, {SCHEMA}.projects RESTART IDENTITY CASCADE"))
+            f"TRUNCATE {SCHEMA}.activity, {SCHEMA}.file_texts, {SCHEMA}.projects, "
+            f"{SCHEMA}.rule_versions, {SCHEMA}.accuracy_runs RESTART IDENTITY CASCADE"))

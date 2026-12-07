@@ -23,7 +23,8 @@ export async function resetEngineTables(url: string): Promise<void> {
   await client.connect();
   try {
     await client.query(
-      "DO $$ BEGIN IF to_regclass('designguard.projects') IS NOT NULL THEN TRUNCATE designguard.projects, designguard.activity RESTART IDENTITY CASCADE; END IF; END $$;",
+      "DO $$ BEGIN IF to_regclass('designguard.projects') IS NOT NULL THEN TRUNCATE designguard.projects, designguard.activity RESTART IDENTITY CASCADE; END IF; " +
+        "IF to_regclass('designguard.rule_versions') IS NOT NULL THEN TRUNCATE designguard.rule_versions, designguard.accuracy_runs RESTART IDENTITY CASCADE; END IF; END $$;",
     );
   } finally {
     await client.end();

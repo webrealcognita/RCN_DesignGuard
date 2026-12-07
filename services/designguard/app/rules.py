@@ -4,8 +4,10 @@ Library status: "validated" | "training" (fictional, treated as validated for de
 A rule inherits validated=True only from validated/training libraries unless set explicitly.
 """
 import json
+from datetime import date
 from pathlib import Path
 
+from . import rule_versions
 from .config import PUBLISHED_RULES_DIR, RULES_DIR
 
 
@@ -52,11 +54,15 @@ def load_for_project(p: dict):
     return _load(library_files(p))
 
 
-def load_all():
-    return _load(sorted(RULES_DIR.rglob("*.json")) + sorted(PUBLISHED_RULES_DIR.rglob("*.json")))
+def load_all(apply_versions: bool = True):
+    return _load(sorted(RULES_DIR.rglob("*.json")) + sorted(PUBLISHED_RULES_DIR.rglob("*.json")),
+                 apply_versions=apply_versions)
 
 
-def _load(files):
+def _load(files, today: date | None = None, apply_versions: bool = True):
+    """Rules from the library files, each with its reviewed versions overlaid (one query for all rules)."""
+    today = today or date.today()
+    versions = rule_versions.fetch_current() if apply_versions else {}
     loaded = []
     for f in files:
         lib, rules = _read(f)
@@ -66,7 +72,10 @@ def _load(files):
             r.setdefault("layer", lib.get("layer", "other"))
             r.setdefault("validated", status in ("validated", "training"))
             r["library"] = lib.get("name", lib["id"])
+            r["library_id"] = lib["id"]
             r["library_status"] = status
             r["library_version"] = lib.get("version", "")
+            if apply_versions:
+                r = rule_versions.overlay(r, lib["id"], today, versions.get((lib["id"], r["id"]), []))
             loaded.append(r)
     return loaded
