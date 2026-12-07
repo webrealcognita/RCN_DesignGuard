@@ -54,6 +54,23 @@ def test_stored_file_is_read_by_key(platform):
     assert platform.post(f"/api/projects/{pid}/assess").json()["outcome"] in {"ACTION_REQUIRED", "REVIEW_REQUIRED", "NO_BREACHES"}
 
 
+def _stored(platform, pid: str, sample: str, name: str) -> str:
+    fid = str(uuid.uuid4())
+    key = filestore.job_key("A1-0001-26", fid)
+    filestore.write(key, (SAMPLES_DIR / sample).read_bytes())
+    assert platform.post(f"/api/projects/{pid}/stored-files", json={"file_id": fid, "key": key, "name": name}).status_code == 200
+    return fid
+
+
+def test_original_pdf_opens_inline_and_dxf_downloads(platform):
+    pid = platform.post("/api/projects", json={"state": "WA", "job_ref": "A1-0001-26"}).json()["id"]
+    pdf = platform.get(f"/api/projects/{pid}/files/{_stored(platform, pid, 'RCN_training_drawings.pdf', 'plan.pdf')}")
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
+    assert pdf.headers["content-disposition"].startswith("inline;") and 'filename="plan.pdf"' in pdf.headers["content-disposition"]
+    dxf = platform.get(f"/api/projects/{pid}/files/{_stored(platform, pid, 'RCN_training_site.dxf', 'site.dxf')}")
+    assert dxf.status_code == 200 and dxf.headers["content-disposition"].startswith("attachment;")
+
+
 def test_registering_same_file_twice_is_idempotent(platform):
     pid = platform.post("/api/projects", json={"state": "VIC", "job_ref": "A1-0001-26"}).json()["id"]
     fid = str(uuid.uuid4())

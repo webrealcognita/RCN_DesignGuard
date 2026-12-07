@@ -1,14 +1,13 @@
 import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import Link from "@mui/material/Link";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import DesignGuardPanel from "@/components/designguard/DesignGuardPanel";
 import PageHeader from "@/components/PageHeader";
+import FactGrid from "@/components/ui/FactGrid";
+import Icon from "@/components/ui/Icon";
+import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { getJobProject, type DgProject } from "@/lib/designguard";
 import { actingUser, designguardStatus } from "@/lib/engine";
@@ -18,13 +17,34 @@ import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
-const mono = { fontFamily: "monospace" } as const;
+const capitalise = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
 
-function Fact({ label, value }: { label: string; value: string }) {
+function JobLink({ jobRef, kind, note }: { jobRef: string; kind?: string | null; note?: string }) {
   return (
-    <Box>
-      <Typography variant="caption" color="text.secondary">{label}</Typography>
-      <Typography>{value}</Typography>
+    <Box
+      component={NextLink}
+      href={`/jobs/${jobRef}`}
+      sx={{
+        display: "flex", alignItems: "center", gap: 1.5, minWidth: 0, p: 1.5, pr: 2, borderRadius: "12px", textDecoration: "none",
+        border: "1px solid var(--border)", bgcolor: "var(--subtle)", color: "var(--text)",
+        transition: "border-color .2s var(--ease), background-color .2s var(--ease), transform .2s var(--ease)",
+        "&:hover": { borderColor: "color-mix(in srgb, var(--link) 45%, var(--border))", bgcolor: "color-mix(in srgb, var(--link) 5%, var(--subtle))" },
+        "&:hover .arrow": { transform: "translateX(3px)", color: "var(--link)" },
+        "&:focus-visible": { outline: "none", boxShadow: "0 0 0 3px color-mix(in srgb, var(--teal) 35%, transparent)" },
+      }}
+    >
+      <Box sx={{ display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: "10px", flex: "none", color: "var(--link)", bgcolor: "var(--teal-soft)" }}>
+        <Icon name="layers" size={18} />
+      </Box>
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Box sx={{ fontFamily: "var(--mono)", fontWeight: 600, fontSize: 14, color: "var(--link)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {jobRef}
+        </Box>
+        <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>{kind ? capitalise(kind) : note}</Box>
+      </Box>
+      <Box className="arrow" sx={{ display: "grid", color: "var(--muted)", transition: "transform .2s var(--ease), color .2s var(--ease)" }}>
+        <Icon name="arrow" size={16} />
+      </Box>
     </Box>
   );
 }
@@ -49,47 +69,53 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
       loadError = true;
     }
   }
+  const related = !!job.revisionOf || job.revisions.length > 0;
 
   return (
     <Box>
       <PageHeader eyebrow={job.jobRef} title={job.title} subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`} />
-      <Stack direction="row" flexWrap="wrap" gap={4} sx={{ mb: 3 }}>
-        <Fact label="Customer" value={job.customer} />
-        <Fact label="Client" value={job.client ?? "—"} />
-        <Fact label="State" value={job.state} />
-        <Fact label="Lot" value={job.lot ?? "—"} />
-        <Fact label="Status" value={job.status} />
-      </Stack>
-      {job.revisionOf && (
-        <Typography sx={{ mb: 2 }}>
-          Revision of{" "}
-          <Link component={NextLink} href={`/jobs/${job.revisionOf}`} sx={mono}>{job.revisionOf}</Link>
-          {job.revisionKind && <Chip size="small" label={job.revisionKind} sx={{ ml: 1 }} />}
-        </Typography>
-      )}
-      {job.revisions.length > 0 && (
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="h6" component="h2" fontWeight={700}>Revisions</Typography>
-          <Stack component="ul" sx={{ listStyle: "none", p: 0, m: 0 }} gap={0.5}>
-            {job.revisions.map((r) => (
-              <li key={r.jobRef}>
-                <Link component={NextLink} href={`/jobs/${r.jobRef}`} sx={mono}>{r.jobRef}</Link>
-                <Chip size="small" label={r.revisionKind} sx={{ ml: 1 }} />
-              </li>
-            ))}
-          </Stack>
-        </Box>
-      )}
-      {status && <EngineStatusAlert status={status} jobState={job.state} />}
-      {showDg && (
-        <DesignGuardPanel
-          jobRef={job.jobRef}
-          files={(project?.files ?? []).map((f) => ({ id: f.id, name: f.name, pages: f.pages }))}
-          results={project?.results ?? null}
-          loadError={loadError}
-          canAssess={can(s, "designguard.assess")}
-        />
-      )}
+      <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
+        <SectionCard title="Job details">
+          <FactGrid
+            items={[
+              { label: "Customer", value: job.customer },
+              { label: "Client", value: job.client ?? "Not set" },
+              { label: "State", value: job.state },
+              { label: "Lot", value: job.lot ?? "Not set" },
+              { label: "Status", value: capitalise(job.status) },
+            ]}
+          />
+        </SectionCard>
+
+        {related && (
+          <SectionCard
+            title="Revisions"
+            subtitle={
+              job.revisionOf
+                ? `This job is ${job.revisionKind ? `${/^[aeiou]/.test(job.revisionKind) ? "an" : "a"} ${job.revisionKind}` : "a revision"} of ${job.revisionOf}.`
+                : "Later revisions of this job."
+            }
+          >
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))", gap: 1.25 }}>
+              {job.revisionOf && <JobLink jobRef={job.revisionOf} note="Original job" />}
+              {job.revisions.map((r) => (
+                <JobLink key={r.jobRef} jobRef={r.jobRef} kind={r.revisionKind} />
+              ))}
+            </Box>
+          </SectionCard>
+        )}
+
+        {showDg && status && (
+          <DesignGuardPanel
+            jobRef={job.jobRef}
+            files={(project?.files ?? []).map((f) => ({ id: f.id, name: f.name, pages: f.pages }))}
+            results={project?.results ?? null}
+            loadError={loadError}
+            notice={<EngineStatusAlert status={status} jobState={job.state} />}
+            unavailable={!status.ok}
+          />
+        )}
+      </Box>
     </Box>
   );
 }

@@ -70,6 +70,16 @@ The DesignGuard engine has no published port: only the web container can reach i
 `docker compose down` stops the stack; add `-v` to also delete the database, engine data and every uploaded drawing
 (the `files` volume).
 
+## DesignGuard demo pack
+
+Seven fictional Victorian jobs (`A1-0101-26` to `A1-0107-26`, all "(training)"), one per case in the brief plus a clean job.
+`docker compose --profile demo run --rm demo` seeds the users and jobs, then sets the details, stores the drawing, registers
+it with the engine and runs the assessment for `A1-0101-26` to `A1-0106-26` as the seeded reviewer, inside the Docker
+stack (safe to repeat; a partial load is completed). `A1-0107-26` stays empty for the live upload; after a rehearsal reset it with
+`DEMO_ARGS=--reset docker compose --profile demo run --rm demo` (PowerShell: `$env:DEMO_ARGS="--reset"` first).
+The drawings are `services/designguard/samples/demo/*.pdf` (regenerate with `python scripts/make_samples.py`).
+For host development, `cd apps/web; npm run demo:load` does the same against a host engine and file store. Presenter script: `docs/demo/designguard-demo-script.md`.
+
 ## Visual parity check
 
 Compares the old DesignGuard UI with the new app (sign-in and home, 1440 and 390 wide, light and dark).

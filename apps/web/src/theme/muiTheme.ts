@@ -25,6 +25,22 @@ export const theme = extendTheme({
   components: {
     MuiPaper: { styleOverrides: { rounded: { borderRadius: 14 } } },
     MuiCard: { styleOverrides: { root: { borderRadius: 14 } } },
+    // Alerts in the DesignGuard status colours (CSS variables, so light and dark both read).
+    MuiAlert: {
+      styleOverrides: {
+        root: {
+          borderRadius: 12, border: "1px solid", padding: "10px 16px", fontSize: 14, lineHeight: 1.5, color: "var(--text)",
+          alignItems: "flex-start", "& .MuiAlert-message": { padding: "2px 0", minWidth: 0 }, "& .MuiAlert-icon": { padding: "3px 0", opacity: 1 },
+        },
+        standardSuccess: { backgroundColor: "var(--pass-bg)", borderColor: "var(--pass-line)", "& .MuiAlert-icon": { color: "var(--pass)" } },
+        standardError: { backgroundColor: "var(--fail-bg)", borderColor: "var(--fail-line)", "& .MuiAlert-icon": { color: "var(--fail)" } },
+        standardWarning: { backgroundColor: "var(--verify-bg)", borderColor: "var(--verify-line)", "& .MuiAlert-icon": { color: "var(--verify)" } },
+        standardInfo: {
+          backgroundColor: "var(--teal-soft)", borderColor: "color-mix(in srgb, var(--link) 22%, transparent)",
+          "& .MuiAlert-icon": { color: "var(--link)" },
+        },
+      },
+    },
   },
 });
 

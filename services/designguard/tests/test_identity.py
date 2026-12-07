@@ -67,6 +67,22 @@ def test_closing_action_needs_signoff_permission(platform_as):
     assert r.json()["signed_off_by"] == "Riley Reviewer (training)"
 
 
+def test_drafter_cannot_reopen_closed_action(platform_as):
+    drafter = platform_as(DRAFTER)
+    pid = drafter.post("/api/projects", json={"state": "VIC", "job_ref": "A1-0001-26"}).json()["id"]
+    fid = str(uuid.uuid4())
+    key = filestore.job_key("A1-0001-26", fid)
+    filestore.write(key, (SAMPLES_DIR / "RCN_training_drawings.pdf").read_bytes())
+    drafter.post(f"/api/projects/{pid}/stored-files", json={"file_id": fid, "key": key, "name": "RCN_training_drawings.pdf"})
+    findings = drafter.post(f"/api/projects/{pid}/assess").json()["findings"]
+    a = drafter.post(f"/api/projects/{pid}/actions", json={"fid": findings[0]["fid"]}).json()
+    url = f"/api/projects/{pid}/actions/{a['id']}"
+    rev = platform_as(ALL_DG_PERMS, name="Riley Reviewer (training)")
+    assert rev.put(url, json={"status": "Closed"}).status_code == 200
+    assert drafter.put(url, json={"status": "Open"}).status_code == 403
+    assert rev.put(url, json={"status": "Open"}).status_code == 200
+
+
 def test_standalone_mode_keeps_typed_names():
     c = TestClient(app)
     lib = c.post("/api/reference/wa-rcodes/verify", json={"by": "Training Reviewer"}).json()

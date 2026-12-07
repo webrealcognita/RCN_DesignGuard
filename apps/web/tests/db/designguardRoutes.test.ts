@@ -68,6 +68,16 @@ test("reviewer has signoff, drafter does not", async () => {
   expect(await perms("drafter@rcn.test")).not.toContain("designguard.action.signoff");
 });
 
+test("job-scoped API needs jobs.view as well as the DesignGuard permission", async () => {
+  mockSession.current = {
+    userId: "u", name: "N", email: "n@x.test", roleName: "x",
+    permissions: ["designguard.view", "designguard.assess"],
+  };
+  expect((await getProject(new Request("http://web.test/x"), params)).status).toBe(403);
+  expect((await assess(post(), params)).status).toBe(403);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 test("upload stores bytes, records core.files and calls the engine with the key", async () => {
   fetchMock
     .mockResolvedValueOnce(json({ detail: "none" }, 404))

@@ -20,7 +20,7 @@ export async function guard(
 ): Promise<{ s: Session; job: JobDetail } | NextResponse> {
   const s = await getSession();
   if (!s) return err("Sign in required", 401);
-  if (!can(s, perm)) return err("No access", 403);
+  if (!can(s, perm) || !can(s, "jobs.view")) return err("No access", 403);
   const ref = jobRefFromParam(refParam);
   const job = ref ? await getJob(ref) : null;
   if (!job) return err("No job with that reference.", 404);

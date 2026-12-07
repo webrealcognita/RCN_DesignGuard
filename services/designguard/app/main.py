@@ -339,7 +339,11 @@ def original(pid: str, fid: str, user=require("designguard.view")):
     rec = next((f for f in p["files"] if f["id"] == fid), None)
     if not rec:
         raise HTTPException(404, "File not found")
-    return FileResponse(filestore.path_for(rec["key"]), filename=rec["name"])
+    # PDFs open in the browser tab; DXF (no browser viewer) stays a download.
+    inline = rec["name"].lower().endswith(".pdf")
+    return FileResponse(filestore.path_for(rec["key"]), filename=rec["name"],
+                        media_type="application/pdf" if inline else None,
+                        content_disposition_type="inline" if inline else "attachment")
 
 
 # ------------------------------------------------------------------ training example
@@ -451,6 +455,8 @@ def _action_fields(a: dict, body: ActionUpdate, user) -> dict:
         if not (fields["signed_off_by"] or stored).strip():
             raise HTTPException(422, "Closing an action needs a named reviewer sign-off.")
     elif user is not None:
+        if a.get("status") == "Closed":
+            identity.check(user, "designguard.action.signoff")  # reopening a signed-off action is a sign-off decision
         fields["signed_off_by"] = ""  # platform mode: only a sign-off by the signed-in reviewer is recorded
     return fields
 

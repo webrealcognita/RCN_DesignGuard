@@ -26,6 +26,18 @@ const USERS = [
   { email: "estimator@rcn.test", name: "Eli Estimator (training)", role: "estimator" },
 ];
 
+/** Demo jobs A1-0101-26 .. A1-0107-26; the drawings come from services/designguard/samples/demo (see scripts/demoLoad.ts). */
+export const DEMO_REFS = ["A1-0101-26", "A1-0102-26", "A1-0103-26", "A1-0104-26", "A1-0105-26", "A1-0106-26", "A1-0107-26"];
+const DEMO_JOBS = [
+  "Setback infringement",
+  "Excessive building height",
+  "Site coverage over the limit",
+  "Missing measurements",
+  "Conflicting drawing information",
+  "Incorrect or missing design details",
+  "Clean package",
+];
+
 export async function seed(db: PrismaClient, password: string): Promise<void> {
   for (const key of PERMISSION_KEYS) {
     await db.permission.upsert({
@@ -115,6 +127,32 @@ export async function seed(db: PrismaClient, password: string): Promise<void> {
       lot: "7",
     },
   });
+
+  // Demo pack: one job per Bill's section 4B case, plus a clean job for the live upload.
+  const demoCustomer = await db.customer.upsert({
+    where: { name: "Demo Builder Co (training)" },
+    update: {},
+    create: { name: "Demo Builder Co (training)" },
+  });
+  const casey = await clientFor("Casey Demo (training)", demoCustomer.id);
+  for (const [i, title] of DEMO_JOBS.entries()) {
+    const lot = String(101 + i);
+    await db.job.upsert({
+      where: { jobRef: DEMO_REFS[i] },
+      update: {},
+      create: {
+        jobRef: DEMO_REFS[i],
+        title: `${title} (training)`,
+        customerId: demoCustomer.id,
+        clientId: casey.id,
+        address: `Lot ${lot} Example Court`,
+        suburb: "Riverbend",
+        state: "VIC",
+        postcode: "3999",
+        lot,
+      },
+    });
+  }
 }
 
 async function main(): Promise<void> {

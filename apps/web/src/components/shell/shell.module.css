@@ -22,7 +22,8 @@
 .side svg, .top svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .side :focus-visible, .top :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .content { min-width: 0; display: flex; flex-direction: column; }
-.main { padding: 24px 32px 60px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
+/* Page content: one 1280px column (plus 32px gutters), centred when the window is wider. */
+.main { padding: 28px 32px 64px; width: 100%; max-width: calc(1280px + 64px); margin-inline: auto; display: flex; flex-direction: column; gap: 24px; }
 .main:focus { outline: none; }
 .main > * { animation: rise .55s var(--ease) both; }
 .scrim { display: none; }
@@ -208,16 +209,13 @@
     opacity: 0; pointer-events: none; transition: opacity .3s var(--ease); }
   .open .scrim { opacity: 1; pointer-events: auto; }
   .top { flex-wrap: nowrap; gap: 10px; padding-left: 16px; padding-right: 16px; }
-  .main { padding-left: 16px; padding-right: 16px; }
+  .main { padding: 20px 16px 48px; }
   .searchwrap { flex: 1 1 auto; max-width: none; }
   .search, .search input { min-width: 0; }
   .sresults { position: fixed; top: 68px; left: 12px; right: 12px; }
   .sfoot { display: none; }
   .notif { position: fixed; top: 72px; left: 16px; right: 16px; width: auto; }
 }
-
-/* Large desktop: comfortable line lengths */
-@media (min-width: 1800px) { .main { max-width: 1680px; margin: 0 auto; } }
 
 @media (prefers-reduced-motion: reduce) {
   .app *, .app *::before, .app *::after { animation: none !important; transition: none !important; }

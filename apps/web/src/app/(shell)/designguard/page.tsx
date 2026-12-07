@@ -1,61 +1,128 @@
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Paper from "@mui/material/Paper";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
 import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import PageHeader from "@/components/PageHeader";
+import GradingLegend from "@/components/designguard/GradingLegend";
+import RecentAssessments from "@/components/designguard/RecentAssessments";
+import Icon from "@/components/ui/Icon";
+import KpiTile from "@/components/ui/KpiTile";
+import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
+import { engineJson } from "@/lib/designguard";
+import { homeTotals } from "@/lib/dgHome";
+import { formatStamp } from "@/lib/dgFormat";
+import type { DgAction, DgActivity, DgProjectRow } from "@/lib/dgTypes";
 import { actingUser, designguardStatus } from "@/lib/engine";
 import { can } from "@/lib/permissions";
 
 export const metadata = { title: "DesignGuard · RDMS Modules" };
 export const dynamic = "force-dynamic";
 
+type Data = { projects: DgProjectRow[]; actions: DgAction[]; activity: DgActivity[] };
+
 export default async function DesignGuardPage() {
   const s = await requireSession("/designguard");
   if (!can(s, "designguard.view")) return <NoAccess permission="designguard.view" />;
 
-  const status = await designguardStatus(actingUser(s));
+  const user = actingUser(s);
+  const status = await designguardStatus(user);
+  const header = (
+    <PageHeader
+      title="Compliance overview"
+      subtitle="Drawings checked against layered national → state → council → estate → client rules."
+    />
+  );
+  if (!status.ok) {
+    return (
+      <Box>
+        {header}
+        <EngineStatusAlert status={status} />
+      </Box>
+    );
+  }
+
+  let data: Data | null = null;
+  try {
+    const [projects, actions, activity] = await Promise.all([
+      engineJson<DgProjectRow[]>("/api/projects", user),
+      engineJson<DgAction[]>("/api/actions", user),
+      engineJson<DgActivity[]>("/api/activity?limit=8", user),
+    ]);
+    // Standalone projects (no job) belong to the engine's own UI, not to the platform.
+    const jobProjects = projects.filter((p) => p.job_ref);
+    const ids = new Set(jobProjects.map((p) => p.id));
+    data = {
+      projects: jobProjects,
+      actions: actions.filter((a) => a.project_id && ids.has(a.project_id)),
+      activity: activity.filter((e) => !e.project_id || e.job_ref),
+    };
+  } catch (e) {
+    console.error("DesignGuard overview load failed", e);
+  }
+  if (!data) {
+    return (
+      <Box>
+        {header}
+        <Alert severity="error">Could not load the overview. Try again shortly.</Alert>
+      </Box>
+    );
+  }
+
+  const t = homeTotals(data.projects, data.actions);
+  const recent = data.projects
+    .filter((p) => p.outcome !== null)
+    .sort((a, b) => (b.assessed_at ?? b.created ?? "").localeCompare(a.assessed_at ?? a.created ?? ""));
 
   return (
     <Box>
-      <PageHeader title="DesignGuard" />
-      <Box sx={{ mb: 2 }}>
-        <EngineStatusAlert status={status} />
+      {header}
+      <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
+        <Box component="section" aria-label="Totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
+          <KpiTile label="Jobs assessed" value={t.assessed} hint={`${t.notAssessed} not assessed yet`} />
+          <KpiTile label="FAIL" value={t.fail} hint="Breaches of validated rules" tone="FAIL" />
+          <KpiTile label="VERIFY" value={t.verify} hint="Missing or conflicting evidence" tone="VERIFY" />
+          <KpiTile label="REVIEW" value={t.review} hint="Draft-rule breaches for a reviewer" tone="REVIEW" />
+          <KpiTile label="Open actions" value={t.openActions} hint="Tracked actions not yet closed" />
+        </Box>
+        <Box sx={{ display: "grid", gap: 3, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", xl: "minmax(0, 2fr) minmax(0, 1fr)" } }}>
+          <RecentAssessments rows={recent} />
+          <Box
+            sx={{
+              display: "grid", gap: 3, minWidth: 0, alignItems: "start",
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", xl: "minmax(0, 1fr)" },
+            }}
+          >
+            <SectionCard title="Recent activity">
+              {data.activity.length === 0 ? (
+                <Box sx={{ fontSize: 14, color: "var(--muted)" }}>No activity yet.</Box>
+              ) : (
+                <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 1.75 }}>
+                  {data.activity.map((a, i) => (
+                    <Box component="li" key={`${a.ts}-${i}`} sx={{ display: "grid", gap: 0.25, minWidth: 0 }}>
+                      <Box sx={{ fontSize: 13.5, lineHeight: 1.45, color: "var(--text)", overflowWrap: "anywhere" }}>
+                        <Box component="span" sx={{ fontWeight: 700, color: "var(--heading)" }}>{a.actor}</Box> {a.text}
+                      </Box>
+                      <Box sx={{ fontSize: 12, color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>{formatStamp(a.ts)}</Box>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </SectionCard>
+            <GradingLegend />
+            <SectionCard title="On the roadmap">
+              <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
+                <Box sx={{ width: 36, height: 36, borderRadius: "10px", display: "grid", placeItems: "center", flex: "none", color: "var(--link)", bgcolor: "color-mix(in srgb, var(--link) 10%, transparent)" }}>
+                  <Icon name="layers" size={20} />
+                </Box>
+                <Box sx={{ fontSize: 14, lineHeight: 1.5, color: "var(--text)" }}>
+                  AI-assisted guideline reading — next stage, needs the AI gateway
+                </Box>
+              </Box>
+            </SectionCard>
+          </Box>
+        </Box>
       </Box>
-      {status.ok && (
-        <TableContainer component={Paper} variant="outlined" sx={{ mb: 2 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>State</TableCell>
-                <TableCell>Council libraries</TableCell>
-                <TableCell>Estate libraries</TableCell>
-                <TableCell>State rules</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {Object.entries(status.states).map(([state, v]) => (
-                <TableRow key={state}>
-                  <TableCell>{state}</TableCell>
-                  <TableCell>{v.councils}</TableCell>
-                  <TableCell>{v.estates}</TableCell>
-                  <TableCell>{v.stateRules ? "Yes" : "No"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-      <Typography variant="body2" color="text.secondary">
-        DesignGuard screens move into the platform in step 2.
-      </Typography>
     </Box>
   );
 }

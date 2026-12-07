@@ -94,7 +94,8 @@ def list_all() -> list:
         out.append({"id": p["id"], "name": p.get("name") or p.get("address") or p["id"], "state": p.get("state"),
                     "created": p.get("created"), "outcome": res.get("outcome"),
                     "address": p.get("address"), "suburb": p.get("suburb"), "revision": p.get("revision"),
-                    "summary": res.get("summary"), "job_ref": p.get("job_ref")})
+                    "summary": res.get("summary"), "job_ref": p.get("job_ref"),
+                    "assessed_at": res.get("assessed_at")})
     return sorted(out, key=lambda x: x["created"] or "", reverse=True)
 
 
