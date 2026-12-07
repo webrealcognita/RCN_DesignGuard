@@ -34,6 +34,18 @@ def test_new_project_reads_as_revision_a(platform):
     assert p["revision"] == "A" and p["revisions"] == []
 
 
+def test_legacy_free_text_revision_reads_as_the_label_the_engine_uses(platform):
+    pid = _project(platform)
+    p = storage.load(pid)
+    p["revision"] = "Rev C"  # saved before revision labels existed
+    storage.save(p)
+    assert platform.get(f"/api/projects/{pid}").json()["revision"] == "A"
+    assert next(x for x in platform.get("/api/projects").json() if x["id"] == pid)["revision"] == "A"
+    _stored(platform, pid)
+    started = platform.post(f"/api/projects/{pid}/revisions", json={}).json()
+    assert [r["label"] for r in started["revisions"]] == ["A"] and started["revision"] == "B"
+
+
 def test_start_revision_snapshots_and_clears(platform):
     pid = _project(platform)
     fid = _stored(platform, pid)

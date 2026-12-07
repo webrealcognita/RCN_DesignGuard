@@ -383,6 +383,7 @@ def all_rules(user=require("designguard.view")):
 
 class ByIn(BaseModel):
     by: str = Field("", max_length=120)
+    expected_log: Optional[int] = Field(None, ge=0)  # the version's log length as the user saw it
 
 
 class RuleChangeIn(BaseModel):
@@ -395,6 +396,7 @@ class RuleChangeIn(BaseModel):
 class RuleRejectIn(BaseModel):
     note: str = Field(min_length=1, max_length=500)
     by: str = Field("", max_length=120)
+    expected_log: Optional[int] = Field(None, ge=0)
 
 
 def _find_rule(library_id: str, rule_id: str, apply_versions: bool = True) -> dict:
@@ -440,27 +442,28 @@ def _rule_event(user, by: dict, verb: str, rule_id: str, version: dict) -> dict:
 def propose_rule_version(library_id: str, rule_id: str, body: RuleChangeIn, user=require("designguard.rules.edit")):
     by = _rule_by(user, body.by)
     base = _find_rule(library_id, rule_id)
-    v = _rule_call(rule_versions.propose, library_id, rule_id, base, body.changes, body.note, by, body.effective_from)
+    eff = {"effective_from": body.effective_from} if "effective_from" in body.model_fields_set else {}  # explicit null clears
+    v = _rule_call(rule_versions.propose, library_id, rule_id, base, body.changes, body.note, by, **eff)
     return _rule_event(user, by, "proposed", rule_id, v)
 
 
 @app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/submit")
 def submit_rule_version(library_id: str, rule_id: str, n: int, body: ByIn, user=require("designguard.rules.edit")):
     by = _rule_by(user, body.by)
-    return _rule_event(user, by, "submitted", rule_id, _rule_call(rule_versions.submit, library_id, rule_id, n, by))
+    return _rule_event(user, by, "submitted", rule_id, _rule_call(rule_versions.submit, library_id, rule_id, n, by, body.expected_log))
 
 
 @app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/validate")
 def validate_rule_version(library_id: str, rule_id: str, n: int, body: ByIn, user=require("designguard.rules.validate")):
     by = _rule_by(user, body.by)
-    return _rule_event(user, by, "validated", rule_id, _rule_call(rule_versions.validate, library_id, rule_id, n, by))
+    return _rule_event(user, by, "validated", rule_id, _rule_call(rule_versions.validate, library_id, rule_id, n, by, expected_log=body.expected_log))
 
 
 @app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/reject")
 def reject_rule_version(library_id: str, rule_id: str, n: int, body: RuleRejectIn, user=require("designguard.rules.validate")):
     by = _rule_by(user, body.by)
     return _rule_event(user, by, "rejected", rule_id,
-                       _rule_call(rule_versions.reject, library_id, rule_id, n, by, body.note))
+                       _rule_call(rule_versions.reject, library_id, rule_id, n, by, body.note, body.expected_log))
 
 
 # ------------------------------------------------------------------ drawing revisions

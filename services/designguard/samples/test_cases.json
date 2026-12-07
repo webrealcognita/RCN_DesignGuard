@@ -10,7 +10,7 @@
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": []},
    "manual": {"building_height_m": 9.6, "storeys": 2},
    "expect": {"SCC-H-01": "FAIL", "VIC-GRZ-H": "PASS", "VIC-GRZ-S": "PASS"}},
-  {"name": "TC-03 Missing information is never compliant",
+  {"name": "TC-03 Missing information is never a pass",
    "project": {"state": "VIC", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate"},
    "manual": {"site_area_m2": 450},
    "expect": {"VIC-A5": "VERIFY", "RB-2.4": "VERIFY", "RB-3.1": "VERIFY", "VIC-A10": "VERIFY", "VIC-GRZ-H": "VERIFY"}},

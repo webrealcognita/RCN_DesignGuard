@@ -140,10 +140,16 @@ def _parse_date(v: str | None) -> date | None:
         raise ValueError("effective_from must be a date as YYYY-MM-DD.")
 
 
+_UNSET = object()
+
+
 def propose(library_id: str, rule_id: str, base: dict, changes: dict, note: str, by: dict,
-            effective_from: str | None = None) -> dict:
+            effective_from=_UNSET) -> dict:
+    """`fields` is the full set of overridden fields (a snapshot, carried from the live version); `before` in the log
+    records only what this version changed. An explicit `effective_from=None` clears the date; omitting it keeps it."""
     _check_changes(base, changes, note)
-    eff, note = _parse_date(effective_from), note.strip()
+    eff, note = _parse_date(None if effective_from is _UNSET else effective_from), note.strip()
+    today = date.today()
     with get_engine().begin() as conn:
         _lock(conn, library_id, rule_id)
         rows = _rows(conn, library_id, rule_id)
@@ -152,12 +158,14 @@ def propose(library_id: str, rule_id: str, base: dict, changes: dict, note: str,
             seen = _before(open_row.log)
             before = {k: base.get(k) for k in changes if k not in seen}
             return _save(conn, open_row, fields={**open_row.fields, **changes}, status="draft", note=note,
-                         effective_from=eff if eff else open_row.effective_from,  # omitted date keeps the one already set
+                         effective_from=open_row.effective_from if effective_from is _UNSET else eff,
                          reviewed_by=None, reviewed_at=None,
                          log=[*open_row.log, _entry(by, "propose", note, before=before)])
         before = {k: base.get(k) for k in changes}
+        live = next((r for r in rows if _in_effect(_dict(r), today)), None)
+        carried = dict(live.fields) if live else {}
         return _public(conn.execute(t.insert().values(
-            library_id=library_id, rule_id=rule_id, version=(rows[0].version + 1) if rows else 1, fields=dict(changes),
+            library_id=library_id, rule_id=rule_id, version=(rows[0].version + 1) if rows else 1, fields={**carried, **changes},
             status="draft", effective_from=eff, note=note, log=[_entry(by, "propose", note, before=before)],
             created_by=by["name"], created_by_id=by.get("id"), created_at=_now()).returning(*t.c)).one())
 
@@ -170,9 +178,16 @@ def _open_version(conn, library_id: str, rule_id: str, version: int, action: str
     return row
 
 
-def submit(library_id: str, rule_id: str, version: int, by: dict) -> dict:
+def _check_seen(row, expected_log: int | None) -> None:
+    """The user acted on a version as they saw it: refuse if it was edited since (the log only ever grows)."""
+    if expected_log is not None and expected_log != len(row.log):
+        raise StateError("This change was edited after you opened it. Reload to see the latest.")
+
+
+def submit(library_id: str, rule_id: str, version: int, by: dict, expected_log: int | None = None) -> dict:
     with get_engine().begin() as conn:
         row = _open_version(conn, library_id, rule_id, version, "submitted", ("draft",))
+        _check_seen(row, expected_log)
         return _save(conn, row, status="reviewed", reviewed_by=by["name"], reviewed_at=_now(),
                      log=[*row.log, _entry(by, "submit")])
 
@@ -181,11 +196,13 @@ def _wrote_content(row, by: dict) -> bool:
     return any(_is_person(n, i, by) for n, i in _authors(row))
 
 
-def validate(library_id: str, rule_id: str, version: int, by: dict, today: date | None = None) -> dict:
+def validate(library_id: str, rule_id: str, version: int, by: dict, today: date | None = None,
+             expected_log: int | None = None) -> dict:
     if not by.get("name", "").strip():
         raise ValueError("A named validator is required.")
     with get_engine().begin() as conn:
         row = _open_version(conn, library_id, rule_id, version, "validated", ("reviewed",))
+        _check_seen(row, expected_log)
         if _wrote_content(row, by):
             raise PermissionError("The validator must be a different person from everyone who wrote or edited this version.")
         today = today or date.today()
@@ -197,11 +214,12 @@ def validate(library_id: str, rule_id: str, version: int, by: dict, today: date 
                      validated_on=today, log=[*row.log, _entry(by, "validate")])
 
 
-def reject(library_id: str, rule_id: str, version: int, by: dict, note: str) -> dict:
+def reject(library_id: str, rule_id: str, version: int, by: dict, note: str, expected_log: int | None = None) -> dict:
     if not note or not note.strip():
         raise ValueError("A reason is required to reject.")
     with get_engine().begin() as conn:
         row = _open_version(conn, library_id, rule_id, version, "rejected", OPEN)
+        _check_seen(row, expected_log)
         return _save(conn, row, status="draft", reviewed_by=None, reviewed_at=None,
                      log=[*row.log, _entry(by, "reject", note.strip())])
 

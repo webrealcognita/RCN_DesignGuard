@@ -18,7 +18,8 @@ def _base(lib=LIB, rule_id=RID):
 
 
 def _propose(value, by=A, lib=LIB, rule_id=RID, effective_from=None):
-    return rv.propose(lib, rule_id, _base(lib, rule_id), {"value": value}, "change", by, effective_from)
+    eff = {} if effective_from is None else {"effective_from": effective_from}
+    return rv.propose(lib, rule_id, _base(lib, rule_id), {"value": value}, "change", by, **eff)
 
 
 def _publish(value, effective_from=None):
@@ -135,3 +136,48 @@ def test_untouched_fields_follow_library_file():
     _publish(8.5)
     assert set(rv.history(LIB, RID)[0]["fields"]) == {"value"}
     assert next(r for r in rules._load(_files(), today=date.today()) if r["id"] == RID)["clause"] == _base()["clause"]
+
+
+def test_second_validated_edit_keeps_the_first():
+    _publish(8.5)
+    v = rv.propose(LIB, RID, _base(), {"title": "New title"}, "retitle", A)
+    rv.submit(LIB, RID, v["version"], A)
+    rv.validate(LIB, RID, v["version"], B)
+    r = _row()
+    assert r["value"] == 8.5 and r["title"] == "New title" and r["rule_version"] == 2
+    h = rv.history(LIB, RID)
+    assert h[0]["fields"] == {"value": 8.5, "title": "New title"}  # snapshot of overrides
+    assert set(h[0]["before"]) == {"title"}  # only what this version changed
+    assert h[1]["before"] == {"value": 9.0} and h[1]["status"] == "superseded"
+
+
+def test_validating_effective_now_cancels_pending_future_version():
+    _publish(8.5)
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    _publish(8.0, effective_from=tomorrow)
+    assert [h["status"] for h in rv.history(LIB, RID)] == ["validated", "validated"]
+    _publish(7.5)
+    assert [h["status"] for h in rv.history(LIB, RID)] == ["validated", "superseded", "superseded"]
+    assert _value(date.today() + timedelta(days=2)) == 7.5
+
+
+def test_stale_expected_log_conflicts_and_matching_succeeds():
+    v = _propose(8.5)
+    seen = len(v["log"])
+    rv.propose(LIB, RID, _base(), {"value": 8.4}, "drafter edits again", A)
+    with pytest.raises(rv.StateError):
+        rv.submit(LIB, RID, v["version"], A, expected_log=seen)
+    cur = len(rv.history(LIB, RID)[0]["log"])
+    s = rv.submit(LIB, RID, v["version"], A, expected_log=cur)
+    with pytest.raises(rv.StateError):
+        rv.validate(LIB, RID, v["version"], B, expected_log=len(s["log"]) - 1)
+    with pytest.raises(rv.StateError):
+        rv.reject(LIB, RID, v["version"], B, "no", expected_log=len(s["log"]) - 1)
+    assert rv.validate(LIB, RID, v["version"], B, expected_log=len(s["log"]))["status"] == "validated"
+
+
+def test_effective_from_none_clears_and_omitted_keeps():
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    _propose(8.5, effective_from=tomorrow)
+    assert rv.propose(LIB, RID, _base(), {"value": 8.4}, "keep", A)["effective_from"] == tomorrow
+    assert rv.propose(LIB, RID, _base(), {"value": 8.3}, "clear", A, effective_from=None)["effective_from"] is None

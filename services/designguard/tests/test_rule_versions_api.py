@@ -92,6 +92,42 @@ def test_activity_written(platform_as):
     assert "Dana Drafter (training) proposed SCC-H-01 v1" in texts
 
 
+def test_two_validated_edits_survive_in_api(platform_as):
+    drafter = platform_as([VIEW, EDIT], "Dana Drafter (training)", "u-d")
+    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley Reviewer (training)", "u-r")
+    _propose(drafter)
+    drafter.post(f"{BASE}/versions/1/submit", json={})
+    reviewer.post(f"{BASE}/versions/1/validate", json={})
+    _propose(drafter, changes={"title": "Retitled"}, note="retitle")
+    drafter.post(f"{BASE}/versions/2/submit", json={})
+    assert reviewer.post(f"{BASE}/versions/2/validate", json={}).status_code == 200
+    d = reviewer.get(BASE).json()
+    assert d["rule"]["value"] == 8.5 and d["rule"]["title"] == "Retitled"
+    assert set(d["versions"][0]["before"]) == {"title"} and set(d["versions"][1]["before"]) == {"value"}
+
+
+def test_expected_log_mismatch_is_409(platform_as):
+    drafter = platform_as([VIEW, EDIT], "Dana", "u-d")
+    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
+    _propose(drafter)
+    seen = drafter.post(f"{BASE}/versions/1/submit", json={}).json()["log"]
+    _propose(drafter, changes={"value": 8.4}, note="edit after reviewer opened")
+    drafter.post(f"{BASE}/versions/1/submit", json={})
+    r = reviewer.post(f"{BASE}/versions/1/validate", json={"expected_log": len(seen)})
+    assert r.status_code == 409 and "edited after you opened it" in r.json()["detail"]
+    assert reviewer.post(f"{BASE}/versions/1/reject", json={"note": "x", "expected_log": len(seen)}).status_code == 409
+    cur = len(reviewer.get(BASE).json()["versions"][0]["log"])
+    assert reviewer.post(f"{BASE}/versions/1/validate", json={"expected_log": cur}).status_code == 200
+
+
+def test_explicit_null_effective_from_clears(platform_as):
+    c = platform_as([VIEW, EDIT], "Dana", "u-d")
+    assert _propose(c, effective_from="2999-01-01").json()["effective_from"] == "2999-01-01"
+    r = c.post(f"{BASE}/versions", json={"changes": {"value": 8.4}, "note": "keep"})  # omitted keeps
+    assert r.json()["effective_from"] == "2999-01-01"
+    assert _propose(c, changes={"value": 8.3}, effective_from=None).json()["effective_from"] is None
+
+
 def test_standalone_uses_typed_name(monkeypatch):
     monkeypatch.setenv("DG_SERVICE_TOKEN", "")
     from app.main import app

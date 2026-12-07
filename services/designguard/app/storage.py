@@ -71,10 +71,11 @@ def update(pid: str, mutate: Callable[[dict], T], texts: Optional[dict[str, list
 
 
 def _with_revisions(doc: dict | None) -> dict | None:
-    """Projects saved before drawing revisions read as revision A with no history."""
+    """Projects saved before drawing revisions read as revision A with no history; `revision` is always the label in use."""
     if doc is not None:
-        doc["revision"] = doc.get("revision") or "A"
+        from .revisions import current_label  # local: revisions imports the engine, which must not load with storage
         doc.setdefault("revisions", [])
+        doc["revision"] = current_label(doc)
     return doc
 
 
