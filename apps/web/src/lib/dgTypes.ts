@@ -290,9 +290,30 @@ export type DgGuide = {
   published_rules?: number;
 };
 
+export type DgReferenceItem = {
+  key: string;
+  value: number;
+  unit: string;
+  op: string;
+  table: string;
+  clause: string;
+  page: number;
+  code?: string;
+  part?: string;
+  conditions?: Record<string, number>;
+};
+
 /** GET /api/reference/wa-rcodes. */
 export type DgReference = {
   verified: boolean;
-  items?: Record<string, unknown>[];
-  [k: string]: unknown;
+  library: {
+    id: string;
+    name: string;
+    edition: string;
+    links: { label?: string; url: string }[];
+    notes?: string;
+    verified_by: string | null;
+    verified_on: string | null;
+  };
+  items: DgReferenceItem[];
 };
