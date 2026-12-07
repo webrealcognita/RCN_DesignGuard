@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { engineCall, engineDetail } from "@/lib/designguard";
+import { engineCall, engineDetail, LONG_MS } from "@/lib/designguard";
 import type { ActingUser } from "@/lib/engine";
 import type { Permission } from "@/lib/permissions";
 
@@ -71,7 +71,6 @@ export function matchRule(
   return onPath.find((r) => r.method === method.toUpperCase()) ?? "method_not_allowed";
 }
 
-const LONG_MS = 120_000;
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const error = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 

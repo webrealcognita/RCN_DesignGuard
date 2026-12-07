@@ -37,8 +37,11 @@ export default async function ActionsPage() {
       engineJson<DgAction[]>("/api/actions", user),
       engineJson<DgProjectRow[]>("/api/projects", user),
     ]);
-    const jobs = new Map(projects.map((p) => [p.id, p.job_ref]));
-    actions = list.map((a) => ({ ...a, job_ref: (a.project_id && jobs.get(a.project_id)) || null }));
+    // Standalone projects (no job) belong to the engine's own UI, not to the platform.
+    const jobs = new Map(projects.filter((p) => p.job_ref).map((p) => [p.id, p.job_ref as string]));
+    actions = list
+      .filter((a) => a.project_id && jobs.has(a.project_id))
+      .map((a) => ({ ...a, job_ref: jobs.get(a.project_id as string) as string }));
   } catch (e) {
     console.error("DesignGuard actions load failed", e);
   }

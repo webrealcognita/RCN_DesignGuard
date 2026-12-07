@@ -14,7 +14,7 @@ export class EngineError extends Error {
   }
 }
 
-const LONG_MS = 120_000;
+export const LONG_MS = 120_000;
 /** The engine may still finish the work after we stop waiting: callers must not clean up on this status. */
 export const ENGINE_TIMEOUT = 504;
 

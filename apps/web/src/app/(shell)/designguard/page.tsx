@@ -52,7 +52,11 @@ export default async function DesignGuardPage() {
     // Standalone projects (no job) belong to the engine's own UI, not to the platform.
     const jobProjects = projects.filter((p) => p.job_ref);
     const ids = new Set(jobProjects.map((p) => p.id));
-    data = { projects: jobProjects, actions: actions.filter((a) => a.project_id && ids.has(a.project_id)), activity };
+    data = {
+      projects: jobProjects,
+      actions: actions.filter((a) => a.project_id && ids.has(a.project_id)),
+      activity: activity.filter((e) => !e.project_id || e.job_ref),
+    };
   } catch (e) {
     console.error("DesignGuard overview load failed", e);
   }
