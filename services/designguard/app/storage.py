@@ -28,6 +28,7 @@ def create(data: dict) -> dict:
     now = datetime.now()
     pid = now.strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:6]
     p = {"id": pid, "created": now.isoformat(timespec="seconds"), **data, "files": [], "manual": {}, "results": None}
+    _with_revisions(p)
     utc = now.astimezone(timezone.utc)
     try:
         with get_engine().begin() as conn:
@@ -61,7 +62,7 @@ def update(pid: str, mutate: Callable[[dict], T], texts: Optional[dict[str, list
                            .with_for_update()).scalar_one_or_none()
         if doc is None:
             raise KeyError(pid)
-        out = mutate(doc)
+        out = mutate(_with_revisions(doc))
         conn.execute(projects.update().where(projects.c.id == pid)
                      .values(updated_at=datetime.now(timezone.utc), doc=doc))
         for fid, page_text in (texts or {}).items():
@@ -69,9 +70,18 @@ def update(pid: str, mutate: Callable[[dict], T], texts: Optional[dict[str, list
     return out
 
 
+def _with_revisions(doc: dict | None) -> dict | None:
+    """Projects saved before drawing revisions read as revision A with no history; `revision` is always the label in use."""
+    if doc is not None:
+        from .revisions import current_label  # local: revisions imports the engine, which must not load with storage
+        doc.setdefault("revisions", [])
+        doc["revision"] = current_label(doc)
+    return doc
+
+
 def _one(where) -> dict | None:
     with get_engine().connect() as conn:
-        return conn.execute(sa.select(projects.c.doc).where(where)).scalar_one_or_none()
+        return _with_revisions(conn.execute(sa.select(projects.c.doc).where(where)).scalar_one_or_none())
 
 
 def load(pid: str) -> dict:
@@ -89,7 +99,7 @@ def list_all() -> list:
     with get_engine().connect() as conn:
         docs = conn.execute(sa.select(projects.c.doc)).scalars().all()
     out = []
-    for p in docs:
+    for p in map(_with_revisions, docs):
         res = p.get("results") or {}
         out.append({"id": p["id"], "name": p.get("name") or p.get("address") or p["id"], "state": p.get("state"),
                     "created": p.get("created"), "outcome": res.get("outcome"),

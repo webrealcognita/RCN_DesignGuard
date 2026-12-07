@@ -19,6 +19,15 @@ export function formatStamp(iso: string | null | undefined): string {
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** Why Gate 2 is not met, e.g. "2 false passes · 1 error · 3 missed"; empty when nothing blocks it. */
+export function gateBlockers(s: { false_passes: number; missed: number; errors: number }): string {
+  return [
+    s.false_passes > 0 && plural(s.false_passes, "false pass", "false passes"),
+    s.missed > 0 && `${s.missed} missed`,
+    s.errors > 0 && plural(s.errors, "error"),
+  ].filter(Boolean).join(" · ");
+}
+
 /** "4.5 m", "33.33%", "Not set": at most two decimals, trailing zeros dropped. */
 export function fmtValue(v: number | null | undefined, unit: string): string {
   if (v === null || v === undefined || Number.isNaN(v)) return "Not set";

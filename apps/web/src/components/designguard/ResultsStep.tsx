@@ -14,9 +14,10 @@ import { useToast } from "@/components/ui/Toast";
 import { actionCounts, trackedRules } from "@/lib/dgActions";
 import { runAssessmentRequest } from "@/lib/dgClient";
 import { plural } from "@/lib/dgFormat";
-import type { DgAction, DgResults, Status } from "@/lib/dgTypes";
+import type { DgAction, DgResults, DgRevision, Status } from "@/lib/dgTypes";
 import FindingCard, { filterFindings, type FindingFilter } from "./FindingCard";
 import OutcomeBanner from "./OutcomeBanner";
+import RevisionCompare from "./RevisionCompare";
 
 const STATUSES: Status[] = ["FAIL", "REVIEW", "VERIFY", "PASS"];
 const RANK: Record<Status, number> = { FAIL: 0, REVIEW: 1, VERIFY: 2, PASS: 3 };
@@ -46,7 +47,7 @@ function Chip({ label, count, tone, active, onClick }: { label: string; count: n
 
 /** Step 4: the engine's outcome, filterable findings, and tracked actions. Never re-grades what the engine returned. */
 export default function ResultsStep({
-  jobRef, results, actions, canAssess, hasFiles, onDrawings,
+  jobRef, results, actions, canAssess, hasFiles, onDrawings, revision, revisions = [],
 }: {
   jobRef: string;
   results: DgResults | null;
@@ -54,6 +55,9 @@ export default function ResultsStep({
   canAssess: boolean;
   hasFiles: boolean;
   onDrawings: () => void;
+  /** Label of the current revision, and the earlier ones (oldest first). */
+  revision?: string;
+  revisions?: DgRevision[];
 }) {
   const router = useRouter();
   const [toast, show] = useToast();
@@ -70,6 +74,12 @@ export default function ResultsStep({
   }, [waiting, refreshing]);
   const [error, setError] = useState<string | null>(null);
   const base = `/api/jobs/${encodeURIComponent(jobRef)}/designguard`;
+  const compare = revisions.length > 0 && revision && (
+    <RevisionCompare
+      key={revisions.length} jobRef={jobRef} current={revision} earlier={revisions.map((r) => r.label)}
+      refreshKey={`${results?.assessed_at ?? "none"}|${hasFiles}`}
+    />
+  );
 
   const tracked = useMemo(() => trackedRules(actions), [actions]);
   const findings = useMemo(() => [...(results?.findings ?? [])].sort((a, b) => RANK[a.status] - RANK[b.status]), [results]);
@@ -113,6 +123,7 @@ export default function ResultsStep({
 
   if (!results) {
     return (
+      <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
       <SectionCard title="Results">
         {!hasFiles ? (
           <EmptyState
@@ -142,6 +153,8 @@ export default function ResultsStep({
         )}
         {toast}
       </SectionCard>
+      {compare}
+      </Box>
     );
   }
 
@@ -203,6 +216,7 @@ export default function ResultsStep({
           </Box>
         )}
       </SectionCard>
+      {compare}
       {toast}
     </Box>
   );

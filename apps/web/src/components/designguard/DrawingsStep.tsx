@@ -2,6 +2,9 @@
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
+import Collapse from "@mui/material/Collapse";
+import OutlinedInput from "@mui/material/OutlinedInput";
 import Dialog from "@mui/material/Dialog";
 import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -9,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
+import { fieldSx } from "@/components/ui/fields";
 import FileDropZone from "@/components/ui/FileDropZone";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
@@ -16,7 +20,7 @@ import { srOnly } from "@/components/ui/srOnly";
 import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { useToast } from "@/components/ui/Toast";
 import { formatStamp, plural } from "@/lib/dgFormat";
-import type { DgFile } from "@/lib/dgTypes";
+import type { DgFile, DgRevision } from "@/lib/dgTypes";
 
 type Phase = "queued" | "uploading" | "reading" | "done" | "error";
 type Upload = { id: number; name: string; size: number; phase: Phase; progress: number; error?: string };
@@ -139,6 +143,102 @@ function RemoveDialog({
   );
 }
 
+function StartRevisionDialog({
+  open, current, onClose, onConfirm, busy, error, note, setNote,
+}: {
+  open: boolean;
+  current: string;
+  onClose: () => void;
+  onConfirm: () => void;
+  busy: boolean;
+  error: string | null;
+  note: string;
+  setNote: (n: string) => void;
+}) {
+  return (
+    <Dialog
+      open={open}
+      onClose={busy ? undefined : onClose}
+      aria-labelledby="dg-revision-title"
+      PaperProps={{
+        sx: {
+          m: 2, width: "min(460px, calc(100% - 32px))", borderRadius: "16px", bgcolor: "var(--surface)", backgroundImage: "none",
+          border: "1px solid var(--border)", boxShadow: "0 30px 70px rgba(7,23,28,.28)", p: { xs: 2.5, sm: 3 },
+        },
+      }}
+    >
+      <Box component="h2" id="dg-revision-title" sx={{ m: 0, fontSize: 18, fontWeight: 800, color: "var(--heading)" }}>
+        Start a new revision?
+      </Box>
+      <Box component="p" sx={{ m: 0, mt: 0.75, fontSize: 14, lineHeight: 1.55, color: "var(--muted)" }}>
+        Revision {current} keeps its drawings and last results for comparison. The new revision starts with no drawings; manual measurements carry over.
+      </Box>
+      <Box sx={{ mt: 2, display: "grid", gap: 0.75 }}>
+        <Box component="label" htmlFor="dg-revision-note" sx={{ fontSize: 13.5, fontWeight: 650, color: "var(--heading)" }}>Note (optional)</Box>
+        <OutlinedInput
+          id="dg-revision-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Client changes to the front elevation"
+          inputProps={{ maxLength: 300 }} sx={fieldSx}
+        />
+      </Box>
+      {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+      <Box sx={{ mt: 3, display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 1 }}>
+        <AppButton onClick={onClose} disabled={busy}>Cancel</AppButton>
+        <AppButton variant="primary" onClick={onConfirm} loading={busy}>Start new revision</AppButton>
+      </Box>
+    </Dialog>
+  );
+}
+
+function EarlierRevisions({ revisions, base }: { revisions: DgRevision[]; base: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <SectionCard title="Earlier revisions" subtitle="Kept as a record. These drawings cannot be removed.">
+      <ButtonBase
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        sx={{
+          gap: 1, px: 1, py: 0.75, ml: -1, borderRadius: "8px", fontSize: 13.5, fontWeight: 650, color: "var(--link)", fontFamily: "inherit",
+          "&:hover": { bgcolor: "var(--subtle)" }, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px color-mix(in srgb, var(--teal) 35%, transparent)" },
+        }}
+      >
+        <Box sx={{ display: "grid", transition: "transform .2s var(--ease)", transform: open ? "rotate(180deg)" : "none" }}>
+          <Icon name="chevronDown" size={16} strokeWidth={2.2} />
+        </Box>
+        {open ? "Hide" : "Show"} {plural(revisions.length, "earlier revision")}
+      </ButtonBase>
+      <Collapse in={open} unmountOnExit>
+        <Box sx={{ mt: 1.5, display: "grid", gap: 2 }}>
+          {[...revisions].reverse().map((r) => (
+            <Box key={r.label} sx={{ minWidth: 0, p: 2, borderRadius: "12px", bgcolor: "var(--subtle)", border: "1px solid var(--border)", display: "grid", gap: 1 }}>
+              <Box sx={{ fontWeight: 800, color: "var(--heading)" }}>Revision {r.label}</Box>
+              <Box sx={{ fontSize: 12.5, color: "var(--muted)", overflowWrap: "anywhere" }}>
+                Closed {formatStamp(r.closed_at)} by {r.closed_by}{r.note ? ` · ${r.note}` : ""}
+              </Box>
+              {r.files.length === 0 ? (
+                <Box sx={{ fontSize: 13.5, color: "var(--muted)" }}>No drawings.</Box>
+              ) : (
+                <Box component="ul" aria-label={`Revision ${r.label} drawings`} sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 0.5 }}>
+                  {r.files.map((f) => (
+                    <Box component="li" key={f.id} sx={{ fontSize: 14, minWidth: 0 }}>
+                      <Box
+                        component="a" href={`${base}/files/${encodeURIComponent(f.id)}`} target="_blank" rel="noopener"
+                        sx={{ fontWeight: 650, color: "var(--link)", textDecoration: "none", overflowWrap: "anywhere", "&:hover": { textDecoration: "underline" } }}
+                      >
+                        {f.name}
+                      </Box>
+                      <Box component="span" sx={{ ml: 1, fontSize: 12.5, color: "var(--muted)" }}>{plural(f.pages, "page")}</Box>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </Box>
+          ))}
+        </Box>
+      </Collapse>
+    </SectionCard>
+  );
+}
+
 function Warnings({ list }: { list: string[] }) {
   return (
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 0.5 }}>
@@ -238,12 +338,15 @@ function FilesTable({ files, base, canAssess, onRemove }: { files: DgFile[]; bas
 
 /** Step 2: upload the drawing package (sequential, with progress) and list what the engine read from each file. */
 export default function DrawingsStep({
-  jobRef, files, canAssess, onReview,
+  jobRef, files, canAssess, onReview, revision, revisions = [],
 }: {
   jobRef: string;
   files: DgFile[];
   canAssess: boolean;
   onReview: () => void;
+  /** Current revision label (absent before the job has a DesignGuard project) and earlier revisions, oldest first. */
+  revision?: string;
+  revisions?: DgRevision[];
 }) {
   const router = useRouter();
   const [toast, show] = useToast();
@@ -252,6 +355,10 @@ export default function DrawingsStep({
   const [removing, setRemoving] = useState<DgFile | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startBusy, setStartBusy] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [note, setNote] = useState("");
   const seq = useRef(0);
   const base = `/api/jobs/${encodeURIComponent(jobRef)}/designguard`;
   const active = uploads.some((u) => u.phase === "queued" || u.phase === "uploading" || u.phase === "reading");
@@ -304,10 +411,51 @@ export default function DrawingsStep({
     }
   }
 
+  async function startRevision() {
+    setStartBusy(true);
+    setStartError(null);
+    try {
+      const res = await fetch(`${base}/revisions`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(note.trim() ? { note: note.trim() } : {}),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStartError(typeof body?.error === "string" ? body.error : `Could not start a new revision (${res.status}).`);
+        return;
+      }
+      show(`Revision ${body?.revision ?? ""} started`.replace("  ", " "));
+      setStarting(false);
+      setNote("");
+      startRefresh(() => router.refresh());
+    } catch {
+      setStartError("Could not reach the platform. Check your connection and try again.");
+    } finally {
+      setStartBusy(false);
+    }
+  }
+
+  const current = revision ?? "A"; // the engine returns the label it will use; the project may not have loaded yet
   const pages = files.reduce((n, f) => n + (f.pages || 0), 0);
 
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
+      {revision !== undefined && (
+        <Box
+          sx={{
+            display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5, px: 2.5, py: 1.75,
+            borderRadius: "12px", bgcolor: "var(--surface)", border: "1px solid var(--border)",
+          }}
+        >
+          <Box component="h2" sx={{ m: 0, fontSize: 16, fontWeight: 800, color: "var(--heading)" }}>
+            Revision {current} <Box component="span" sx={{ color: "var(--muted)", fontWeight: 650 }}>· current</Box>
+          </Box>
+          {canAssess && files.length > 0 && (
+            <AppButton size="small" onClick={() => { setStartError(null); setStarting(true); }} startIcon={<Icon name="layers" size={16} />}>
+              Start new revision
+            </AppButton>
+          )}
+        </Box>
+      )}
       {canAssess && (
         <SectionCard
           title="Drawing package"
@@ -351,6 +499,12 @@ export default function DrawingsStep({
         )
       )}
 
+      {revisions.length > 0 && <EarlierRevisions revisions={revisions} base={base} />}
+
+      <StartRevisionDialog
+        open={starting} current={current} onClose={() => setStarting(false)} onConfirm={() => void startRevision()}
+        busy={startBusy} error={startError} note={note} setNote={setNote}
+      />
       <RemoveDialog file={removing} onClose={() => setRemoving(null)} onConfirm={() => void remove()} busy={removeBusy} error={removeError} />
       {toast}
     </Box>

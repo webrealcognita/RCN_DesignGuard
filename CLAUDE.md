@@ -19,6 +19,9 @@ issue, rule/clause, design value, location on drawing and corrective action.
 - `services/designguard/app/rules.py` + `services/designguard/rules/**/*.json` — layered rule libraries; `services/designguard/app/exprs.py` safe formula evaluator
 - `services/designguard/app/reporting.py` (PDF/CSV), `services/designguard/app/annotate.py` (redline PDF), `services/designguard/app/storage.py` (projects in PostgreSQL, schema `designguard`, Alembic migrations run at engine start; project = one JSONB doc, page text in its own table; doc writes go through `storage.update`, a row-locked read-modify-write)
 - `services/designguard/app/db.py` (SQLAlchemy engine, Alembic migrate), `app/filestore.py` (shared file store keys `jobs/<ref>/<id>`, `standalone/<pid>/<fid>`), `app/identity.py` (acting user + permission checks)
+- `services/designguard/app/rule_versions.py` — rule review: versions of a rule's editable fields (draft → reviewed → validated/superseded; validator ≠ author; `fields` = full snapshot of overrides, `before` = what that version changed), overlaid on the library JSON by `rules.load_all`/`_load`; table `designguard.rule_versions`
+- `services/designguard/app/gate.py` + `services/designguard/samples/demo/expected.json` — Gate 2 accuracy runs (test cases + demo drawings; false passes, missed and errors block the gate)
+- `services/designguard/app/revisions.py` — drawing revisions (`start`, `current_label`, `compare`); `storage._with_revisions` makes `revision` always the effective label
 - `services/designguard/static/` — no build step; `app.js` talks to `/api/*`
 - `services/designguard/quality_gate/` — RCN AI Quality Gate (sister product: client redlines → change register → drafting → AI check →
   Team Leader/QA sign-off). Mounted at `/qg` in `services/designguard/app/main.py`; own SQLite in `services/designguard/data/quality_gate/`; its UI calls `/qg/api/*`.
@@ -41,6 +44,8 @@ issue, rule/clause, design value, location on drawing and corrective action.
 - Rule IDs are stable and unique; clause reference required. Training/fictional libraries are labelled "(fictional)".
 - Add a measure: `MEASURES` in `services/designguard/app/measures.py` (pattern + unit + aggregate) → test in `services/designguard/tests/test_engine.py`.
 - Add a rule: JSON in the right layer folder; add a case to `services/designguard/samples/test_cases.json`.
+- Change a rule's value/title/clause/etc. through rule versions (web: Rules → rule page), never by editing a validated library file; review actions send `expected_log` so stale pages get a 409.
+- Gate 2: new demo drawings need an entry in `samples/demo/expected.json`; the accuracy page must stay at zero false passes.
 - Keep functions small, typed where useful; no new heavy dependencies without a reason.
 
 ## Backlog (priority order)

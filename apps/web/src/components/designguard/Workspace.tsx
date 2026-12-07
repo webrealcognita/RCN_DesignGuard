@@ -58,7 +58,12 @@ export default function Workspace({
         <DetailsStep jobRef={jobRef} job={job} project={project} meta={meta} rules={rules} rulesError={rulesError} canAssess={canAssess} />
       )}
 
-      {step === "drawings" && <DrawingsStep jobRef={jobRef} files={files} canAssess={canAssess} onReview={() => select("measurements")} />}
+      {step === "drawings" && (
+        <DrawingsStep
+          jobRef={jobRef} files={files} canAssess={canAssess} onReview={() => select("measurements")}
+          revision={project?.revision} revisions={project?.revisions ?? []}
+        />
+      )}
 
       {step === "measurements" && (
         <MeasurementsStep
@@ -80,6 +85,8 @@ export default function Workspace({
           canAssess={canAssess}
           hasFiles={hasFiles}
           onDrawings={toDrawings}
+          revision={project?.revision}
+          revisions={project?.revisions ?? []}
         />
       )}
 

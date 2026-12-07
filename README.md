@@ -53,6 +53,9 @@ If the volume already exists, create them by hand (`docker compose exec db psql 
 
 Tests: `cd apps/web; npm test; npm run test:db; npm run test:e2e` and `cd services/designguard; python -m pytest -q`.
 
+Existing local or Docker databases: after pulling the rule review and revision features, re-seed (`cd apps/web; npx prisma db seed`,
+or `docker compose --profile demo run --rm demo`) so the roles get the new permissions (`designguard.rules.edit`, `designguard.rules.validate`).
+
 ## Full stack in Docker
 
 ```powershell

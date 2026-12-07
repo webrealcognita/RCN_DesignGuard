@@ -19,6 +19,10 @@ const FID = "(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-
 const AID = "[0-9a-f]{8}";
 const PID = "\\d{14}-[0-9a-f]{6}";
 const GID = "[a-z0-9-]+";
+const RID = "(?=[A-Za-z0-9._-]*[A-Za-z0-9])[A-Za-z0-9._-]{1,80}"; // at least one alphanumeric: no "..", "-"
+const VN = "\\d{1,4}";
+const RULE = `rules/${RID}/${RID}`;
+const REV = "(?:[A-Z]{1,3}|current)";
 
 const rule = (method: string, path: string, perm: Permission, kind: ProxyRule["kind"] = "json"): ProxyRule => ({
   method, pattern: new RegExp(`^${path}$`), perm, kind,
@@ -40,6 +44,8 @@ export const JOB_RULES: ProxyRule[] = [
   rule("GET", `annotated/${FID}\\.pdf`, VIEW, "binary"),
   rule("POST", "actions", ASSESS),
   rule("PUT", `actions/${AID}`, ASSESS),
+  rule("POST", "revisions", ASSESS),
+  rule("GET", `compare/${REV}/${REV}`, VIEW),
 ];
 
 /** Relative to `/api/`. */
@@ -56,6 +62,14 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("PUT", `guides/${GID}/review`, VERIFY),
   rule("POST", `guides/${GID}/compare`, VERIFY),
   rule("POST", `guides/${GID}/publish`, "designguard.guide.publish"),
+  rule("GET", RULE, VIEW),
+  rule("POST", `${RULE}/versions`, "designguard.rules.edit"),
+  rule("POST", `${RULE}/versions/${VN}/submit`, "designguard.rules.edit"),
+  rule("POST", `${RULE}/versions/${VN}/validate`, "designguard.rules.validate"),
+  rule("POST", `${RULE}/versions/${VN}/reject`, "designguard.rules.validate"),
+  rule("GET", "accuracy/runs", VIEW),
+  rule("POST", "accuracy/runs", VIEW),
+  rule("GET", `accuracy/runs/${VN}`, VIEW),
   rule("GET", "reference/wa-rcodes", VIEW),
   rule("POST", "reference/wa-rcodes/verify", VERIFY),
 ];
@@ -90,7 +104,8 @@ export async function forward(req: Request, user: ActingUser, enginePath: string
     const limit = new URL(req.url).searchParams.get("limit");
     if (limit && /^\d{1,3}$/.test(limit)) path += `?limit=${limit}`;
   }
-  const long = rule.kind !== "json" || /\/(compare|publish)$/.test(enginePath);
+  // An accuracy run reads every demo PDF; the history list and a single run are plain reads.
+  const long = rule.kind !== "json" || /\/(compare|publish)$/.test(enginePath) || (rule.method === "POST" && /\/accuracy\/runs$/.test(enginePath));
   const res = await engineCall(path, user, await requestInit(req, rule), long ? LONG_MS : undefined);
   if (!res.ok) return error(await engineDetail(res), res.status);
   if (rule.kind === "binary") {

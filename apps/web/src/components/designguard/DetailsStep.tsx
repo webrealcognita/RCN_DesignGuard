@@ -242,7 +242,10 @@ export default function DetailsStep({
   const [toast, show] = useToast();
   const [, startRefresh] = useTransition();
   const saved = pick(project);
-  const [d, setD] = useState<DgDetails>(saved);
+  const [typed, setD] = useState<DgDetails>(saved);
+  // Once revisions exist the label belongs to the drawings step, so the form never changes it.
+  const locked = (project?.revisions?.length ?? 0) > 0;
+  const d = locked ? { ...typed, revision: saved.revision } : typed;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dirty = !same(d, saved);
@@ -348,8 +351,15 @@ export default function DetailsStep({
               <FormField id="dg-drafter" label="Drafter">
                 <OutlinedInput id="dg-drafter" value={d.drafter} onChange={(e) => set("drafter", e.target.value)} placeholder="Who drew the package" sx={fieldSx} />
               </FormField>
-              <FormField id="dg-revision" label="Revision">
-                <OutlinedInput id="dg-revision" value={d.revision} onChange={(e) => set("revision", e.target.value)} placeholder="e.g. Rev C" sx={fieldSx} />
+              <FormField
+                id="dg-revision" label="Revision"
+                hint={locked ? "Set by starting a new revision on the Drawings step." : "The drawing set's revision letter: A, B, … AA. Leave blank to start at A."}
+              >
+                <OutlinedInput
+                  id="dg-revision" value={d.revision} readOnly={locked} placeholder="e.g. B" sx={fieldSx}
+                  inputProps={{ maxLength: 3, "aria-readonly": locked }}
+                  onChange={(e) => set("revision", e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3))}
+                />
               </FormField>
             </Box>
 

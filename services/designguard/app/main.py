@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, guides, rcodes_ref, reporting, rules, service_auth, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_versions, rules, service_auth, storage
 from .identity import actor, require, reviewer_name
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
@@ -162,7 +162,13 @@ def get_project(pid: str, user=require("designguard.view")):
 @app.put("/api/projects/{pid}")
 def update_project(pid: str, body: ProjectIn, user=require("designguard.assess")):
     fields = body.model_dump(exclude={"job_ref"})  # job_ref is immutable
-    p = _update(pid, lambda doc: doc.update(fields, results=None) or doc)
+
+    def change(doc):
+        # Once revisions exist the label belongs to the revision flow, not to the details form.
+        doc.update({k: v for k, v in fields.items() if k != "revision" or not doc["revisions"]}, results=None)
+        return doc
+
+    p = _update(pid, change)
     activity.record("project_updated", "Updated the property and client details", p, actor=actor(user))
     return p
 
@@ -170,7 +176,7 @@ def update_project(pid: str, body: ProjectIn, user=require("designguard.assess")
 @app.delete("/api/projects/{pid}")
 def delete_project(pid: str, user=require("designguard.assess")):
     p = _get(pid)
-    for f in p["files"]:
+    for f in p["files"] + [f for r in p.get("revisions", []) for f in r["files"]]:
         if f.get("key", "").startswith("standalone/"):
             filestore.delete(f["key"])
     storage.delete(pid)
@@ -239,9 +245,15 @@ def register_stored_file(pid: str, body: StoredFileIn, user=require("designguard
         tmp.unlink(missing_ok=True)
 
 
+def _old_revision_file(doc: dict, fid: str) -> Optional[dict]:
+    return next((f for r in doc.get("revisions", []) for f in r["files"] if f["id"] == fid), None)
+
+
 def _remove_file(doc: dict, fid: str) -> dict:
     rec = next((f for f in doc["files"] if f["id"] == fid), None)
     if not rec:
+        if _old_revision_file(doc, fid):
+            raise HTTPException(409, "This drawing belongs to an earlier revision and is kept as a record.")
         raise HTTPException(404, "File not found")
     doc["files"] = [f for f in doc["files"] if f["id"] != fid]
     doc["results"] = None
@@ -336,7 +348,7 @@ def annotated(pid: str, fid: str, user=require("designguard.view")):
 @app.get("/api/projects/{pid}/files/{fid}")
 def original(pid: str, fid: str, user=require("designguard.view")):
     p = _get(pid)
-    rec = next((f for f in p["files"] if f["id"] == fid), None)
+    rec = next((f for f in p["files"] if f["id"] == fid), None) or _old_revision_file(p, fid)
     if not rec:
         raise HTTPException(404, "File not found")
     # PDFs open in the browser tab; DXF (no browser viewer) stays a download.
@@ -360,12 +372,141 @@ def demo(user=require("designguard.assess")):
     return storage.load(p["id"])
 
 
-# ------------------------------------------------------------------ rule library (read-only)
+# ------------------------------------------------------------------ rule library and rule review
 @app.get("/api/rules")
 def all_rules(user=require("designguard.view")):
-    return [{k: r.get(k) for k in ("id", "title", "layer", "library", "library_status", "library_version",
-                                   "validated", "validated_by", "validated_on", "clause", "source")}
+    return [{k: r.get(k) for k in ("id", "library_id", "title", "layer", "library", "library_status", "library_version",
+                                   "validated", "validated_by", "validated_on", "clause", "source",
+                                   "rule_version", "open_version")}
             for r in rules.load_all()]
+
+
+class ByIn(BaseModel):
+    by: str = Field("", max_length=120)
+    expected_log: Optional[int] = Field(None, ge=0)  # the version's log length as the user saw it
+
+
+class RuleChangeIn(BaseModel):
+    changes: dict
+    note: str = Field(min_length=1, max_length=500)
+    effective_from: Optional[str] = None
+    by: str = Field("", max_length=120)
+
+
+class RuleRejectIn(BaseModel):
+    note: str = Field(min_length=1, max_length=500)
+    by: str = Field("", max_length=120)
+    expected_log: Optional[int] = Field(None, ge=0)
+
+
+def _find_rule(library_id: str, rule_id: str, apply_versions: bool = True) -> dict:
+    r = next((r for r in rules.load_all(apply_versions) if r["library_id"] == library_id and r["id"] == rule_id), None)
+    if r is None:
+        raise HTTPException(404, "Rule not found")
+    return r
+
+
+def _rule_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except rule_versions.StateError as e:
+        raise HTTPException(409, str(e))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+def _rule_by(user: dict | None, typed: str) -> dict:
+    name = reviewer_name(user, typed)
+    if not name:
+        raise HTTPException(422, "Your name is required.")
+    return {"id": user["id"] if user else None, "name": name}
+
+
+@app.get("/api/rules/{library_id}/{rule_id}")
+def get_rule(library_id: str, rule_id: str, user=require("designguard.view")):
+    rule = _find_rule(library_id, rule_id)
+    return {"rule": rule, "file_rule": _find_rule(library_id, rule_id, apply_versions=False),
+            "versions": rule_versions.history(library_id, rule_id), "editable": rule_versions.editable_for(rule)}
+
+
+def _rule_event(user, by: dict, verb: str, rule_id: str, version: dict) -> dict:
+    activity.record("rule_change", f"{by['name']} {verb} {rule_id} v{version['version']}", actor=actor(user))
+    return version
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions")
+def propose_rule_version(library_id: str, rule_id: str, body: RuleChangeIn, user=require("designguard.rules.edit")):
+    by = _rule_by(user, body.by)
+    base = _find_rule(library_id, rule_id)
+    eff = {"effective_from": body.effective_from} if "effective_from" in body.model_fields_set else {}  # explicit null clears
+    v = _rule_call(rule_versions.propose, library_id, rule_id, base, body.changes, body.note, by, **eff)
+    return _rule_event(user, by, "proposed", rule_id, v)
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/submit")
+def submit_rule_version(library_id: str, rule_id: str, n: int, body: ByIn, user=require("designguard.rules.edit")):
+    by = _rule_by(user, body.by)
+    return _rule_event(user, by, "submitted", rule_id, _rule_call(rule_versions.submit, library_id, rule_id, n, by, body.expected_log))
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/validate")
+def validate_rule_version(library_id: str, rule_id: str, n: int, body: ByIn, user=require("designguard.rules.validate")):
+    by = _rule_by(user, body.by)
+    return _rule_event(user, by, "validated", rule_id, _rule_call(rule_versions.validate, library_id, rule_id, n, by, expected_log=body.expected_log))
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/versions/{n}/reject")
+def reject_rule_version(library_id: str, rule_id: str, n: int, body: RuleRejectIn, user=require("designguard.rules.validate")):
+    by = _rule_by(user, body.by)
+    return _rule_event(user, by, "rejected", rule_id,
+                       _rule_call(rule_versions.reject, library_id, rule_id, n, by, body.note, body.expected_log))
+
+
+# ------------------------------------------------------------------ drawing revisions
+class RevisionIn(BaseModel):
+    note: Optional[str] = Field(None, max_length=300)
+
+
+@app.post("/api/projects/{pid}/revisions")
+def start_revision(pid: str, body: RevisionIn, user=require("designguard.assess")):
+    by = user["name"] if user else "Standalone user"
+    label = _update(pid, lambda doc: (revisions.start(doc, by, body.note), doc)[0])
+    p = _get(pid)
+    activity.record("revision", f"{by} started revision {label}", p, actor=actor(user))
+    return p
+
+
+@app.get("/api/projects/{pid}/compare/{frm}/{to}")
+def compare_revisions(pid: str, frm: str, to: str, user=require("designguard.view")):
+    return revisions.compare(_get(pid), frm, to)
+
+
+# ------------------------------------------------------------------ Gate 2 accuracy runs
+@app.post("/api/accuracy/runs")
+def run_accuracy(user=require("designguard.view")):
+    by = user["name"] if user else "Standalone user"
+    run = gate.run(by)
+    s = run["summary"]
+    activity.record("accuracy_run", f"{by} ran the accuracy check: gate {'met' if s['gate_met'] else 'not met'}, "
+                    f"{s['false_passes']} false passes", actor=actor(user))
+    return run
+
+
+@app.get("/api/accuracy/runs")
+def list_accuracy_runs(user=require("designguard.view")):
+    return gate.list_runs()
+
+
+@app.get("/api/accuracy/runs/{run_id}")
+def get_accuracy_run(run_id: int, user=require("designguard.view")):
+    run = gate.get_run(run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return run
 
 
 # ------------------------------------------------------------------ activity log (notifications)
@@ -480,10 +621,6 @@ def update_action(pid: str, aid: str, body: ActionUpdate, user=require("designgu
 
 
 # ------------------------------------------------------------------ WA compliance guides
-class ByIn(BaseModel):
-    by: str = Field("", max_length=120)
-
-
 class RowsIn(BaseModel):
     rows: list[dict]
     by: str = Field("", max_length=120)
