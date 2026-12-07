@@ -6,6 +6,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Collapse from "@mui/material/Collapse";
 import Dialog from "@mui/material/Dialog";
 import OutlinedInput from "@mui/material/OutlinedInput";
+import NextLink from "next/link";
 import { useState } from "react";
 import AppButton from "@/components/ui/AppButton";
 import FactGrid from "@/components/ui/FactGrid";
@@ -225,7 +226,14 @@ export default function FindingCard({
           </AppButton>
         )}
         {tracked && f.status !== "PASS" && (
-          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, height: 36, fontSize: 13.5, fontWeight: 650, color: "var(--pass)" }}>
+          <Box
+            component={NextLink}
+            href="/designguard/actions"
+            sx={{
+              display: "inline-flex", alignItems: "center", gap: 0.75, height: 36, fontSize: 13.5, fontWeight: 650, color: "var(--pass)",
+              textDecoration: "none", "&:hover": { textDecoration: "underline" },
+            }}
+          >
             <Icon name="checkCircle" size={18} strokeWidth={2.1} />
             Tracked on Actions board
           </Box>
