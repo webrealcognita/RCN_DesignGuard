@@ -15,3 +15,8 @@ export function actionCounts(actions: Pick<DgAction, "status">[]): { open: numbe
   }
   return { open, signoff, closed };
 }
+
+/** Rules with an action still in play. Finding numbers (F-001...) shift between runs, so match by rule. */
+export function trackedRules(actions: Pick<DgAction, "rule_id" | "status">[]): Set<string> {
+  return new Set(actions.filter((a) => a.status !== "Closed").map((a) => a.rule_id));
+}

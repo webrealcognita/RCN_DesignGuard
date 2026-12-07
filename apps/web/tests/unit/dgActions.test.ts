@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import ActionCard from "@/components/designguard/ActionCard";
-import { actionCounts, stagesFor } from "@/lib/dgActions";
+import { actionCounts, stagesFor, trackedRules } from "@/lib/dgActions";
 import { ACTION_STAGES, type DgAction } from "@/lib/dgTypes";
 
 const action = (over: Partial<DgAction> = {}): DgAction => ({
@@ -41,5 +41,18 @@ describe("ActionCard", () => {
     for (const s of ["RB-2.4", "Front setback", "A1-0002-26", "Move the building back by 1.5 m.", "Owner: Drafting team"]) expect(t).toContain(s);
     expect(html).toContain('href="/jobs/A1-0002-26/designguard?step=results"');
     expect(t).not.toContain("Signed off by");
+  });
+});
+
+describe("trackedRules", () => {
+  test("matches by rule, not by finding number, and ignores Closed actions", () => {
+    const set = trackedRules([
+      action({ fid: "F-001", rule_id: "RB-2.4" }),
+      action({ fid: "F-002", rule_id: "R-9", status: "Closed" }),
+      action({ fid: "F-003", rule_id: "R-7", status: "Sign-off" }),
+    ]);
+    expect(set.has("RB-2.4")).toBe(true);
+    expect(set.has("R-7")).toBe(true);
+    expect(set.has("R-9")).toBe(false);
   });
 });

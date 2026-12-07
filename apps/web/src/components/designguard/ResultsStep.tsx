@@ -11,7 +11,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
 import { useToast } from "@/components/ui/Toast";
-import { actionCounts } from "@/lib/dgActions";
+import { actionCounts, trackedRules } from "@/lib/dgActions";
 import { runAssessmentRequest } from "@/lib/dgClient";
 import { plural } from "@/lib/dgFormat";
 import type { DgAction, DgResults, Status } from "@/lib/dgTypes";
@@ -71,7 +71,7 @@ export default function ResultsStep({
   const [error, setError] = useState<string | null>(null);
   const base = `/api/jobs/${encodeURIComponent(jobRef)}/designguard`;
 
-  const tracked = useMemo(() => new Set(actions.map((a) => a.fid)), [actions]);
+  const tracked = useMemo(() => trackedRules(actions), [actions]);
   const findings = useMemo(() => [...(results?.findings ?? [])].sort((a, b) => RANK[a.status] - RANK[b.status]), [results]);
   const counts = useMemo(() => {
     const c = { FAIL: 0, REVIEW: 0, VERIFY: 0, PASS: 0 };
@@ -198,7 +198,7 @@ export default function ResultsStep({
         ) : (
           <Box sx={{ display: "grid", gap: 2 }} aria-live="polite">
             {shown.map((f) => (
-              <FindingCard key={f.fid} finding={f} tracked={tracked.has(f.fid)} canAssess={canAssess} onTrack={track} />
+              <FindingCard key={f.fid} finding={f} tracked={tracked.has(f.rule_id)} canAssess={canAssess} onTrack={track} />
             ))}
           </Box>
         )}
