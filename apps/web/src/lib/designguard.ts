@@ -114,6 +114,11 @@ export async function addStoredDrawing(
   return (await res.json()) as DgFile;
 }
 
+export async function deleteProject(projectId: string, user: ActingUser): Promise<void> {
+  const res = await call(`/api/projects/${encodeURIComponent(projectId)}`, user, { method: "DELETE" });
+  if (!res.ok && res.status !== 404) await fail(res);
+}
+
 export async function runAssessment(projectId: string, user: ActingUser): Promise<DgResults> {
   const res = await call(`/api/projects/${encodeURIComponent(projectId)}/assess`, user, { method: "POST" }, LONG_MS);
   if (!res.ok) await fail(res);

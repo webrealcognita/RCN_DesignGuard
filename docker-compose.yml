@@ -52,6 +52,32 @@ services:
       designguard:
         condition: service_started
 
+  # One-shot demo loader: `docker compose --profile demo run --rm demo` (seeds, then loads the DesignGuard demo jobs).
+  # Reset the live-upload job after a rehearsal: `DEMO_ARGS=--reset docker compose --profile demo run --rm demo`.
+  demo:
+    profiles: ["demo"]
+    build:
+      context: ./apps/web
+      target: build
+    user: node
+    command: ["sh", "-c", "npx prisma db seed && npx tsx --conditions=react-server scripts/demoLoad.ts $$DEMO_ARGS"]
+    environment:
+      DATABASE_URL: postgresql://rcn:${POSTGRES_PASSWORD}@db:5432/rcn
+      SEED_PASSWORD: ${SEED_PASSWORD:?set SEED_PASSWORD in .env}
+      ENGINE_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
+      DESIGNGUARD_URL: http://designguard:8765
+      FILE_STORE_DIR: /data/files
+      DEMO_DRAWINGS: /demo-drawings
+      DEMO_ARGS: ${DEMO_ARGS:-}
+    volumes:
+      - files:/data/files
+      - ./services/designguard/samples/demo:/demo-drawings:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      designguard:
+        condition: service_started
+
 volumes:
   db-data:
   engine-data:

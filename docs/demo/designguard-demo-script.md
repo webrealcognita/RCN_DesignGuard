@@ -5,13 +5,17 @@ All rule libraries, jobs, names and drawings are fictional training data.
 ## Before the demo
 
 ```powershell
-docker compose up -d --build          # db, engine, web on http://127.0.0.1:3000
-cd apps/web; npm run db:seed          # users and the seven demo jobs (once)
-npm run demo:load                     # drawings + assessments for A1-0101-26 .. A1-0106-26 (safe to repeat)
+docker compose up -d --build                   # db, engine, web on http://127.0.0.1:3000
+docker compose --profile demo run --rm demo    # seeds users + jobs, loads A1-0101-26 .. A1-0106-26 (safe to repeat)
 ```
 
 Sign in with the password in `SEED_PASSWORD`: `reviewer@rcn.test` (all permissions), `drafter@rcn.test` (assess, no sign-off).
-`demo:load` runs on the host and needs the engine reachable (see README, "DesignGuard demo pack").
+
+After a rehearsal, make `A1-0107-26` clean again for the live upload:
+
+```powershell
+$env:DEMO_ARGS = "--reset"; docker compose --profile demo run --rm demo; Remove-Item Env:DEMO_ARGS
+```
 
 ## Walk-through
 
