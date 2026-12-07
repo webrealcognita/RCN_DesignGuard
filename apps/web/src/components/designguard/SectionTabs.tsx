@@ -10,6 +10,7 @@ export const SECTION_TABS = [
   { label: "Overview", href: "/designguard" },
   { label: "Actions", href: "/designguard/actions" },
   { label: "Rule library", href: "/designguard/rules" },
+  { label: "Accuracy", href: "/designguard/accuracy" },
   { label: "Compliance guides", href: "/designguard/guides" },
 ] as const;
 
@@ -22,6 +23,7 @@ export default function SectionTabs({ tabs = SECTION_TABS }: { tabs?: readonly {
     const el = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (el && nav.current) nav.current.scrollLeft = el.offsetLeft - (nav.current.clientWidth - el.offsetWidth) / 2;
   }, [pathname]);
+  const five = tabs.length === 5;
   const current = (href: string) => (href === "/designguard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
   return (
     <Box
@@ -30,13 +32,13 @@ export default function SectionTabs({ tabs = SECTION_TABS }: { tabs?: readonly {
       aria-label="DesignGuard sections"
       sx={{
         mb: 3, gap: 0.5, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" },
-        // Phones: a 2×2 grid of pills, so every label shows in full. Wider: an underlined tab strip.
-        display: { xs: "grid", sm: "flex" }, gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        // Phones: a grid of pills (3 + 2 for five tabs, else two columns), so every label shows in full. Wider: an underlined tab strip.
+        display: { xs: "grid", sm: "flex" }, gridTemplateColumns: `repeat(${five ? 6 : 2}, minmax(0, 1fr))`,
         p: { xs: 0.5, sm: 0 }, borderRadius: { xs: "14px", sm: 0 }, bgcolor: { xs: "var(--subtle)", sm: "transparent" },
         border: { xs: "1px solid var(--border)", sm: 0 }, borderBottom: { sm: "1px solid var(--border)" }, overflowX: { sm: "auto" },
       }}
     >
-      {tabs.map((t) => {
+      {tabs.map((t, i) => {
         const on = current(t.href);
         return (
           <Box
@@ -45,7 +47,7 @@ export default function SectionTabs({ tabs = SECTION_TABS }: { tabs?: readonly {
             href={t.href}
             aria-current={on ? "page" : undefined}
             sx={{
-              flex: "none", px: { xs: 1, sm: 2 }, height: { xs: 40, sm: 44 }, display: "inline-flex", alignItems: "center", justifyContent: "center",
+              flex: "none", gridColumn: { xs: five ? `span ${i < 3 ? 2 : 3}` : "auto", sm: "auto" }, px: { xs: 1, sm: 2 }, height: { xs: 40, sm: 44 }, display: "inline-flex", alignItems: "center", justifyContent: "center",
               fontSize: { xs: 14, sm: 14.5 }, fontWeight: on ? 750 : 600, whiteSpace: "nowrap",
               color: on ? "var(--heading)" : "var(--muted)", textDecoration: "none", transition: "color .15s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease)",
               borderRadius: { xs: "10px", sm: 0 }, bgcolor: { xs: on ? "var(--surface)" : "transparent", sm: "transparent" },

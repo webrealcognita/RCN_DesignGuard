@@ -53,6 +53,12 @@ const rows: Row[] = [
   ["global", "POST", "rules/sample-city-council/SCC-H-01/versions/2/submit", "designguard.rules.edit", "json"],
   ["global", "POST", "rules/sample-city-council/SCC-H-01/versions/2/validate", "designguard.rules.validate", "json"],
   ["global", "POST", "rules/sample-city-council/SCC-H-01/versions/2/reject", "designguard.rules.validate", "json"],
+  ["global", "GET", "accuracy/runs", "designguard.view", "json"],
+  ["global", "POST", "accuracy/runs", "designguard.view", "json"],
+  ["global", "GET", "accuracy/runs/12", "designguard.view", "json"],
+  ["job", "POST", "revisions", "designguard.assess", "json"],
+  ["job", "GET", "compare/A/B", "designguard.view", "json"],
+  ["job", "GET", "compare/AB/current", "designguard.view", "json"],
 ];
 
 test.each(rows)("every allow-list row matches its own path and method: %s %s %s", (scope, method, p, perm, kind) => {
@@ -165,4 +171,27 @@ test("forward passes multipart FormData unchanged", async () => {
 test("forward throws EngineError 503 when the engine is unreachable", async () => {
   fetchMock.mockRejectedValueOnce(new Error("down"));
   await expect(forward(get(), user, "/api/meta", rule("json"))).rejects.toMatchObject({ status: 503 });
+});
+
+test("accuracy and revision paths reject bad ids and wrong methods", () => {
+  expect(matchRule(GLOBAL_RULES, "GET", ["accuracy", "runs", "abc"])).toBe("not_found");
+  expect(matchRule(GLOBAL_RULES, "GET", ["accuracy", "runs", "12345"])).toBe("not_found");
+  expect(matchRule(GLOBAL_RULES, "DELETE", ["accuracy", "runs"])).toBe("method_not_allowed");
+  expect(matchRule(GLOBAL_RULES, "POST", ["accuracy", "runs", "1"])).toBe("method_not_allowed");
+  for (const segs of [["compare", "a", "B"], ["compare", "ABCD", "B"], ["compare", "A"], ["compare", "A", "B", "C"], ["compare", "..", "B"]]) {
+    expect(matchRule(JOB_RULES, "GET", segs)).toBe("not_found");
+  }
+  expect(matchRule(JOB_RULES, "GET", ["revisions"])).toBe("method_not_allowed");
+  expect(matchRule(JOB_RULES, "POST", ["compare", "A", "B"])).toBe("method_not_allowed");
+});
+
+test("forward uses the long timeout for an accuracy run but not for the history list", async () => {
+  const spy = vi.spyOn(AbortSignal, "timeout");
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  await forward(new Request("http://web.test/x", { method: "POST" }), user, "/api/accuracy/runs", rule("json", "POST"));
+  await forward(get(), user, "/api/accuracy/runs", rule("json"));
+  const ms = spy.mock.calls.map((c) => c[0]);
+  expect(ms[0]).toBe(120_000);
+  expect(ms[1]).toBeLessThan(120_000);
+  spy.mockRestore();
 });

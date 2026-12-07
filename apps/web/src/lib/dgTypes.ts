@@ -149,7 +149,21 @@ export type DgDetails = {
   revision: string;
 };
 
+/** A closed revision kept on the project (engine app/revisions.py). */
+export type DgRevision = {
+  label: string;
+  started_at: string;
+  closed_at: string;
+  closed_by: string;
+  note: string | null;
+  files: DgFile[];
+  manual: Record<string, number>;
+  results: DgResults | null;
+};
+
 export type DgProject = DgDetails & {
+  /** Earlier revisions, oldest first; `revision` (in DgDetails) is the current label. */
+  revisions?: DgRevision[];
   id: string;
   job_ref: string;
   created: string;
@@ -386,4 +400,48 @@ export type DgRuleDetail = {
   file_rule: DgRuleFile;
   versions: DgRuleVersion[];
   editable: string[];
+};
+
+export type DgGateSummary = {
+  cases: number;
+  checks: number;
+  matches: number;
+  false_passes: number;
+  missed: number;
+  false_alarms: number;
+  downgraded: number;
+  errors: number;
+  /** 0 to 1, or null when no check could be scored. */
+  catch_rate: number | null;
+  gate_met: boolean;
+};
+
+export type DgGateVerdict = "match" | "false_pass" | "missed" | "false_alarm" | "downgraded";
+
+export type DgGateCase = {
+  name: string;
+  kind: "manual" | "drawing";
+  checks: { rule_id: string; expected: string; actual: string | null; verdict: DgGateVerdict }[];
+  error: string | null;
+};
+
+/** POST /api/accuracy/runs and GET /api/accuracy/runs/{id}; the list omits `cases`. */
+export type DgGateRun = {
+  id: number;
+  run_at: string;
+  run_by: string;
+  rules_fingerprint: string;
+  summary: DgGateSummary;
+  cases?: DgGateCase[];
+};
+
+export type DgCompareRow = { rule_id: string; title: string; measure: string | null; from_status: Status | null; to_status: Status | null };
+
+/** GET /api/projects/{pid}/compare/{from}/{to}. */
+export type DgCompare = {
+  from: string;
+  to: string;
+  missing_results: string[];
+  measures: { key: string; label: string; unit: string; from: number | null; to: number | null; changed: boolean }[];
+  findings: { new: DgCompareRow[]; resolved: DgCompareRow[]; changed: DgCompareRow[]; unchanged: DgCompareRow[] };
 };
