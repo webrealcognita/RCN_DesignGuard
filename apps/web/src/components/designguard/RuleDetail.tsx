@@ -10,6 +10,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import { dgCall } from "@/lib/dgGuides";
 import { formatStamp, type TagTone } from "@/lib/dgFormat";
 import type { DgRuleDetail, DgRuleVersion, RuleVersionStatus } from "@/lib/dgTypes";
+import { diffChanges, wroteVersion } from "@/lib/ruleForm";
 import { GuideSelect, useGuideAction } from "./guides/shared";
 import { Tag } from "./StatusTag";
 
@@ -34,16 +35,9 @@ type Props = {
   today: string;
 };
 
-/** True when this person created the version or edited it in place (engine rule: they cannot validate it). */
-function wroteVersion(v: DgRuleVersion, userId: string, userName: string): boolean {
-  const same = (name: string | null | undefined, id: string | null | undefined) =>
-    id ? id === userId : (name ?? "").trim().toLowerCase() === userName.trim().toLowerCase();
-  return same(v.created_by, v.created_by_id) || v.log.some((e) => e.action === "propose" && same(e.by, e.by_id));
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+function Fact({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ minWidth: 0, ...(wide ? { gridColumn: "1 / -1" } : {}) }}>
       <Box sx={{ fontSize: 12, fontWeight: 650, letterSpacing: ".04em", color: "var(--muted)" }}>{label.toUpperCase()}</Box>
       <Box sx={{ fontSize: 14.5, overflowWrap: "anywhere", color: "var(--text)" }}>{children}</Box>
     </Box>
@@ -69,11 +63,11 @@ function Header({ detail, today }: { detail: DgRuleDetail; today: string }) {
         <Box sx={{ fontFamily: "var(--mono)", fontSize: 13, fontWeight: 600, color: "var(--muted)", overflowWrap: "anywhere" }}>{rule.id}</Box>
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
           <Fact label="Library">{layerLabel(rule.layer)} · {rule.library}</Fact>
-          <Fact label="Clause">{rule.clause ?? "No clause"}</Fact>
-          {rule.source && <Fact label="Source">{rule.source}</Fact>}
+          <Fact label="Clause" wide>{rule.clause ?? "No clause"}</Fact>
+          {rule.source && <Fact label="Source" wide>{rule.source}</Fact>}
           {rule.value != null && <Fact label="Value">{rule.value}{rule.unit ? ` ${rule.unit}` : ""}</Fact>}
           {rule.severity && <Fact label="Severity">{rule.severity}</Fact>}
-          {rule.corrective_action && <Fact label="Corrective action">{rule.corrective_action}</Fact>}
+          {rule.corrective_action && <Fact label="Corrective action" wide>{rule.corrective_action}</Fact>}
         </Box>
         {rule.validated && rule.validated_by && (
           <Box sx={{ fontSize: 14 }}>
@@ -105,15 +99,10 @@ function EditForm({ detail, open, busy, run }: {
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
-    const changes: Record<string, string | number> = {};
-    for (const f of editable) {
-      const v = vals[f] ?? "";
-      if (v === String(base[f] ?? "")) continue;
-      if (f === "value") {
-        if (v.trim() === "" || Number.isNaN(Number(v))) return setError("Value must be a number.");
-        changes[f] = Number(v);
-      } else changes[f] = v;
-    }
+    const startVals = Object.fromEntries(editable.map((f) => [f, start(f)]));
+    const diff = diffChanges(editable, vals, startVals);
+    if ("error" in diff) return setError(diff.error);
+    const { changes } = diff;
     if (Object.keys(changes).length === 0) return setError("Change at least one field.");
     if (!note.trim()) return setError("Say why you are making this change.");
     setError(null);

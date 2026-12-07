@@ -12,6 +12,7 @@ const SHOTS = "test-results/screens/governance";
 const RULE_URL = "/designguard/rules/sample-city-council/SCC-H-01";
 
 test("drafter proposes a value change, reviewer validates it, library shows the new value", async ({ browser }) => {
+  test.setTimeout(150_000);
   fs.mkdirSync(SHOTS, { recursive: true });
 
   // Drafter proposes and submits.
@@ -27,6 +28,17 @@ test("drafter proposes a value change, reviewer validates it, library shows the 
   await dmain.getByLabel("Reason for change").fill("Council confirmed a lower height limit.");
   await dmain.getByRole("button", { name: "Save change" }).click();
   await expect(dmain.getByText("Open change: version 1")).toBeVisible();
+  await expect(dmain.getByText("value: 9 → 8.5").first()).toBeVisible();
+
+  // Setting the open value back to the rule's own value must be saved, not dropped.
+  await dmain.getByLabel("Value", { exact: true }).fill("9");
+  await dmain.getByLabel("Reason for change").fill("Checked again, the original limit stands.");
+  await dmain.getByRole("button", { name: "Save change" }).click();
+  await expect(dmain.getByText("value: 9 → 9").first()).toBeVisible();
+  await dmain.getByLabel("Value", { exact: true }).fill("8.5");
+  await dmain.getByLabel("Reason for change").fill("Council confirmed a lower height limit, again.");
+  await dmain.getByRole("button", { name: "Save change" }).click();
+  await expect(dmain.getByText("value: 9 → 8.5").first()).toBeVisible();
   await dmain.getByRole("button", { name: "Submit for validation" }).click();
   await expect(dmain.getByText("Awaiting validation").first()).toBeVisible();
   await expect(dmain.getByRole("button", { name: "Validate" })).toHaveCount(0);
@@ -41,7 +53,7 @@ test("drafter proposes a value change, reviewer validates it, library shows the 
   await rmain.getByRole("button", { name: /^Open change \d+$/ }).click();
   const pendingRow = rmain.getByRole("row", { name: /SCC-H-01/ });
   await expect(pendingRow).toContainText("Change pending");
-  await pendingRow.getByRole("link", { name: "SCC-H-01" }).click();
+  await pendingRow.getByRole("link", { name: /Maximum building height/ }).click();
   await expect(reviewer).toHaveURL(new RegExp(`${RULE_URL}$`));
   await expect(rmain.getByRole("button", { name: "Validate" })).toBeVisible();
   await rmain.getByRole("button", { name: "Send back" }).click();
@@ -49,13 +61,13 @@ test("drafter proposes a value change, reviewer validates it, library shows the 
   await rmain.getByRole("button", { name: "Validate" }).click();
 
   await expect(rmain.getByText("Validated by Riley Reviewer (training)").first()).toBeVisible();
-  await expect(rmain.getByText("value: 9 → 8.5")).toBeVisible();
+  await expect(rmain.getByText("value: 9 → 8.5").first()).toBeVisible();
   await expect(rmain.getByText("Change pending")).toHaveCount(0);
-  await reviewer.setViewportSize({ width: 1440, height: 1000 });
-  await reviewer.screenshot({ path: `${SHOTS}/rule-page-1440.png`, fullPage: true });
-  await reviewer.setViewportSize({ width: 390, height: 844 });
-  await reviewer.screenshot({ path: `${SHOTS}/rule-page-390.png`, fullPage: true });
-  expect(await reviewer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  for (const [w, h] of [[1870, 1000], [1440, 1000], [1024, 900], [390, 844]]) {
+    await reviewer.setViewportSize({ width: w, height: h });
+    await reviewer.screenshot({ path: `${SHOTS}/rule-page-${w}.png`, fullPage: true });
+    expect(await reviewer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
 
   await reviewer.setViewportSize({ width: 1440, height: 1000 });
   await reviewer.goto("/designguard/rules");

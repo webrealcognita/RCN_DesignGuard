@@ -164,7 +164,7 @@ export default function RuleLibrary({ rules, meta }: { rules: DgLibraryRule[]; m
                   <tr key={`${r.library}-${r.id}`} data-status={r.validated ? "validated" : "draft"}>
                     <td>
                       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-                        <Box component={NextLink} href={ruleHref(r)} sx={{ ...link, fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 600, color: "var(--muted)", overflowWrap: "anywhere" }}>{r.id}</Box>
+                        <Box sx={{ fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 600, color: "var(--muted)", overflowWrap: "anywhere" }}>{r.id}</Box>
                         <Box sx={phoneOnly}>{statusTag(r)}</Box>
                       </Box>
                       <Box component={NextLink} href={ruleHref(r)} sx={{ ...link, display: "block", fontWeight: 600, color: "var(--heading)", overflowWrap: "anywhere" }}>{r.title}</Box>
