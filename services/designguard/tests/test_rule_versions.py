@@ -79,3 +79,59 @@ def test_open_version_is_single():
     h = rv.history(LIB, RID)
     assert len(h) == 1 and h[0]["status"] == "draft" and h[0]["fields"]["value"] == 8.4
     assert [e["action"] for e in h[0]["log"]] == ["propose", "propose"]
+
+
+def _files():
+    return [f for f in sorted(rules.RULES_DIR.rglob("*.json")) if "sample-city-council" in f.read_text(encoding="utf-8")[:400]]
+
+
+def _value(today):
+    return next(r for r in rules._load(_files(), today=today) if r["id"] == RID)["value"]
+
+
+def test_future_dated_version_keeps_live_one_until_its_date():
+    _publish(8.5)
+    tomorrow = date.today() + timedelta(days=1)
+    _publish(8.0, effective_from=tomorrow.isoformat())
+    assert _value(date.today()) == 8.5  # v1 still live, not the file's 9.0
+    assert _value(tomorrow) == 8.0
+    assert [h["status"] for h in rv.history(LIB, RID)] == ["validated", "validated"]  # v2 pending, v1 live
+    assert [h["status"] for h in rv.history(LIB, RID, today=tomorrow)] == ["validated", "superseded"]
+
+
+def test_second_editor_cannot_launder_then_validate():
+    v = _propose(8.5, by=A)
+    rv.propose(LIB, RID, _base(), {"value": 7.0}, "b edits", B)  # B edits A's open version in place
+    rv.submit(LIB, RID, v["version"], A)
+    with pytest.raises(PermissionError):
+        rv.validate(LIB, RID, v["version"], dict(B))
+    with pytest.raises(PermissionError):
+        rv.validate(LIB, RID, v["version"], dict(A))
+    assert rv.validate(LIB, RID, v["version"], {"id": "u-c", "name": "Cass"})["status"] == "validated"
+
+
+def test_in_place_propose_keeps_effective_from():
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    _propose(8.5, effective_from=tomorrow)
+    v = _propose(8.4)
+    assert v["effective_from"] == tomorrow
+
+
+def test_fields_hold_only_changes_and_history_shows_before():
+    _propose(8.5)
+    h = rv.history(LIB, RID)[0]
+    assert h["fields"] == {"value": 8.5} and h["before"] == {"value": 9.0}
+
+
+@pytest.mark.parametrize("changes", [{"value": float("nan")}, {"value": float("inf")}, {"title": "x" * 201},
+                                     {"clause": "x" * 1001}, {"source": "x" * 1001}, {"corrective_action": "x" * 1001}])
+def test_bad_values_rejected(changes):
+    with pytest.raises(ValueError):
+        rv.propose(LIB, RID, _base(), changes, "n", A)
+    assert rv.history(LIB, RID) == []
+
+
+def test_untouched_fields_follow_library_file():
+    _publish(8.5)
+    assert set(rv.history(LIB, RID)[0]["fields"]) == {"value"}
+    assert next(r for r in rules._load(_files(), today=date.today()) if r["id"] == RID)["clause"] == _base()["clause"]

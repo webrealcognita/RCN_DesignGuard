@@ -4,6 +4,9 @@ Flow: propose (draft) -> submit (reviewed) -> validate (validated; earlier valid
 One open (draft/reviewed) version per rule. A rule is only ever validated by a named human who did not write the edit.
 `by` is {"id": str | None, "name": str}. Errors: ValueError (422), LookupError (404), StateError (409), PermissionError (403).
 """
+import logging
+import math
+import os
 from datetime import date, datetime, timezone
 
 import sqlalchemy as sa
@@ -13,6 +16,8 @@ from .db import get_engine, rule_versions as t
 EDITABLE = ("title", "value", "clause", "source", "corrective_action", "severity")
 SEVERITIES = ("high", "medium", "low")
 OPEN = ("draft", "reviewed")
+MAX_LEN = {"title": 200, "clause": 1000, "source": 1000, "corrective_action": 1000}
+log = logging.getLogger(__name__)
 
 
 class StateError(Exception):
@@ -40,8 +45,29 @@ def _public(row) -> dict:
     return {k: _iso(v) for k, v in _dict(row).items()}
 
 
-def _entry(by: dict, action: str, note: str = "") -> dict:
-    return {"at": _now().isoformat(timespec="seconds"), "by": by["name"], "action": action, "note": note}
+def _entry(by: dict, action: str, note: str = "", **extra) -> dict:
+    return {"at": _now().isoformat(timespec="seconds"), "by": by["name"], "by_id": by.get("id"), "action": action,
+            "note": note, **extra}
+
+
+def _before(log_entries: list[dict]) -> dict:
+    """Each changed field's value before this version touched it (the first proposal that changed it wins)."""
+    out: dict = {}
+    for e in log_entries:
+        for k, v in (e.get("before") or {}).items():
+            out.setdefault(k, v)
+    return out
+
+
+def _is_person(name: str | None, uid: str | None, by: dict) -> bool:
+    if uid and by.get("id"):
+        return uid == by["id"]
+    return (name or "").strip().lower() == by["name"].strip().lower()
+
+
+def _authors(row) -> list[tuple[str | None, str | None]]:
+    """Everyone whose content is in this version: its creator and anyone who edited it in place."""
+    return [(row.created_by, row.created_by_id)] + [(e.get("by"), e.get("by_id")) for e in row.log if e["action"] == "propose"]
 
 
 def _lock(conn, library_id: str, rule_id: str) -> None:
@@ -65,11 +91,23 @@ def _save(conn, row, **values) -> dict:
     return _public(conn.execute(t.update().where(t.c.id == row.id).values(**values).returning(*t.c)).one())
 
 
-def history(library_id: str, rule_id: str) -> list[dict]:
+def _in_effect(r, today: date) -> bool:
+    return r["status"] == "validated" and (r["effective_from"] is None or r["effective_from"] <= today)
+
+
+def history(library_id: str, rule_id: str, today: date | None = None) -> list[dict]:
+    """Newest first. A validated version that a newer in-effect validated version has replaced reads as superseded."""
+    today = today or date.today()
     with get_engine().connect() as conn:
-        rows = conn.execute(sa.select(t).where(t.c.library_id == library_id, t.c.rule_id == rule_id)
-                            .order_by(t.c.version.desc())).all()
-    return [_public(r) for r in rows]
+        rows = [_dict(r) for r in conn.execute(sa.select(t).where(t.c.library_id == library_id, t.c.rule_id == rule_id)
+                                               .order_by(t.c.version.desc())).all()]
+    newest_live = next((r["version"] for r in rows if _in_effect(r, today)), None)
+    out = []
+    for r in rows:
+        if r["status"] == "validated" and newest_live is not None and r["version"] < newest_live:
+            r = {**r, "status": "superseded"}
+        out.append({k: _iso(v) for k, v in r.items()} | {"before": _before(r["log"])})
+    return out
 
 
 def _check_changes(base: dict, changes: dict, note: str) -> None:
@@ -83,12 +121,14 @@ def _check_changes(base: dict, changes: dict, note: str) -> None:
             raise ValueError(f"'{k}' cannot be edited. Editable fields: {', '.join(EDITABLE)}.")
         if k not in allowed:
             raise ValueError("'value' can only be edited on rules that already have a numeric value.")
-        if k == "value" and (not isinstance(v, (int, float)) or isinstance(v, bool)):
-            raise ValueError("'value' must be a number.")
+        if k == "value" and (not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v)):
+            raise ValueError("'value' must be a finite number.")
         if k == "severity" and v not in SEVERITIES:
             raise ValueError(f"severity must be one of {', '.join(SEVERITIES)}.")
         if k not in ("value", "severity") and (not isinstance(v, str) or not v.strip()):
             raise ValueError(f"'{k}' must be non-empty text.")
+        if k in MAX_LEN and len(v) > MAX_LEN[k]:
+            raise ValueError(f"'{k}' must be at most {MAX_LEN[k]} characters.")
 
 
 def _parse_date(v: str | None) -> date | None:
@@ -109,12 +149,16 @@ def propose(library_id: str, rule_id: str, base: dict, changes: dict, note: str,
         rows = _rows(conn, library_id, rule_id)
         open_row = next((r for r in rows if r.status in OPEN), None)
         if open_row:
-            return _save(conn, open_row, fields={**open_row.fields, **changes}, status="draft", note=note, effective_from=eff,
-                         reviewed_by=None, reviewed_at=None, log=[*open_row.log, _entry(by, "propose", note)])
-        fields = {k: base[k] for k in editable_for(base) if k in base} | changes
+            seen = _before(open_row.log)
+            before = {k: base.get(k) for k in changes if k not in seen}
+            return _save(conn, open_row, fields={**open_row.fields, **changes}, status="draft", note=note,
+                         effective_from=eff if eff else open_row.effective_from,  # omitted date keeps the one already set
+                         reviewed_by=None, reviewed_at=None,
+                         log=[*open_row.log, _entry(by, "propose", note, before=before)])
+        before = {k: base.get(k) for k in changes}
         return _public(conn.execute(t.insert().values(
-            library_id=library_id, rule_id=rule_id, version=(rows[0].version + 1) if rows else 1, fields=fields,
-            status="draft", effective_from=eff, note=note, log=[_entry(by, "propose", note)],
+            library_id=library_id, rule_id=rule_id, version=(rows[0].version + 1) if rows else 1, fields=dict(changes),
+            status="draft", effective_from=eff, note=note, log=[_entry(by, "propose", note, before=before)],
             created_by=by["name"], created_by_id=by.get("id"), created_at=_now()).returning(*t.c)).one())
 
 
@@ -133,10 +177,8 @@ def submit(library_id: str, rule_id: str, version: int, by: dict) -> dict:
                      log=[*row.log, _entry(by, "submit")])
 
 
-def _same_person(row, by: dict) -> bool:
-    if row.created_by_id and by.get("id"):
-        return row.created_by_id == by["id"]
-    return row.created_by.strip().lower() == by["name"].strip().lower()
+def _wrote_content(row, by: dict) -> bool:
+    return any(_is_person(n, i, by) for n, i in _authors(row))
 
 
 def validate(library_id: str, rule_id: str, version: int, by: dict, today: date | None = None) -> dict:
@@ -144,12 +186,15 @@ def validate(library_id: str, rule_id: str, version: int, by: dict, today: date 
         raise ValueError("A named validator is required.")
     with get_engine().begin() as conn:
         row = _open_version(conn, library_id, rule_id, version, "validated", ("reviewed",))
-        if _same_person(row, by):
-            raise PermissionError("The validator must be a different person from the one who wrote the edit.")
-        conn.execute(t.update().where(t.c.library_id == library_id, t.c.rule_id == rule_id, t.c.status == "validated")
-                     .values(status="superseded"))
+        if _wrote_content(row, by):
+            raise PermissionError("The validator must be a different person from everyone who wrote or edited this version.")
+        today = today or date.today()
+        if row.effective_from is None or row.effective_from <= today:
+            # Takes effect now: it replaces every earlier validated version. A future-dated one leaves the live version alone.
+            conn.execute(t.update().where(t.c.library_id == library_id, t.c.rule_id == rule_id, t.c.status == "validated",
+                                          t.c.version < row.version).values(status="superseded"))
         return _save(conn, row, status="validated", validated_by=by["name"], validated_by_id=by.get("id"),
-                     validated_on=today or date.today(), log=[*row.log, _entry(by, "validate")])
+                     validated_on=today, log=[*row.log, _entry(by, "validate")])
 
 
 def reject(library_id: str, rule_id: str, version: int, by: dict, note: str) -> dict:
@@ -163,6 +208,10 @@ def reject(library_id: str, rule_id: str, version: int, by: dict, note: str) -> 
 
 def fetch_current() -> dict[tuple[str, str], list[dict]]:
     """Every rule's draft, reviewed and validated versions in one query, newest first, keyed (library_id, rule_id)."""
+    if not os.environ.get("DG_DATABASE_URL"):
+        # Offline scripts (scripts/accuracy.py) run without a database: score against the library files alone.
+        log.warning("DG_DATABASE_URL not set: rule versions are not applied, library files only")
+        return {}
     with get_engine().connect() as conn:
         rows = conn.execute(sa.select(t).where(t.c.status != "superseded").order_by(t.c.version.desc())).all()
     out: dict[tuple[str, str], list[dict]] = {}
