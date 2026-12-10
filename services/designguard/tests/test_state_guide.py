@@ -21,7 +21,8 @@ def test_every_state_is_listed_with_its_rule_counts():
     out = {g["state"]: g for g in state_guide.state_guides()}
     assert list(out) == ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"]
     assert out["WA"]["counts"]["rules"] == 7 and out["WA"]["counts"]["draft"] == 7
-    assert out["NSW"]["counts"]["rules"] == 0 and out["NSW"]["library"]["status"] == "draft"
+    assert out["NSW"]["counts"]["rules"] == 10 and out["NSW"]["library"]["status"] == "draft"
+    assert out["QLD"]["counts"]["rules"] == 0
     assert out["ACT"]["library"] is None and out["ACT"]["counts"]["rules"] == 0
 
 
@@ -64,7 +65,7 @@ def test_pdf_lists_rules_and_never_says_compliant():
 
 
 def test_pdf_for_a_state_with_no_rules_says_so():
-    text = _text(state_guide.state_guide_pdf(state_guide.state_guide("NSW"), "Riley Reviewer"))
+    text = _text(state_guide.state_guide_pdf(state_guide.state_guide("ACT"), "Riley Reviewer"))
     assert "No rules are configured for this state yet." in text and "NCC-RH-01" in text
 
 
@@ -75,3 +76,16 @@ def test_api_serves_list_guide_and_pdf(platform):
     r = platform.get("/api/state-guides/WA/guide.pdf")
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert 'filename="state-guide-WA.pdf"' in r.headers["content-disposition"]
+
+
+def test_nsw_guide_shows_limit_tables_by_lot_area_and_width():
+    g = state_guide.state_guide("NSW")
+    rear = next(r for r in g["rules"] if r["id"] == "NSW-HC-REAR-SETBACK")
+    assert rear["requirement"] == "min. by site area and building height (table)" and rear["table_key"] == "value_table"
+    assert {"key": "site area over 300 up to 900 m², building height over 4.5 m", "value": 8, "text": "8 m",
+            "verify": True, "firm": 3} in rear["table"]
+    assert rear["source"]["id"] == "nsw-codes-sepp-2008-2026-12-04"
+    text = _text(state_guide.state_guide_pdf(g, "Riley Reviewer"))
+    flat = " ".join(text.split())
+    assert "NSW-HC-GFA" in flat and "0.25 × site area + 150" in flat and "under 3 m is a shortfall" in flat
+    assert "compliant" not in text.lower()

@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
 import {
   buildAppliesWhen, buildingClassLabel, buildingTypeLabel, buildNewRule, buildSource, buildValueBy, diffRuleEdit, emptyNewRule, emptySource, filterRules, fmtFieldValue,
-  libraryStates, sourceChanges, sourceLine, sourceToForm, suggestSourceId, valueByToRows, type EditState,
+  libraryStates, rangeText, sourceChanges, sourceLine, sourceToForm, suggestSourceId, tableRowText, tableValueText, valueByToRows,
+  type EditState,
 } from "@/lib/dgRules";
-import type { DgLibraryRule, DgMeta, DgSource } from "@/lib/dgTypes";
+import type { DgLibraryRule, DgMeta, DgSource, DgValueTable } from "@/lib/dgTypes";
 
 const rule = (over: Partial<DgLibraryRule>): DgLibraryRule => ({
   id: "R", library_id: "VIC", rule_version: null, open_version: null, title: "T", layer: "state", library: "Victoria",
@@ -55,7 +56,34 @@ test("buildAppliesWhen splits values and rejects gaps", () => {
   expect(buildAppliesWhen([])).toEqual({ applies_when: {} });
 });
 
-const start = (over: Partial<EditState> = {}): EditState => ({ vals: { value: "9", title: "T", severity: "high" }, archived: false, vbKey: "zone", vbRows: [], applies: [], ...over });
+const start = (over: Partial<EditState> = {}): EditState => ({
+  vals: { value: "9", title: "T", severity: "high" }, archived: false, table: null, tableVals: [], vbKey: "zone", vbRows: [], applies: [], ...over,
+});
+
+const M = { measures: { site_area_m2: { label: "Site area", unit: "m²" }, building_height_m: { label: "Building height", unit: "m" } }, derived: {} };
+const TABLE: DgValueTable = { rows: [
+  { when: { site_area_m2: { from: 200, upto: 250 } }, value: "0.78 * site_area_m2" },
+  { when: { site_area_m2: { over: 300, upto: 900 }, building_height_m: { over: 4.5 } }, value: 8, on_breach: "VERIFY", firm: 3 },
+] };
+
+test("limit table rows read like the clause", () => {
+  expect(rangeText({ from: 200, upto: 250 }, "m²")).toBe("200 to 250 m²");
+  expect(rangeText({ over: 300, upto: 900 }, "m²")).toBe("over 300 up to 900 m²");
+  expect(rangeText({ upto: 4.5 }, "m")).toBe("up to 4.5 m");
+  expect(rangeText({ over: 1500 }, "m²")).toBe("over 1500 m²");
+  expect(tableRowText(TABLE.rows[1], M)).toBe("site area over 300 up to 900 m², building height over 4.5 m");
+  expect(tableValueText("0.25 * site_area_m2 + 150", "m²", M)).toBe("0.25 × site area + 150");
+  expect(tableValueText(8, "m", M)).toBe("8 m");
+  expect(fmtFieldValue(TABLE)).toBe("limit table: 0.78 * site_area_m2 | 8");
+});
+
+test("diffRuleEdit sends an edited limit table with numbers and formulas, keeping each row's conditions", () => {
+  const s = start({ table: TABLE, tableVals: ["0.78 * site_area_m2", "8"] });
+  expect(diffRuleEdit(["value_table"], s, s)).toEqual({ changes: {} });
+  const out = diffRuleEdit(["value_table"], { ...s, tableVals: ["0.8 * site_area_m2", "8.5"] }, s);
+  expect(out).toEqual({ changes: { value_table: { rows: [{ ...TABLE.rows[0], value: "0.8 * site_area_m2" }, { ...TABLE.rows[1], value: 8.5 }] } } });
+  expect(diffRuleEdit(["value_table"], { ...s, tableVals: ["", "8"] }, s)).toEqual({ error: "Give a figure for table row 1." });
+});
 
 test("diffRuleEdit sends only changed fields, including a revert", () => {
   const editable = ["title", "value", "severity", "applies_when", "value_by", "archived"];

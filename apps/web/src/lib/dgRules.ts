@@ -1,4 +1,4 @@
-import type { DgLibraryRule, DgMeta, DgSource, DgSourceRef } from "./dgTypes";
+import type { DgLibraryRule, DgMeta, DgRange, DgSource, DgSourceRef, DgValueTable, DgValueTableRow } from "./dgTypes";
 
 /** Rule library and rule form logic for the compliance database screens (no UI imports, unit tested). */
 
@@ -14,12 +14,49 @@ export function fmtFieldValue(v: unknown): string {
   if (Array.isArray(v)) return v.join(", ");
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
+    if (Array.isArray(o.rows)) return `limit table: ${(o.rows as DgValueTableRow[]).map((r) => String(r.value)).join(" | ")}`;
     if (typeof o.key === "string" && o.values && typeof o.values === "object") {
       return `by ${o.key}: ${joinPairs(o.values as Record<string, unknown>, ", ", (p, n) => `${p} ${n}`)}`;
     }
     return joinPairs(o, "; ", (k, x) => `${k}: ${Array.isArray(x) ? x.join(", ") : String(x)}`);
   }
   return String(v);
+}
+
+// ---------------------------------------------------------------- limit tables (value_table)
+
+type Measures = Pick<DgMeta, "measures" | "derived">;
+const measureOf = (m: Measures, key: string) => m.measures?.[key] ?? m.derived?.[key] ?? { label: key, unit: "" };
+
+/** "200 to 250 m²", "over 250 up to 300 m²", "up to 4.5 m", "over 1500 m²", as the engine words it. */
+export function rangeText(r: DgRange, unit: string): string {
+  const n = (x: number) => `${x}${unit ? ` ${unit}` : ""}`;
+  if (r.upto != null) {
+    if (r.from != null) return `${r.from} to ${n(r.upto)}`;
+    return r.over != null ? `over ${r.over} up to ${n(r.upto)}` : `up to ${n(r.upto)}`;
+  }
+  return r.over != null ? `over ${n(r.over)}` : `${n(r.from ?? 0)} or more`;
+}
+
+/** A row's conditions: "site area over 300 up to 900 m², building height over 4.5 m". */
+export const tableRowText = (row: DgValueTableRow, m: Measures) =>
+  Object.entries(row.when).map(([k, r]) => `${measureOf(m, k).label.toLowerCase()} ${rangeText(r, measureOf(m, k).unit)}`).join(", ");
+
+/** A row's figure: "8 m", or a formula with measure names as words ("0.25 × site area + 150"). */
+export function tableValueText(v: number | string, unit: string | undefined, m: Measures): string {
+  if (typeof v === "number") return `${v}${unit ? ` ${unit}` : ""}`;
+  return v.replace(/[a-z_][a-z0-9_]*/g, (k) => (m.measures?.[k] || m.derived?.[k] ? measureOf(m, k).label.toLowerCase() : k)).replace(/\*/g, "×");
+}
+
+/** Edited row figures back into the table: a number, or a formula the engine checks. */
+export function buildValueTable(table: DgValueTable, vals: string[]): { value_table: DgValueTable } | { error: string } {
+  const rows: DgValueTableRow[] = [];
+  for (const [i, row] of table.rows.entries()) {
+    const v = (vals[i] ?? "").trim();
+    if (!v) return { error: `Give a figure for table row ${i + 1}.` };
+    rows.push({ ...row, value: /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v });
+  }
+  return { value_table: { rows } };
 }
 
 /** The source a rule cites as one line: "Title (Edition)", or the id when the register entry is missing. */
@@ -82,6 +119,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export type EditState = {
   vals: Record<string, string>;
   archived: boolean;
+  /** A limit table's rows (structure kept) and each row's figure as typed. */
+  table: DgValueTable | null;
+  tableVals: string[];
   vbKey: string;
   vbRows: PairRow[];
   applies: KeyRow[];
@@ -116,6 +156,11 @@ export function diffRuleEdit(
       if ("value" in changes) return { error: "Set either a single value or zone limits, not both." };
       changes.value_by = b.value_by;
     }
+  }
+  if (editable.includes("value_table") && now.table && start.table) {
+    const t = buildValueTable(now.table, now.tableVals);
+    if ("error" in t) return t;
+    if (!same(t, buildValueTable(start.table, start.tableVals))) changes.value_table = t.value_table;
   }
   if (editable.includes("archived") && now.archived !== start.archived) changes.archived = now.archived;
   return { changes };

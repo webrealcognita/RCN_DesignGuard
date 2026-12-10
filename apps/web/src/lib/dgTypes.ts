@@ -272,6 +272,7 @@ export type DgLibraryRule = {
   db_only: boolean;
   value: number | null;
   value_by: { key: string; values: Record<string, number> } | null;
+  value_table?: DgValueTable | null;
   applies_when: Record<string, string[]> | null;
 };
 
@@ -463,6 +464,7 @@ export type DgRuleFile = {
   archived?: boolean | null;
   db_only?: boolean;
   value_by?: { key: string; values: Record<string, number> } | null;
+  value_table?: DgValueTable | null;
   applies_when?: Record<string, string[]> | null;
   /** File-only options (library JSON). */
   on_breach?: string;
@@ -522,6 +524,11 @@ export type DgCompare = {
   findings: { new: DgCompareRow[]; resolved: DgCompareRow[]; changed: DgCompareRow[]; unchanged: DgCompareRow[] };
 };
 
+/** A limit picked by drawing values (engine app/value_table.py): ranges are from (inclusive) or over, up to (inclusive). */
+export type DgRange = { from?: number; over?: number; upto?: number };
+export type DgValueTableRow = { when: Record<string, DgRange>; value: number | string; on_breach?: "VERIFY"; firm?: number };
+export type DgValueTable = { rows: DgValueTableRow[] };
+
 /** GET /api/state-guides[/{state}] (engine app/state_guide.py): a state's guide, generated from its rule library. */
 export type DgStateGuideCounts = { rules: number; validated: number; draft: number; stale: number };
 export type DgStateGuideSummary = {
@@ -541,7 +548,7 @@ export type DgStateGuideRule = {
   unit: string | null;
   requirement: string;
   table_key: string | null;
-  table: { key: string; value: number; text: string }[] | null;
+  table: { key: string; value: number | string; text: string; verify?: boolean; firm?: number | null }[] | null;
   applies: string;
   clause: string | null;
   source: DgSourceRef | null;

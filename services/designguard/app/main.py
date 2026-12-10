@@ -404,7 +404,7 @@ def all_rules(user=require("designguard.view")):
 RULE_LIST_FIELDS = ("id", "library_id", "title", "layer", "library", "library_status", "library_version", "type",
                     "validated", "validated_by", "validated_on", "clause", "source", "source_id", "source_ref",
                     "edition", "last_verified_on", "last_verified_by", "stale", "stale_reason", "archived", "db_only",
-                    "value", "value_by", "applies_when", "rule_version", "open_version")
+                    "value", "value_by", "value_table", "applies_when", "rule_version", "open_version")
 
 
 class ByIn(BaseModel):

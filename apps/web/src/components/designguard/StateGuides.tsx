@@ -79,7 +79,17 @@ function Requirement({ r }: { r: DgStateGuideRule }) {
   return (
     <>
       <Box>{r.requirement}</Box>
-      {r.table && (
+      {r.table && r.table_key === "value_table" && (
+        <Box component="ul" sx={{ mt: 0.5, mb: 0, pl: 2.25, ...muted }}>
+          {r.table.map((t) => (
+            <li key={t.key}>
+              {t.key}: <b>{t.text}</b>
+              {t.verify && ` (short of it: VERIFY${t.firm != null ? `; under ${t.firm}${r.unit ? ` ${r.unit}` : ""} is a shortfall` : ""})`}
+            </li>
+          ))}
+        </Box>
+      )}
+      {r.table && r.table_key !== "value_table" && (
         <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", gap: "2px 12px", ...muted }}>
           {r.table.map((t) => (
             <Box component="span" key={t.key} sx={{ whiteSpace: "nowrap" }}>{t.key}: <b>{t.text}</b></Box>

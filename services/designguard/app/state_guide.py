@@ -14,7 +14,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from . import measures, rule_fields, rules
+from . import measures, rule_fields, rules, value_table
 from .config import RULES_DIR, STATES
 from .guide_report import FOOTER, MIDNIGHT, TEAL, TEAL_SOFT
 
@@ -36,6 +36,9 @@ def _num(v) -> str:
 def _requirement(r: dict) -> str:
     t, u = r.get("type"), measures.unit(r.get("measure") or "")
     word = "min." if str(t).startswith("min") else "max."
+    if t in ("min", "max") and r.get("value_table"):
+        keys = dict.fromkeys(k for row in r["value_table"]["rows"] for k in row["when"])
+        return f"{word} by {' and '.join(measures.label(k).lower() for k in keys)} (table)"
     if t in ("min", "max") and r.get("value_by"):
         return f"{word} by {KEY_LABEL.get(r['value_by']['key'], r['value_by']['key']).lower()} (table)"
     if t in ("min", "max"):
@@ -50,6 +53,11 @@ def _requirement(r: dict) -> str:
 
 
 def _table(r: dict) -> list[dict] | None:
+    if r.get("value_table"):
+        return [{"key": value_table.row_text(row), "value": row["value"],
+                 "text": value_table.value_text(row, r.get("measure") or ""), "verify": row.get("on_breach") == "VERIFY",
+                 "firm": row.get("firm")}
+                for row in r["value_table"]["rows"]]
     vb = r.get("value_by")
     if not vb:
         return None
@@ -89,7 +97,7 @@ def _entry(r: dict, section: str) -> dict:
     return {"section": section, "library_id": r.get("library_id"), "id": r["id"], "title": r.get("title") or r["id"],
             "type": r.get("type"), "measure": m, "measure_label": measures.label(m) if m else None,
             "unit": measures.unit(m) if m else None, "requirement": _requirement(r),
-            "table_key": (r.get("value_by") or {}).get("key"), "table": _table(r), "applies": _applies(r),
+            "table_key": "value_table" if r.get("value_table") else (r.get("value_by") or {}).get("key"), "table": _table(r), "applies": _applies(r),
             "clause": r.get("clause"), "source": r.get("source_ref"), "status": status, "status_text": status_text,
             "open_version": bool(r.get("open_version")), "on_breach_verify": r.get("on_breach") == "VERIFY",
             "explanation": r.get("explanation"), "corrective_action": r.get("corrective_action")}
@@ -131,9 +139,19 @@ def _p(text, style):
     return Paragraph(escape(str(text if text not in (None, "") else "-")).replace("\n", "<br/>"), style)
 
 
+def _verify_note(t: dict, u: str | None) -> str:
+    if not t.get("verify"):
+        return ""
+    firm = f"; under {_num(t['firm'])} {u or ''}".rstrip() + " is a shortfall" if t.get("firm") is not None else ""
+    return f" (short of it: VERIFY{firm})"
+
+
 def _requirement_text(e: dict) -> str:
     if not e["table"]:
         return e["requirement"]
+    if e["table_key"] == "value_table":
+        rows = "\n".join(f"{t['key']}: {t['text']}" + _verify_note(t, e["unit"]) for t in e["table"])
+        return f"{e['requirement'].removesuffix(' (table)')}:\n{rows}"
     label = KEY_LABEL.get(e["table_key"], e["table_key"])
     rows = "   ".join(f"{t['key']}: {t['text']}" for t in e["table"])
     return f"{e['requirement'].split(' by ')[0]} by {label.lower()}:\n{rows}"
@@ -186,7 +204,7 @@ def state_guide_pdf(guide: dict, generated_by: str) -> bytes:
              "until a qualified reviewer validates them; DesignGuard reports a draft rule's breach as REVIEW, never as a "
              "confirmed breach. Corrections are made on the rule page in DesignGuard, then this guide is generated again.",
              small)]
-    cols = [40, 36, 62, 30, 75, 30]   # mm, 273 in total
+    cols = [40, 30, 86, 24, 63, 30]   # mm, 273 in total
 
     def section(heading: str, entries: list[dict], empty: str):
         s.append(Paragraph(escape(heading), h2))

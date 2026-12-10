@@ -15,6 +15,7 @@ import re
 from collections import Counter
 from datetime import datetime
 
+from . import value_table
 from .exprs import MissingInput, eval_expr
 from .measures import DERIVED, MEASURES, label, unit
 from .rule_fields import matches, pick
@@ -165,12 +166,57 @@ def _resolve_value_by(rule: dict, p: dict, M: dict) -> tuple[dict, dict | None]:
         "explanation": expl, "corrective_action": fix}
 
 
+def _resolve_value_table(rule: dict, M: dict) -> tuple[dict, dict | None]:
+    """(rule with its limit from the table row the drawing values fall in, None), or (rule, VERIFY finding) when a
+    value the table needs is missing or no row covers the values."""
+    base, word, table = _base(rule), "min." if rule["type"] == "min" else "max.", rule["value_table"]
+    vals = {k: m["value"] for k, m in M.items() if m.get("value") is not None}
+
+    def missing(k: str):
+        m = M.get(k)
+        if m is None:
+            return rule, base | {"status": "VERIFY", "requirement": "-", "actual": "-", "evidence": [],
+                                 "explanation": f"Rule configuration error: unknown measure '{k}' in the limit table.",
+                                 "corrective_action": "Fix the rule library entry."}
+        f = _verify_missing(rule, m, base)
+        return rule, f | {"requirement": f"{word} depends on the {m['label'].lower()}",
+                          "explanation": f"The limit depends on the {m['label'].lower()}. {f['explanation']}"}
+
+    keys = list(dict.fromkeys(k for r in table["rows"] for k in r["when"]))
+    for k in keys:
+        if k not in vals:
+            return missing(k)
+    row = value_table.find_row(table, vals)
+    if row is None:
+        shown = ", ".join(f"{M[k]['label'].lower()} {fmt(M[k]['value'], M[k]['unit'])}" for k in keys)
+        m = M.get(rule.get("measure")) or {}
+        return rule, base | {
+            "status": "VERIFY", "requirement": f"{word} not set for these values", "evidence": m.get("evidence", []),
+            "actual": fmt(m.get("value"), m.get("unit", "")),
+            "explanation": (f"No row of the table in {rule.get('clause')} covers {shown}. The requirement may not apply "
+                            f"to this lot, or a reviewer needs to set it. Compliance cannot be confirmed."),
+            "corrective_action": "Check the values against the clause, or have a reviewer confirm the requirement."}
+    try:
+        lim = value_table.limit(row, vals)
+    except MissingInput as e:
+        return missing(e.name)
+    note = f"table row: {value_table.row_text(row)}"
+    if isinstance(row["value"], str):
+        note += f", {value_table.value_text(row, rule['measure'])}"
+    out = {**rule, "value": round(lim, 3), "value_note": note}
+    if row.get("on_breach"):
+        out |= {"on_breach": row["on_breach"], "firm_value": row.get("firm")}
+    return out, None
+
+
 def evaluate_rule(rule: dict, M: dict, texts: dict, project: dict | None = None) -> dict:
     reason = rule.get("stale_reason") if rule.get("stale") else None
     if reason:
         rule = {**rule, "validated": False}
     f = None
-    if rule.get("value_by") and rule.get("type") in ("min", "max"):
+    if rule.get("value_table") and rule.get("type") in ("min", "max"):
+        rule, f = _resolve_value_table(rule, M)
+    elif rule.get("value_by") and rule.get("type") in ("min", "max"):
         rule, f = _resolve_value_by(rule, project or {}, M)
     f = f or _evaluate(rule, M, texts, reason)
     if reason:
@@ -243,6 +289,13 @@ def _evaluate(rule: dict, M: dict, texts: dict, stale_reason: str | None = None)
             if not rule["validated"]:
                 expl += draft_pass
             return base | {"status": "PASS", "explanation": expl, "corrective_action": ""}
+        firm = rule.get("firm_value")
+        if rule.get("on_breach") == "VERIFY" and firm is not None and (
+                actual < firm - tol - 1e-9 if is_min else actual > firm + tol + 1e-9):
+            # past the figure that holds whatever the exceptions: a breach of that figure, not a VERIFY
+            limit, rule = float(firm), {**rule, "on_breach": None}
+            base["requirement"] = ("min. " if is_min else "max. ") + fmt(limit, u)
+            limit_note = " (the figure that applies whatever the exceptions)"
         if rule.get("on_breach") == "VERIFY":   # the limit is a safe bound; short of it, the requirement needs data we lack
             expl = (f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, "
                     f"{'below' if is_min else 'above'} {fmt(limit, u)}. Compliance with {clause} cannot be "

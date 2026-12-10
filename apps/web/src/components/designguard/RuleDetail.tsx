@@ -11,7 +11,7 @@ import { FormField, fieldSx } from "@/components/ui/fields";
 import SectionCard from "@/components/ui/SectionCard";
 import { dgCall } from "@/lib/dgGuides";
 import { formatStamp, type TagTone } from "@/lib/dgFormat";
-import { appliesToRows, diffRuleEdit, fmtFieldValue, sourceLine, valueByToRows, type EditState } from "@/lib/dgRules";
+import { appliesToRows, diffRuleEdit, fmtFieldValue, sourceLine, tableRowText, tableValueText, valueByToRows, type EditState } from "@/lib/dgRules";
 import type { DgMeta, DgRuleDetail, DgRuleVersion, DgSource, RuleVersionStatus } from "@/lib/dgTypes";
 import { wroteVersion } from "@/lib/ruleForm";
 import { GuideSelect, useGuideAction } from "./guides/shared";
@@ -54,12 +54,13 @@ function Fact({ label, children, wide }: { label: string; children: React.ReactN
   );
 }
 
-function Header({ detail, today }: { detail: DgRuleDetail; today: string }) {
+function Header({ detail, today, meta }: { detail: DgRuleDetail; today: string; meta: DgMeta }) {
   const { rule, versions } = detail;
   const future = versions.find((v) => v.status === "validated" && v.effective_from && v.effective_from > today);
   const open = versions.find((v) => OPEN.has(v.status));
   const vb = valueByToRows(rule.value_by);
   const aw = appliesToRows(rule.applies_when);
+  const unit = rule.unit ?? (rule.measure ? (meta.measures?.[rule.measure] ?? meta.derived?.[rule.measure])?.unit : undefined);
   return (
     <SectionCard
       title={rule.title}
@@ -90,6 +91,22 @@ function Header({ detail, today }: { detail: DgRuleDetail; today: string }) {
                 {vb.rows.map((r) => (
                   <li key={r.pattern}>
                     <Box component="span" sx={{ fontFamily: "var(--mono)", fontSize: 13.5 }}>{r.pattern}</Box>: {r.value}{rule.unit ? ` ${rule.unit}` : ""}
+                  </li>
+                ))}
+              </Box>
+            </Fact>
+          )}
+          {rule.value_table && (
+            <Fact label="Limit table (first row that fits the drawing values)" wide>
+              <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                {rule.value_table.rows.map((r, i) => (
+                  <li key={i} data-table-row={i}>
+                    {tableRowText(r, meta)}: <b>{tableValueText(r.value, unit, meta)}</b>
+                    {r.on_breach === "VERIFY" && (
+                      <Box component="span" sx={{ color: "var(--muted)" }}>
+                        {" "}(short of it: VERIFY{r.firm != null ? `; under ${r.firm}${unit ? ` ${unit}` : ""} is a shortfall` : ""})
+                      </Box>
+                    )}
                   </li>
                 ))}
               </Box>
@@ -189,6 +206,8 @@ function startState(detail: DgRuleDetail, open: DgRuleVersion | undefined): Edit
   return {
     vals: Object.fromEntries(["title", "value", "clause", "source", "source_id", "edition", "corrective_action", "severity"].map((f) => [f, String(pick(f) ?? "")])),
     archived: pick("archived") === true,
+    table: (pick("value_table") as EditState["table"]) ?? null,
+    tableVals: ((pick("value_table") as EditState["table"])?.rows ?? []).map((r) => String(r.value)),
     vbKey: vb.key || "zone",
     vbRows: vb.rows,
     applies: appliesToRows(pick("applies_when")),
@@ -256,6 +275,18 @@ function EditForm({ detail, meta, sources, open, busy, run }: {
               idp="rule" keys={meta.value_by_keys ?? []} vbKey={st.vbKey} rows={st.vbRows} disabled={busy}
               onKey={(k) => setSt((p) => ({ ...p, vbKey: k }))} onRows={(r) => setSt((p) => ({ ...p, vbRows: r }))}
             />
+          </Box>
+        )}
+        {has("value_table") && st.table && (
+          <Box sx={{ gridColumn: "1 / -1", display: "grid", gap: 1.5 }}>
+            <Box sx={subhead}>Limit table</Box>
+            <Box sx={muted}>Correct a row&apos;s figure: a number, or a formula such as 0.25 * site_area_m2 + 150.</Box>
+            {st.table.rows.map((r, i) => (
+              <TextInput
+                key={i} id={`rule-table-${i}`} label={tableRowText(r, meta)} value={st.tableVals[i] ?? ""} disabled={busy}
+                onChange={(v) => setSt((p) => ({ ...p, tableVals: p.tableVals.map((x, j) => (j === i ? v : x)) }))}
+              />
+            ))}
           </Box>
         )}
         {has("applies_when") && (
@@ -431,7 +462,7 @@ export default function RuleDetail({ detail, sources, meta, canEdit, canValidate
   const formKey = `${open?.version ?? "new"}-${open?.log.length ?? 0}-${detail.rule.rule_version ?? 0}`;
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-      <Header detail={detail} today={today} />
+      <Header detail={detail} today={today} meta={meta} />
       <SourcePanel detail={detail} />
       {error && <Alert severity="error">{error}</Alert>}
       {open && (

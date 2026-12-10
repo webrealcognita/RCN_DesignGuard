@@ -5,7 +5,7 @@ Patterns are exact or end in `*` (prefix), case-insensitive, as in `applies_when
 import math
 import re
 
-from . import sources
+from . import sources, value_table
 from .measures import DERIVED, MEASURES
 
 SEVERITIES = ("high", "medium", "low")
@@ -88,6 +88,8 @@ def check_field(k: str, v) -> None:
         check_applies_when(v)
     elif k == "value_by":
         check_value_by(v)
+    elif k == "value_table":
+        value_table.check(v)
     elif k == "source_id":
         if not isinstance(v, str) or not sources.ID.match(v) or not sources.exists(v):
             raise ValueError(f"source_id '{v}' is not in the source register.")

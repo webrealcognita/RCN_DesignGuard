@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from . import rule_fields, sources
 from .db import get_engine, rule_versions as t
 
-EDITABLE = ("title", "value", "value_by", "clause", "source", "source_id", "edition", "applies_when",
+EDITABLE = ("title", "value", "value_by", "value_table", "clause", "source", "source_id", "edition", "applies_when",
             "corrective_action", "severity", "archived")
 OPEN = ("draft", "reviewed")
 # Only a validated version can withdraw a rule or narrow where it applies: a draft never removes a check.
@@ -29,9 +29,12 @@ class StateError(Exception):
 
 
 def editable_for(rule: dict) -> list[str]:
+    """A limit table rule edits its table (figures by lot area, width, height), never a single value."""
+    if rule.get("value_table"):
+        return [f for f in EDITABLE if f not in ("value", "value_by")]
     numeric = rule_fields.is_number(rule.get("value")) or bool(rule.get("value_by"))
     by_zone = numeric and rule.get("type") in ("min", "max")
-    return [f for f in EDITABLE if (f != "value" or numeric) and (f != "value_by" or by_zone)]
+    return [f for f in EDITABLE if (f != "value" or numeric) and (f != "value_by" or by_zone) and f != "value_table"]
 
 
 def _now() -> datetime:
