@@ -13,6 +13,7 @@ import { CARD_PAD, cardSx } from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { engineJson, getJobProject } from "@/lib/designguard";
 import { libraryName } from "@/lib/dgFormat";
+import { buildingClassLabel, buildingTypeLabel } from "@/lib/dgRules";
 import type { DgMeta, DgProject, DgResolvedMeasure, DgRuleRow } from "@/lib/dgTypes";
 import { actingUser, designguardStatus } from "@/lib/engine";
 import { getJob } from "@/lib/jobs";
@@ -114,6 +115,8 @@ export default async function DesignGuardWorkspacePage({ params }: { params: { r
               { label: "Council", value: lib("councils", project?.council) },
               { label: "Estate", value: lib("estates", project?.estate) },
               { label: "Client", value: lib("clients", project?.client) },
+              { label: "Building class", value: buildingClassLabel(project?.building_class) },
+              { label: "Building type", value: buildingTypeLabel(project?.building_type) },
             ]}
           />
         </Box>

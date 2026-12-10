@@ -53,6 +53,14 @@ const rows: Row[] = [
   ["global", "POST", "rules/sample-city-council/SCC-H-01/versions/2/submit", "designguard.rules.edit", "json"],
   ["global", "POST", "rules/sample-city-council/SCC-H-01/versions/2/validate", "designguard.rules.validate", "json"],
   ["global", "POST", "rules/sample-city-council/SCC-H-01/versions/2/reject", "designguard.rules.validate", "json"],
+  ["global", "POST", "rules/VIC", "designguard.rules.edit", "json"],
+  ["global", "POST", "rules/VIC/VIC-A5/verify", "designguard.rules.validate", "json"],
+  ["global", "GET", "sources", "designguard.view", "json"],
+  ["global", "GET", "sources/wa-rcodes-vol1-v3-2026-04-10", "designguard.view", "json"],
+  ["global", "POST", "sources", "designguard.rules.edit", "json"],
+  ["global", "PATCH", "sources/vic-vpp-54-03-vc282", "designguard.rules.edit", "json"],
+  ["global", "POST", "sources/vic-vpp-54-03-vc282/checked", "designguard.rules.edit", "json"],
+  ["global", "POST", "sources/vic-vpp-54-03-vc282/supersede", "designguard.rules.validate", "json"],
   ["global", "GET", "accuracy/runs", "designguard.view", "json"],
   ["global", "POST", "accuracy/runs", "designguard.view", "json"],
   ["global", "GET", "accuracy/runs/12", "designguard.view", "json"],
@@ -97,6 +105,15 @@ test("rule review paths reject bad ids and wrong methods", () => {
   expect(matchRule(GLOBAL_RULES, "GET", ["rules", "lib", "r1", "versions"])).toBe("method_not_allowed");
   expect(matchRule(GLOBAL_RULES, "PUT", ["rules", "lib", "r1"])).toBe("method_not_allowed");
   expect(matchRule(GLOBAL_RULES, "GET", ["rules", "lib", "r1", "versions", "1", "validate"])).toBe("method_not_allowed");
+});
+
+test("source paths reject bad ids and wrong methods", () => {
+  expect(matchRule(GLOBAL_RULES, "GET", ["sources", "Bad_ID"])).toBe("not_found");
+  expect(matchRule(GLOBAL_RULES, "POST", ["sources", "a-b", "delete"])).toBe("not_found");
+  expect(matchRule(GLOBAL_RULES, "DELETE", ["sources", "a-b"])).toBe("method_not_allowed");
+  expect(matchRule(GLOBAL_RULES, "PUT", ["sources"])).toBe("method_not_allowed");
+  expect(matchRule(GLOBAL_RULES, "GET", ["sources", "a-b", "checked"])).toBe("method_not_allowed");
+  expect(matchRule(GLOBAL_RULES, "GET", ["rules", "VIC", "VIC-A5", "verify"])).toBe("method_not_allowed");
 });
 
 test("rule ids need an alphanumeric character: no all-dots or all-punctuation segments", () => {

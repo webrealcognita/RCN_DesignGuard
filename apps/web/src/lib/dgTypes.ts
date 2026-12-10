@@ -31,6 +31,38 @@ export type DgMeta = {
   } & Record<string, unknown>;
   measures: Record<string, { label: string; unit: string }>;
   derived: Record<string, { label: string; unit: string }>;
+  /** Compliance database lists (engine app/main.py `/api/meta`). */
+  building_classes: string[];
+  building_types: string[];
+  rule_types: string[];
+  severities: string[];
+  applies_keys: string[];
+  value_by_keys: string[];
+  source_jurisdictions: string[];
+  source_statuses: string[];
+  /** Libraries a new rule may be added to. */
+  rule_libraries: { id: string; name: string; layer: string; status: string }[];
+};
+
+export type SourceStatus = "current" | "superseded";
+
+/** The register entry joined onto a rule. */
+export type DgSourceRef = {
+  id: string; title: string; issuer: string; edition: string; status: SourceStatus; superseded_by: string | null; url: string | null;
+};
+
+/** GET /api/sources (engine app/sources.py). Dates are ISO strings. */
+export type DgSource = DgSourceRef & {
+  jurisdiction: string;
+  published_on: string | null;
+  in_force_from: string | null;
+  notes: string;
+  checked_on: string | null;
+  checked_by: string | null;
+  created_at: string;
+  created_by: string;
+  updated_at: string;
+  updated_by: string;
 };
 
 export type DgEvidence = {
@@ -147,6 +179,10 @@ export type DgDetails = {
   density_code: string;
   drafter: string;
   revision: string;
+  /** NCC class ("1a", "2", ...) or empty when unknown. */
+  building_class: string;
+  /** "single-dwelling", "small-second-dwelling", "two-or-more-dwellings", "other" or empty. */
+  building_type: string;
 };
 
 /** A closed revision kept on the project (engine app/revisions.py). */
@@ -222,7 +258,21 @@ export type DgLibraryRule = {
   validated_by: string | null;
   validated_on: string | null;
   clause: string | null;
+  /** Free-text citation. The register entry is `source_ref`. */
   source: string | null;
+  type: string;
+  source_id: string | null;
+  source_ref: DgSourceRef | null;
+  edition: string | null;
+  last_verified_on: string | null;
+  last_verified_by: string | null;
+  stale: boolean;
+  stale_reason: string | null;
+  archived: boolean | null;
+  db_only: boolean;
+  value: number | null;
+  value_by: { key: string; values: Record<string, number> } | null;
+  applies_when: Record<string, string[]> | null;
 };
 
 /** GET /api/activity */
@@ -351,13 +401,15 @@ export type DgRuleLogEntry = {
 };
 
 /** One entry of a rule's version history (engine app/rule_versions.py). */
+export type RuleFieldValue = string | number | boolean | null | Record<string, unknown>;
+
 export type DgRuleVersion = {
   id: number;
   library_id: string;
   rule_id: string;
   version: number;
-  fields: Record<string, string | number | null>;
-  before: Record<string, string | number | null>;
+  fields: Record<string, RuleFieldValue>;
+  before: Record<string, RuleFieldValue>;
   status: RuleVersionStatus;
   effective_from: string | null;
   note: string;
@@ -370,6 +422,8 @@ export type DgRuleVersion = {
   validated_by: string | null;
   validated_by_id: string | null;
   validated_on: string | null;
+  verified_on?: string | null;
+  verified_by?: string | null;
 };
 
 export type DgRuleFile = {
@@ -392,14 +446,32 @@ export type DgRuleFile = {
   source: string | null;
   severity?: string;
   corrective_action?: string;
+  measure?: string;
+  patterns?: string[];
+  requirement?: string;
+  source_id?: string | null;
+  source_ref?: DgSourceRef | null;
+  edition?: string | null;
+  last_verified_on?: string | null;
+  last_verified_by?: string | null;
+  stale?: boolean;
+  stale_reason?: string | null;
+  archived?: boolean | null;
+  db_only?: boolean;
+  value_by?: { key: string; values: Record<string, number> } | null;
+  applies_when?: Record<string, string[]> | null;
+  /** File-only options (library JSON). */
+  on_breach?: string;
+  pass_note?: string;
 };
 
-/** GET /api/rules/{library_id}/{rule_id}. */
+/** GET /api/rules/{library_id}/{rule_id}. `file_rule` is null for a rule added in the app. */
 export type DgRuleDetail = {
   rule: DgRuleFile;
-  file_rule: DgRuleFile;
+  file_rule: DgRuleFile | null;
   versions: DgRuleVersion[];
   editable: string[];
+  verify: { allowed: boolean; reason: string | null };
 };
 
 export type DgGateSummary = {

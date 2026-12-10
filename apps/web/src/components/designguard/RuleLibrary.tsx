@@ -11,11 +11,12 @@ import KpiTile from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { formatStamp, libraryStatusNote, plural } from "@/lib/dgFormat";
-import type { DgLibrary, DgLibraryRule, DgMeta } from "@/lib/dgTypes";
+import { filterRules, inSegment, libraryStates, sourceLine, type RuleSeg } from "@/lib/dgRules";
+import type { DgLibrary, DgLibraryRule, DgMeta, DgSource } from "@/lib/dgTypes";
+import NewRuleForm from "./NewRuleForm";
 import Segments from "./Segments";
 import { Tag } from "./StatusTag";
-
-type Seg = "all" | "draft" | "validated" | "open";
+import AppButton from "@/components/ui/AppButton";
 
 const layerLabel = (l: string | null) => (l ? l.charAt(0).toUpperCase() + l.slice(1) : "Unlayered");
 // Library versions are free text ("2", "v2-training", "training-1"): only bare numbers get a "v".
@@ -25,6 +26,8 @@ const muted = { fontSize: 12.5, color: "var(--muted)", overflowWrap: "anywhere" 
 const statusTag = (r: DgLibraryRule) => (
   <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
     {r.validated ? <Tag tone="pass">Validated</Tag> : <Tag tone="neutral">Draft</Tag>}
+    {r.stale && <Tag tone="verify" title={r.stale_reason ?? undefined}>Stale</Tag>}
+    {r.archived && <Tag tone="neutral">Archived</Tag>}
     {r.open_version != null && <Tag tone="review">Change pending</Tag>}
   </Box>
 );
@@ -37,6 +40,29 @@ function Clause({ r }: { r: DgLibraryRule }) {
     <Box sx={{ minWidth: 0 }}>
       <Box sx={{ overflowWrap: "anywhere" }}>{r.clause ?? "No clause"}</Box>
       {r.source && <Box sx={muted}>{r.source}</Box>}
+      {r.value_by && <Box sx={muted}>Limit by {r.value_by.key}</Box>}
+    </Box>
+  );
+}
+
+/** The register entry the rule cites, its edition and whether the source has been replaced. */
+function Source({ r }: { r: DgLibraryRule }) {
+  if (!r.source_ref && !r.source_id) return <Box sx={muted}>No source recorded</Box>;
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ overflowWrap: "anywhere" }}>{sourceLine(r.source_ref, r.source_id)}</Box>
+      {r.edition && <Box sx={muted}>Edition used: {r.edition}</Box>}
+      {r.source_ref?.status === "superseded" && <Box sx={{ ...muted, color: "var(--verify)", fontWeight: 600 }}>Source replaced</Box>}
+    </Box>
+  );
+}
+
+function Verified({ r }: { r: DgLibraryRule }) {
+  if (!r.last_verified_on) return <Box sx={muted}>Not verified</Box>;
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Box>{formatStamp(r.last_verified_on)}</Box>
+      {r.last_verified_by && <Box sx={muted}>{r.last_verified_by}</Box>}
     </Box>
   );
 }
@@ -96,65 +122,69 @@ function Libraries({ meta }: { meta: DgMeta }) {
   );
 }
 
-/** Every rule the engine has loaded, filterable by validation status and layer. Each links to its review page. */
-export default function RuleLibrary({ rules, meta }: { rules: DgLibraryRule[]; meta: DgMeta }) {
-  const [seg, setSeg] = useState<Seg>("all");
+/** Every rule the engine has loaded, filterable by status, state and layer. Each links to its review page. */
+export default function RuleLibrary({
+  rules, meta, sources, canEdit,
+}: { rules: DgLibraryRule[]; meta: DgMeta; sources: DgSource[]; canEdit: boolean }) {
+  const [seg, setSeg] = useState<RuleSeg>("all");
   const [layer, setLayer] = useState("all");
+  const [state, setState] = useState("all");
+  const [adding, setAdding] = useState(false);
   const layers = useMemo(() => [...new Set(rules.map((r) => r.layer ?? ""))].sort(), [rules]);
-  const validated = rules.filter((r) => r.validated).length;
-  const pending = rules.filter((r) => r.open_version != null).length;
-  const inSeg = (r: DgLibraryRule) =>
-    seg === "all" || (seg === "open" ? r.open_version != null : (seg === "validated") === r.validated);
-  const shown = rules.filter(
-    (r) => inSeg(r) && (layer === "all" || (r.layer ?? "") === layer),
-  );
+  const states = useMemo(() => libraryStates(meta), [meta]);
+  const stateKeys = useMemo(() => [...new Set(rules.map((r) => (r.layer === "national" ? "national" : states.get(r.library_id) ?? "other")))].sort(), [rules, states]);
+  const stateLabel = (k: string) => (k === "national" ? "National" : k === "other" ? "Other" : meta.states[k] ?? k);
+  const count = (s: RuleSeg) => rules.filter((r) => inSegment(r, s)).length;
+  const validated = count("validated");
+  const stale = count("stale");
+  const shown = filterRules(rules, { seg, layer, state }, states);
+  const segments: { key: RuleSeg; label: string; count: number }[] = [
+    { key: "all", label: "All", count: rules.length },
+    { key: "draft", label: "Draft", count: rules.length - validated },
+    { key: "validated", label: "Validated", count: validated },
+    { key: "open", label: "Open change", count: count("open") },
+    { key: "stale", label: "Stale", count: stale },
+    { key: "archived", label: "Archived", count: count("archived") },
+  ];
+  const selectSx = { ...fieldSx, height: 36, width: 180, fontSize: 14, borderRadius: "999px" };
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
       <Box component="section" aria-label="Rule totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
         <KpiTile label="Rules loaded" value={rules.length} />
         <KpiTile label="Validated" value={validated} hint="Can raise a FAIL" tone="PASS" />
         <KpiTile label="Draft · awaiting reviewer" value={rules.length - validated} hint="Can only raise REVIEW" tone="REVIEW" />
+        <KpiTile label="Stale" value={stale} hint="Treated as draft until re-verified" tone="VERIFY" />
       </Box>
+      {adding && canEdit && <NewRuleForm meta={meta} sources={sources} onClose={() => setAdding(false)} />}
       <SectionCard
         title="Rules"
-        subtitle="Draft rules can only raise REVIEW, never FAIL."
+        subtitle="Draft and stale rules can only raise REVIEW, never FAIL."
         actions={
           <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
-            <Segments
-              label="Filter rules by status"
-              value={seg}
-              onChange={setSeg}
-              segments={[
-                { key: "all", label: "All", count: rules.length },
-                { key: "draft", label: "Draft", count: rules.length - validated },
-                { key: "validated", label: "Validated", count: validated },
-                { key: "open", label: "Open change", count: pending },
-              ]}
-            />
-            <Select
-              value={layer}
-              onChange={(e) => setLayer(e.target.value)}
-              SelectDisplayProps={{ "aria-label": "Layer" }}
-              MenuProps={menuProps}
-              sx={{ ...fieldSx, height: 36, width: 180, fontSize: 14, borderRadius: "999px" }}
-            >
-              <MenuItem value="all">All layers</MenuItem>
-              {layers.map((l) => (
-                <MenuItem key={l} value={l}>{layerLabel(l || null)}</MenuItem>
-              ))}
+            <Segments label="Filter rules by status" value={seg} onChange={setSeg} segments={segments} />
+            <Select value={state} onChange={(e) => setState(e.target.value)} SelectDisplayProps={{ "aria-label": "State" }} MenuProps={menuProps} sx={selectSx}>
+              <MenuItem value="all">All states</MenuItem>
+              {stateKeys.map((k) => <MenuItem key={k} value={k}>{stateLabel(k)}</MenuItem>)}
             </Select>
+            <Select value={layer} onChange={(e) => setLayer(e.target.value)} SelectDisplayProps={{ "aria-label": "Layer" }} MenuProps={menuProps} sx={selectSx}>
+              <MenuItem value="all">All layers</MenuItem>
+              {layers.map((l) => <MenuItem key={l} value={l}>{layerLabel(l || null)}</MenuItem>)}
+            </Select>
+            {canEdit && !adding && <AppButton size="small" variant="primary" onClick={() => setAdding(true)}>New rule</AppButton>}
           </Box>
         }
       >
         {shown.length === 0 ? (
-          <EmptyState icon="rules" title="No rules in this view" body="Try another status or layer." />
+          <EmptyState icon="rules" title="No rules in this view" body="Try another status, state or layer." />
         ) : (
-          <TableScroll minWidth={{ xs: 0, sm: 680 }} label="Rules">
+          <TableScroll minWidth={{ xs: 0, sm: 860 }} label="Rules">
             <Box component="table" sx={tableSx}>
               <Box component="thead" sx={{ display: { xs: "none", sm: "table-header-group" } }}>
                 <tr>
                   <th>Rule</th>
-                  <th>Clause / source</th>
+                  <th>Clause</th>
+                  <th>Source · edition</th>
+                  <th>Last verified</th>
                   <th>Layer · library</th>
                   <th style={{ width: 1 }}>Status</th>
                 </tr>
@@ -170,10 +200,14 @@ export default function RuleLibrary({ rules, meta }: { rules: DgLibraryRule[]; m
                       <Box component={NextLink} href={ruleHref(r)} sx={{ ...link, display: "block", fontWeight: 600, color: "var(--heading)", overflowWrap: "anywhere" }}>{r.title}</Box>
                       <Box sx={{ ...phoneOnly, mt: 1, display: { xs: "grid", sm: "none" }, gap: 0.75 }}>
                         <Clause r={r} />
+                        <Source r={r} />
+                        <Verified r={r} />
                         <Library r={r} />
                       </Box>
                     </td>
                     <Box component="td" sx={smUpCell}><Clause r={r} /></Box>
+                    <Box component="td" sx={smUpCell}><Source r={r} /></Box>
+                    <Box component="td" sx={smUpCell}><Verified r={r} /></Box>
                     <Box component="td" sx={smUpCell}><Library r={r} /></Box>
                     <Box component="td" sx={{ ...smUpCell, whiteSpace: "nowrap" }}>
                       {statusTag(r)}

@@ -128,10 +128,10 @@ test("validating an edit to a draft-library rule warns that it validates the who
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await signInAs(page, "drafter@rcn.test");
-  await page.goto("/designguard/rules/VIC/VIC-A5");
+  await page.goto("/designguard/rules/VIC/VIC-A6");
   const main = page.getByRole("main");
-  await main.getByLabel("Value", { exact: true }).fill("55");
-  await main.getByLabel("Reason for change").fill("Schedule allows 55%.");
+  await main.getByLabel("Value", { exact: true }).fill("25");
+  await main.getByLabel("Reason for change").fill("Schedule allows 25%.");
   await main.getByRole("button", { name: "Save change" }).click();
   await expect(main.getByText("Open change: version 1")).toBeVisible();
   await expect(main.getByText("Validating this change also validates the whole rule: it will be able to raise FAIL.")).toBeVisible();

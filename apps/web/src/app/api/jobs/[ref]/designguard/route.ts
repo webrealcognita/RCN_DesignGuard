@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: { ref: string } }
   }
 }
 
-const FIELDS = ["council", "estate", "client", "zone", "density_code", "drafter", "revision"] as const;
+const FIELDS = ["council", "estate", "client", "zone", "density_code", "drafter", "revision", "building_class", "building_type"] as const;
 
 /** Save the editable details. Name, state, address, suburb and lot come from the RDMS job, never the body. */
 export async function PUT(req: Request, { params }: { params: { ref: string } }) {

@@ -6,7 +6,7 @@ import RuleDetail from "@/components/designguard/RuleDetail";
 import BackLink from "@/components/designguard/guides/BackLink";
 import { requireSession } from "@/lib/auth/session";
 import { EngineError, engineJson } from "@/lib/designguard";
-import type { DgRuleDetail } from "@/lib/dgTypes";
+import type { DgRuleDetail, DgMeta, DgSource } from "@/lib/dgTypes";
 import { actingUser } from "@/lib/engine";
 import { can } from "@/lib/permissions";
 
@@ -18,11 +18,16 @@ export default async function RulePage({ params }: { params: { library: string; 
   if (!can(s, "designguard.view")) return <NoAccess permission="designguard.view" />;
 
   let detail: DgRuleDetail | null = null;
+  let sources: DgSource[] = [];
+  let meta: DgMeta | null = null;
   let error: string | null = null;
   try {
-    detail = await engineJson<DgRuleDetail>(
-      `/api/rules/${encodeURIComponent(params.library)}/${encodeURIComponent(params.rule)}`, actingUser(s),
-    );
+    const user = actingUser(s);
+    [detail, sources, meta] = await Promise.all([
+      engineJson<DgRuleDetail>(`/api/rules/${encodeURIComponent(params.library)}/${encodeURIComponent(params.rule)}`, user),
+      engineJson<DgSource[]>("/api/sources", user),
+      engineJson<DgMeta>("/api/meta", user),
+    ]);
   } catch (e) {
     console.error("DesignGuard rule load failed", e);
     error = e instanceof EngineError && e.status === 404
@@ -35,9 +40,11 @@ export default async function RulePage({ params }: { params: { library: string; 
     <Box sx={{ minWidth: 0 }}>
       <BackLink href="/designguard/rules">Rule library</BackLink>
       <PageHeader title="Rule review" subtitle="Propose a change, send it for validation and see who approved what." />
-      {detail ? (
+      {detail && meta ? (
         <RuleDetail
           detail={detail}
+          sources={sources}
+          meta={meta}
           canEdit={can(s, "designguard.rules.edit")}
           canValidate={can(s, "designguard.rules.validate")}
           userId={s.userId}

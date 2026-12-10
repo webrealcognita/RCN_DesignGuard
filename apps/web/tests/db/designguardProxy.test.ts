@@ -107,7 +107,7 @@ test("PUT details sends job fields from RDMS, not the body", async () => {
     .mockResolvedValueOnce(json(project))
     .mockResolvedValueOnce(json({ ...project, state: "VIC" }));
   const res = await putDetails(
-    req("PUT", { state: "NSW", name: "Hijack", council: "x", overlays: ["BAL"], drafter: "D" }),
+    req("PUT", { state: "NSW", name: "Hijack", council: "x", overlays: ["BAL"], drafter: "D", building_class: "1a", building_type: "single-dwelling" }),
     { params: { ref: REF } },
   );
   expect(res.status).toBe(200);
@@ -119,7 +119,7 @@ test("PUT details sends job fields from RDMS, not the body", async () => {
   expect(sent.state).toBe("VIC");
   expect(sent.state).toBe(job.state);
   expect(sent.name).toBe(job.title);
-  expect(sent).toMatchObject({ council: "x", overlays: ["BAL"], drafter: "D" });
+  expect(sent).toMatchObject({ council: "x", overlays: ["BAL"], drafter: "D", building_class: "1a", building_type: "single-dwelling" });
 });
 
 test("PUT details needs designguard.assess", async () => {

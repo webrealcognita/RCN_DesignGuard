@@ -25,6 +25,8 @@ const DETAILS = {
   zone: "GRZ1",
   overlays: [] as string[],
   density_code: "",
+  building_class: "1a",
+  building_type: "single-dwelling",
   drafter: "Dana Drafter (training)",
   revision: "B",
 };
