@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
+import DeleteJobButton from "@/components/DeleteJobButton";
 import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import DesignGuardPanel from "@/components/designguard/DesignGuardPanel";
@@ -73,7 +74,10 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
 
   return (
     <Box>
-      <PageHeader eyebrow={job.jobRef} title={job.title} subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`} />
+      <PageHeader
+        eyebrow={job.jobRef} title={job.title} subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`}
+        actions={can(s, "jobs.delete") ? <DeleteJobButton jobRef={job.jobRef} title={job.title} userName={s.name} /> : undefined}
+      />
       <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
         <SectionCard title="Job details">
           <FactGrid

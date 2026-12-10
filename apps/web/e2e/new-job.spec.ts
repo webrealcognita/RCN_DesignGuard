@@ -28,6 +28,27 @@ test("a taken job number shows the error and stays on the form", async ({ page }
   await expect(page.getByRole("alert").filter({ hasText: "already in use" })).toBeVisible();
 });
 
+test("reviewer deletes a job after confirming", async ({ page }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await page.goto("/jobs");
+  await page.getByRole("button", { name: "New job" }).click();
+  await fill(page, "Z8-0043-26", "E2E job to delete");
+  await expect(page).toHaveURL("/jobs/Z8-0043-26");
+  await page.getByRole("button", { name: "Delete job" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Z8-0043-26");
+  await dialog.getByRole("button", { name: "Delete job" }).click();
+  await expect(page).toHaveURL("/jobs");
+  await expect(page.getByRole("main").getByText("Z8-0043-26")).toHaveCount(0);
+});
+
+test("drafter sees no Delete job button", async ({ page }) => {
+  await signInAs(page, "drafter@rcn.test");
+  await page.goto("/jobs/A1-0001-26");
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete job" })).toHaveCount(0);
+});
+
 test("estimator does not see the New job button", async ({ page }) => {
   await signInAs(page, "estimator@rcn.test");
   await page.goto("/jobs");

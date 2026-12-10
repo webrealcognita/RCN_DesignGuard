@@ -7,6 +7,7 @@ const LABELS: Record<string, string> = {
   "auth.sign_out": "Signed out",
   "auth.sign_in_failed": "Failed sign-in",
   "job.create": "Created job",
+  "job.delete": "Deleted job",
 };
 
 /** Newest audit entries first, with a plain-language label (the action key when there is no label yet). */
