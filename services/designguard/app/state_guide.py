@@ -12,6 +12,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import measures, rule_fields, rules, value_table
@@ -22,6 +23,11 @@ KEY_LABEL = {"density_code": "Density code", "zone": "Zone", "building_type": "B
              "building_class": "Building class", "overlays_any": "Overlay", "council": "Council", "estate": "Estate",
              "client": "Client", "suburb": "Suburb", "state": "State"}
 STATUSES = ("validated", "draft", "stale")
+CELL_FONT, CELL_SIZE = "Helvetica", 7.4
+# The Rule column fits the longest rule ID on one line (IDs have no spaces to wrap at); the room comes out of the
+# Requirement column. Past the maximum (IDs of 30+ characters) the ID wraps.
+ID_COL_MIN, ID_COL_MAX = 40 * mm, 62 * mm
+CELL_PADDING = 12   # points: reportlab's default 6 left + 6 right
 
 
 def _library(state: str) -> dict | None:
@@ -139,6 +145,11 @@ def _p(text, style):
     return Paragraph(escape(str(text if text not in (None, "") else "-")).replace("\n", "<br/>"), style)
 
 
+def _id_col_width(entries: list[dict]) -> float:
+    w = max((stringWidth(e["id"], CELL_FONT, CELL_SIZE) for e in entries), default=0) + CELL_PADDING
+    return min(max(w, ID_COL_MIN), ID_COL_MAX)
+
+
 def _verify_note(t: dict, u: str | None) -> str:
     if not t.get("verify"):
         return ""
@@ -173,7 +184,7 @@ def state_guide_pdf(guide: dict, generated_by: str) -> bytes:
     h1 = ParagraphStyle("h1", parent=ss["Title"], fontSize=16, leading=19, alignment=0, textColor=MIDNIGHT, spaceAfter=2)
     h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontSize=11, leading=14, textColor=TEAL, spaceBefore=8)
     small = ParagraphStyle("s", parent=ss["Normal"], fontSize=8, leading=10, textColor=colors.HexColor("#4A5866"))
-    cell = ParagraphStyle("c", parent=ss["Normal"], fontSize=7.4, leading=9.1)
+    cell = ParagraphStyle("c", parent=ss["Normal"], fontName=CELL_FONT, fontSize=CELL_SIZE, leading=9.1)
     cellb = ParagraphStyle("cb", parent=cell, fontName="Helvetica-Bold")
     head = ParagraphStyle("hd", parent=cellb, textColor=colors.white)
 
@@ -204,7 +215,8 @@ def state_guide_pdf(guide: dict, generated_by: str) -> bytes:
              "until a qualified reviewer validates them; DesignGuard reports a draft rule's breach as REVIEW, never as a "
              "confirmed breach. Corrections are made on the rule page in DesignGuard, then this guide is generated again.",
              small)]
-    cols = [40, 30, 86, 24, 63, 30]   # mm, 273 in total
+    id_w = _id_col_width(guide["rules"] + guide["national"])   # same width in both tables
+    cols = [id_w, 30 * mm, 86 * mm - (id_w - ID_COL_MIN), 24 * mm, 63 * mm, 30 * mm]   # 273 mm in total
 
     def section(heading: str, entries: list[dict], empty: str):
         s.append(Paragraph(escape(heading), h2))
@@ -218,7 +230,7 @@ def state_guide_pdf(guide: dict, generated_by: str) -> bytes:
             item = e["title"] + (f"\n({ml})" if ml and ml.lower() not in e["title"].lower() else "")
             data.append([_p(e["id"], cell), _p(item, cell), _p(_requirement_text(e), cell), _p(e["applies"], cell),
                          _p(_source_text(e), cell), _p(status, cell)])
-        t = Table(data, colWidths=[c * mm for c in cols], repeatRows=1)
+        t = Table(data, colWidths=cols, repeatRows=1)
         t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), MIDNIGHT), ("VALIGN", (0, 0), (-1, -1), "TOP"),
                                ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#C5CDD6")),
                                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F6F8FA")])]))

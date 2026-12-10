@@ -65,6 +65,22 @@ def test_pdf_lists_rules_and_never_says_compliant():
     assert "compliant" not in text.lower()
 
 
+@pytest.mark.parametrize("state", ["NT", "SA", "NSW"])
+def test_pdf_shows_every_rule_id_on_one_line(state):
+    g = state_guide.state_guide(state)
+    lines = _text(state_guide.state_guide_pdf(g, "Riley Reviewer")).splitlines()
+    for r in g["rules"] + g["national"]:
+        assert any(r["id"] in line for line in lines), r["id"]
+
+
+def test_rule_column_fits_the_longest_id_within_limits():
+    entry = lambda i: {"id": i}  # noqa: E731
+    assert state_guide._id_col_width([entry("WA-RC-SITE-AREA")]) == state_guide.ID_COL_MIN
+    wide = state_guide._id_col_width([entry("NT-NTPS-FRONT-SETBACK-MRHR")])
+    assert state_guide.ID_COL_MIN < wide < state_guide.ID_COL_MAX
+    assert state_guide._id_col_width([entry("X" * 40)]) == state_guide.ID_COL_MAX
+
+
 def test_pdf_for_a_state_with_no_rules_says_so():
     empty = {**state_guide.state_guide("ACT"), "rules": []}   # every state has rules now
     text = _text(state_guide.state_guide_pdf(empty, "Riley Reviewer"))
