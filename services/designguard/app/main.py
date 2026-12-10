@@ -857,11 +857,14 @@ def guide_file(gid: str, user=require("designguard.view")):
 
 
 @app.get("/api/guides/{gid}/report.pdf")
-def guide_report(gid: str, user=require("designguard.view")):
+def guide_report(gid: str, code: Optional[str] = None, user=require("designguard.view")):
     g = _guide_call(guides.get, gid)
-    pdf = guide_report_mod.guide_report_pdf(g, user["name"] if user else "Standalone user")
+    if code is not None and code not in g.get("codes", []):
+        raise HTTPException(422, f"This guide has no density code {code}.")
+    pdf = guide_report_mod.guide_report_pdf(g, user["name"] if user else "Standalone user", code=code)
+    name = f"guide-check-{gid}" + (f"-{code}" if code else "")
     return Response(pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="guide-check-{gid}.pdf"'})
+                    headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
 
 
 @app.put("/api/guides/{gid}/rows")

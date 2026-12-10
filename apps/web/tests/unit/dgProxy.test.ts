@@ -181,6 +181,18 @@ test("forward passes the activity limit only", async () => {
   expect(fetchMock.mock.calls[0][0]).toBe("http://engine.test/api/activity?limit=5");
 });
 
+test("forward passes a valid density code to the guide report only", async () => {
+  fetchMock.mockImplementation(async () => new Response("%PDF", { status: 200 }));
+  await forward(get("http://web.test/x?code=R40&evil=1"), user, "/api/guides/g1/report.pdf", rule("binary"));
+  await forward(get("http://web.test/x?code=R40;drop"), user, "/api/guides/g1/report.pdf", rule("binary"));
+  await forward(get("http://web.test/x?code=R40"), user, "/api/projects/p/report.pdf", rule("binary"));
+  expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+    "http://engine.test/api/guides/g1/report.pdf?code=R40",
+    "http://engine.test/api/guides/g1/report.pdf",
+    "http://engine.test/api/projects/p/report.pdf",
+  ]);
+});
+
 test("forward passes multipart FormData unchanged", async () => {
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: "g" }), { status: 200 }));
   const form = new FormData();

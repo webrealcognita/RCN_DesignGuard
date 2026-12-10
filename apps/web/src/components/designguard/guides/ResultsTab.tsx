@@ -13,7 +13,7 @@ import {
 import type { DgGuide } from "@/lib/dgTypes";
 import { Tag } from "../StatusTag";
 import DecidePanel from "./DecidePanel";
-import { ConfirmDialog, useGuideAction } from "./shared";
+import { ConfirmDialog, GuideSelect, useGuideAction } from "./shared";
 
 export default function ResultsTab({
   g, canDecide, userName,
@@ -23,6 +23,7 @@ export default function ResultsTab({
   const [filter, setFilter] = useState<ResultFilter>("attention");
   const [open, setOpen] = useState<{ id: string; code: string } | null>(null);
   const [bulk, setBulk] = useState(false);
+  const [reportCode, setReportCode] = useState("");
   const accept = useGuideAction();
   const all = guideCells(g);
   const checked = all.some((c) => c.res);
@@ -55,7 +56,15 @@ export default function ResultsTab({
         title="Check results"
         actions={
           <Box role="group" aria-label="Filter results" sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, alignItems: "center" }}>
-            <AppButton size="small" component="a" href={reportUrl(g.id)} startIcon={<Icon name="download" size={14} />}>Download report (PDF)</AppButton>
+            {g.codes.length > 1 && (
+              <GuideSelect
+                compact id="report-code" label="Report density code" value={reportCode} onChange={setReportCode}
+                options={[{ value: "", label: "All codes" }, ...g.codes.map((c) => ({ value: c, label: `${c} only` }))]}
+              />
+            )}
+            <AppButton size="small" component="a" href={reportUrl(g.id, reportCode || undefined)} startIcon={<Icon name="download" size={14} />}>
+              Download report (PDF)
+            </AppButton>
             {canDecide && plain > 0 && (
               <AppButton size="small" variant="primary" onClick={() => { accept.setError(null); setBulk(true); }} startIcon={<Icon name="checkCircle" size={14} />}>
                 Accept all matches ({plain})

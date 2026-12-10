@@ -152,3 +152,31 @@ def test_report_lists_checklist_and_leaves_out_header_rows():
         text = " ".join(p.extract_text() or "" for p in pdf.pages)
     assert "Checklist 1" in text and "Decided 0/1" in text and "single house" in text
     assert "Deemed-to-Comply" not in text
+
+
+def _pdf_text(pdf: bytes) -> str:
+    with pdfplumber.open(io.BytesIO(pdf)) as doc:
+        return " ".join(p.extract_text() or "" for p in doc.pages)
+
+
+def test_report_header_names_the_density_codes_and_one_code_gives_a_short_report():
+    g = guides.compare(guide(row("r1", "Street Setbacks (minimum)", "Primary Street",
+                                 {"R20": "6.0m", "R40": "9.9m", "R60": "2.0m"}), codes=["R20", "R40", "R60"],
+                             dwelling="single house"))
+    full = _pdf_text(guide_report.guide_report_pdf(g, "Tester"))
+    assert "Density code R20, R40, R60" in full and "Decided 0/3" in full
+    short = _pdf_text(guide_report.guide_report_pdf(g, "Tester", code="R40"))
+    assert "(R40)" in short and "R40 (this report; the guide covers R20, R40, R60)" in short
+    assert "Decided 0/1" in short and "Differs 1" in short and "9.9m" in short and "6.0m" not in short
+
+
+def test_report_api_refuses_an_unknown_code():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    guides.save(guides.compare(guide(row("r1", "Street Setbacks (minimum)", "Primary Street", {"R20": "6.0m"}),
+                                     codes=["R20"])))
+    c = TestClient(app)
+    assert c.get("/api/guides/auto-1/report.pdf?code=R99").status_code == 422
+    r = c.get("/api/guides/auto-1/report.pdf?code=R20")
+    assert r.status_code == 200 and "guide-check-auto-1-R20.pdf" in r.headers["content-disposition"]

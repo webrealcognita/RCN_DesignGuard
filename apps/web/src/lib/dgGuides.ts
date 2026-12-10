@@ -114,4 +114,5 @@ export async function dgCall<T = unknown>(
 }
 
 /** The comparison report (PDF) for a guide, through the web proxy. */
-export const reportUrl = (id: string) => `/api/designguard/guides/${encodeURIComponent(id)}/report.pdf`;
+export const reportUrl = (id: string, code?: string) =>
+  `/api/designguard/guides/${encodeURIComponent(id)}/report.pdf${code ? `?code=${encodeURIComponent(code)}` : ""}`;

@@ -68,6 +68,7 @@ export default defineConfig({
         DG_GUIDES: path.join(DG_TMP, "guides"),
         DG_PUBLISHED_RULES: path.join(DG_TMP, "published_rules"),
         DG_REFERENCE_FILE: REFERENCE_FILE,
+        DG_REFERENCE_VERIFY_FILE: path.join(DG_TMP, "reference", "wa_rcodes_vol1.verify.json"),
       },
     },
   ],
