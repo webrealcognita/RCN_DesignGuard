@@ -25,6 +25,7 @@ issue, rule/clause, design value, location on drawing and corrective action.
 - Web pages for these: Rule library (`/designguard/rules`, filters, New rule), rule page (source panel, edit form, Re-verify), Sources (`/designguard/sources`); logic in `apps/web/src/lib/dgRules.ts`; job Details carry `building_class`/`building_type`
 - `services/designguard/app/gate.py` + `services/designguard/samples/demo/expected.json` — Gate 2 accuracy runs (test cases + demo drawings; false passes, missed and errors block the gate)
 - `services/designguard/app/guide_report.py` — comparison PDF for a compliance guide (`GET /api/guides/{gid}/report.pdf`, designguard.view); web button "Download report (PDF)" on the guide header and Results tab, via the proxy allow-list
+- `services/designguard/app/state_guide.py` — State guides: one compliance guide per state/territory generated from `rules/states/<STATE>.json` + national rules (`GET /api/state-guides[/{state}[/guide.pdf]]`, designguard.view); web `/designguard/state-guides`. Corrections go through rule versions, never a separate guide copy
 - `services/designguard/app/revisions.py` — drawing revisions (`start`, `current_label`, `compare`); `storage._with_revisions` makes `revision` always the effective label
 - `services/designguard/static/` — no build step; `app.js` talks to `/api/*`
 - `services/designguard/quality_gate/` — RCN AI Quality Gate (sister product: client redlines → change register → drafting → AI check →

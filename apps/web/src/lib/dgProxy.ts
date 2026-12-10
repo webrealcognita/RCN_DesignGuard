@@ -67,6 +67,7 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("GET", RULE, VIEW),
   rule("POST", `rules/${RID}`, "designguard.rules.edit"),
   rule("POST", `${RULE}/verify`, "designguard.rules.validate"),
+  rule("GET", "state-guides/(ACT|NSW|NT|QLD|SA|TAS|VIC|WA)/guide\\.pdf", VIEW, "binary"),
   rule("GET", "sources", VIEW),
   rule("GET", `sources/${GID}`, VIEW),
   rule("POST", "sources", "designguard.rules.edit"),

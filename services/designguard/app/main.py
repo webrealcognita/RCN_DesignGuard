@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
@@ -546,6 +546,24 @@ class SupersedeIn(BaseModel):
     superseded_by: str = Field(max_length=80)
     note: str = Field(min_length=1, max_length=500)
     by: str = Field("", max_length=120)
+
+
+@app.get("/api/state-guides")
+def list_state_guides(user=require("designguard.view")):
+    return state_guide.state_guides()
+
+
+@app.get("/api/state-guides/{state}")
+def get_state_guide(state: str, user=require("designguard.view")):
+    return _rule_call(state_guide.state_guide, state)
+
+
+@app.get("/api/state-guides/{state}/guide.pdf")
+def state_guide_pdf(state: str, user=require("designguard.view")):
+    g = _rule_call(state_guide.state_guide, state)
+    pdf = state_guide.state_guide_pdf(g, user["name"] if user else "Standalone user")
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="state-guide-{g["state"]}.pdf"'})
 
 
 @app.get("/api/sources")

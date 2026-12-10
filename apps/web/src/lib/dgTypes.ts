@@ -521,3 +521,35 @@ export type DgCompare = {
   measures: { key: string; label: string; unit: string; from: number | null; to: number | null; changed: boolean }[];
   findings: { new: DgCompareRow[]; resolved: DgCompareRow[]; changed: DgCompareRow[]; unchanged: DgCompareRow[] };
 };
+
+/** GET /api/state-guides[/{state}] (engine app/state_guide.py): a state's guide, generated from its rule library. */
+export type DgStateGuideCounts = { rules: number; validated: number; draft: number; stale: number };
+export type DgStateGuideSummary = {
+  state: string;
+  name: string;
+  library: { id: string; name?: string; status?: string; version?: string; source?: string } | null;
+  counts: DgStateGuideCounts;
+};
+export type DgStateGuideRule = {
+  section: "state" | "national";
+  library_id: string;
+  id: string;
+  title: string;
+  type: string | null;
+  measure: string | null;
+  measure_label: string | null;
+  unit: string | null;
+  requirement: string;
+  table_key: string | null;
+  table: { key: string; value: number; text: string }[] | null;
+  applies: string;
+  clause: string | null;
+  source: DgSourceRef | null;
+  status: "validated" | "draft" | "stale";
+  status_text: string;
+  open_version: boolean;
+  on_breach_verify: boolean;
+  explanation: string | null;
+  corrective_action: string | null;
+};
+export type DgStateGuide = DgStateGuideSummary & { rules: DgStateGuideRule[]; national: DgStateGuideRule[]; national_counts: DgStateGuideCounts };

@@ -232,7 +232,7 @@ test("compliance database pages fit at 375, 768, 1024 and 1440", async ({ page }
   await signInAs(page, "reviewer@rcn.test");
   const urls: [string, string][] = [
     ["rules", "/designguard/rules"], ["sources", "/designguard/sources"], ["rule", "/designguard/rules/VIC/VIC-A5"],
-    ["details", "/jobs/A1-0002-26/designguard"],
+    ["details", "/jobs/A1-0002-26/designguard"], ["state-guides", "/designguard/state-guides"], ["state-guide", "/designguard/state-guides/WA"],
   ];
   for (const w of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width: w, height: 900 });
@@ -244,11 +244,11 @@ test("compliance database pages fit at 375, 768, 1024 and 1440", async ({ page }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} at ${w}`).toBe(true);
     }
   }
-  // The six section tabs all show their full label on a phone.
+  // The seven section tabs all show their full label on a phone.
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/designguard/sources");
   const tabs = page.getByRole("navigation", { name: "DesignGuard sections" });
-  for (const label of ["Overview", "Actions", "Rule library", "Sources", "Accuracy", "Compliance guides"]) {
+  for (const label of ["Overview", "Actions", "Rule library", "Sources", "Accuracy", "Compliance guides", "State guides"]) {
     const link = tabs.getByRole("link", { name: label, exact: true });
     await expect(link).toBeVisible();
     expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${label} tab is not cut off`).toBe(true);
