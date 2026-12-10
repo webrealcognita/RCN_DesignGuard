@@ -12,7 +12,7 @@ test("seed is idempotent", async () => {
   await seed(db, PW);
   expect(await db.job.count()).toBe(10);
   expect(await db.user.count()).toBe(3);
-  expect(await db.permission.count()).toBe(11);
+  expect(await db.permission.count()).toBe(12);
 });
 
 test("every seeded name is labelled training", async () => {
@@ -37,8 +37,8 @@ test("job refs are RDMS format and revisions link", async () => {
 test("role permissions match the brief", async () => {
   const roles = await db.role.findMany({ include: { permissions: true } });
   const by = Object.fromEntries(roles.map((r) => [r.key, r.permissions.map((p) => p.permissionKey).sort()]));
-  expect(by.reviewer).toHaveLength(11);
-  expect(by.drafter).toEqual(["designguard.assess", "designguard.rules.edit", "designguard.view", "jobs.view", "qg.view"]);
+  expect(by.reviewer).toHaveLength(12);
+  expect(by.drafter).toEqual(["designguard.assess", "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.view"]);
   expect(by.estimator).toEqual(["jobs.view"]);
 });
 

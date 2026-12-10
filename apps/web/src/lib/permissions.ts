@@ -1,5 +1,6 @@
 export const PERMISSIONS = {
   "jobs.view": "View jobs",
+  "jobs.create": "Create jobs",
   "audit.view": "View activity",
   "designguard.view": "Open DesignGuard",
   "designguard.assess": "Run DesignGuard assessments",

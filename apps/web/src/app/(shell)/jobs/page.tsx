@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import InputAdornment from "@mui/material/InputAdornment";
 import OutlinedInput from "@mui/material/OutlinedInput";
 import NextLink from "next/link";
+import NewJobPanel from "@/components/NewJobPanel";
 import NoAccess from "@/components/NoAccess";
 import PageHeader from "@/components/PageHeader";
 import { Tag } from "@/components/designguard/StatusTag";
@@ -107,6 +108,7 @@ export default async function JobsPage({ searchParams }: { searchParams: { q?: s
   return (
     <Box>
       <PageHeader title="Jobs" subtitle="RDMS jobs. Open one to see its details, revisions and DesignGuard assessment." />
+      {can(s, "jobs.create") && <NewJobPanel />}
       <SectionCard
         title={q ? `Jobs matching “${q}”` : "All jobs"}
         subtitle={jobs.length === PAGE ? `Showing the first ${PAGE}. Refine the search to narrow the list.` : plural(jobs.length, "job")}

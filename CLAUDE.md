@@ -8,6 +8,7 @@ issue, rule/clause, design value, location on drawing and corrective action.
 ## Commands
 - Web: `cd apps/web; npm run dev` (http://127.0.0.1:3000) | `npm test` | `npm run test:db` | `npm run test:e2e`; also `npm run typecheck`, `npm run lint`, `npm run build`.
 - Engine: needs `docker compose up -d db`. `cd services/designguard; python run.py` (needs `DG_DATABASE_URL`; http://127.0.0.1:8765; `--reload` for dev); `python -m pytest -q` (needs `DG_TEST_DATABASE_URL`; must stay green); regenerate samples: `python scripts/make_samples.py`.
+- Clear every job (engine projects, files, activity; keeps users/customers/guides/rules): `cd apps/web; npx tsx --conditions=react-server scripts/clearJobs.ts --yes` (refuses without `--yes`). Docker: `docker compose --profile demo build demo`, then `docker compose --profile demo run --rm demo sh -c "npx tsx --conditions=react-server scripts/clearJobs.ts --yes"`. Jobs are created in the web app (Jobs → New job, permission `jobs.create`) until they come from RDMS.
 - Stack: `docker compose up -d --build` (db on 127.0.0.1:5433, web on 127.0.0.1:3000, engine internal only).
 
 ## Architecture
