@@ -57,7 +57,12 @@ def library_files(p: dict):
 
 def load_for_project(p: dict):
     """The rules a project is assessed against: archived rules are withdrawn."""
-    return [r for r in _load(library_files(p)) if not r.get("archived")]
+    return [r for r in _load(library_files(p)) if not r.get("archived") and not _pending_only(r)]
+
+
+def _pending_only(r: dict) -> bool:
+    """An app-added rule whose versions are all dated in the future: it has no content to assess yet."""
+    return bool(r.get("db_only")) and r.get("rule_version") is None and r.get("open_version") is None
 
 
 def load_all(apply_versions: bool = True):

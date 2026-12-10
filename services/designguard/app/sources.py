@@ -136,6 +136,12 @@ def create(data: dict, by: dict) -> dict:
     return _public(res)
 
 
+def _cited(sid: str) -> bool:
+    """Whether any rule (library file or rule version) cites this source."""
+    from . import rules  # rules imports this module
+    return any(r.get("source_id") == sid for r in rules.load_all())
+
+
 def update(sid: str, changes: dict, by: dict) -> dict:
     name = _name(by)
     if not changes:
@@ -145,7 +151,10 @@ def update(sid: str, changes: dict, by: dict) -> dict:
         if k in values and not values[k]:
             raise ValueError(f"'{k}' must be non-empty text.")
     with get_engine().begin() as conn:
-        _row(conn, sid, lock=True)
+        current = _row(conn, sid, lock=True)
+        if "edition" in values and values["edition"] != current.edition and _cited(sid):
+            raise StateError("A rule cites this source, so its edition cannot be edited in place. "
+                             "Add the new edition as a new source and mark this one superseded.")
         res = conn.execute(t.update().where(t.c.id == sid).values(**values, updated_at=_now(), updated_by=name)
                            .returning(*t.c)).one()
     _record(f"{name} edited source {sid} ({', '.join(values)})", by)

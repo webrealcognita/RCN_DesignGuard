@@ -18,7 +18,9 @@ from .db import get_engine, rule_versions as t
 EDITABLE = ("title", "value", "value_by", "clause", "source", "source_id", "edition", "applies_when",
             "corrective_action", "severity", "archived")
 OPEN = ("draft", "reviewed")
-HELD_FROM_DRAFTS = ("archived",)  # only a validated version can withdraw a rule: a draft never removes a check
+# Only a validated version can withdraw a rule or narrow where it applies: a draft never removes a check.
+# Rules added in the app (db_only) have no validated base to protect and keep their own draft applies_when.
+HELD_FROM_DRAFTS = ("archived", "applies_when")
 log = logging.getLogger(__name__)
 
 
@@ -309,8 +311,11 @@ def overlay(rule: dict, library_id: str, today: date, rows: list[dict] | None = 
     if rule.get("validated"):
         return {**out, **_last_verified(rule)}
     if open_row:
-        held = {k: v for k, v in open_row["fields"].items() if k not in HELD_FROM_DRAFTS}
+        held = {k: v for k, v in open_row["fields"].items()
+                if k not in HELD_FROM_DRAFTS or (k == "applies_when" and rule.get("db_only"))}
         return {**out, **held, "validated": False}
+    if rule.get("db_only") and rows:  # only a validated version that has not taken effect yet: list it, never assess it
+        return {**out, **rows[0]["fields"], "validated": False}
     return out
 
 

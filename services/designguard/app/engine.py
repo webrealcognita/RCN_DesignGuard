@@ -182,7 +182,11 @@ def evaluate_rule(rule: dict, M: dict, texts: dict, project: dict | None = None)
 
 def _evaluate(rule: dict, M: dict, texts: dict, stale_reason: str | None = None) -> dict:
     base = _base(rule)
-    t = rule["type"]
+    t = rule.get("type")
+    if not t:
+        return base | {"status": "VERIFY", "requirement": "-", "actual": "-", "evidence": [],
+                       "explanation": "Rule configuration error: the rule has no type.",
+                       "corrective_action": "Fix the rule library entry."}
     clause = rule.get("clause", "the requirement")
     draft_note = (" This rule is a DRAFT that has not yet been validated by a qualified reviewer, so this is a "
                   "potential issue for professional assessment, not a confirmed breach.")

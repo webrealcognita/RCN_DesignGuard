@@ -172,6 +172,15 @@ test("sources page: add, edit, then mark superseded makes a citing rule stale", 
   await expect(rmain.getByText("Validated by Riley Reviewer (training)").first()).toBeVisible();
   await expect(rmain.getByText("Stale", { exact: true })).toHaveCount(0);
 
+  // A cited source's edition cannot be edited in place; the refusal is shown.
+  await reviewer.goto("/designguard/sources");
+  await oldRow().getByRole("button", { name: `Edit ${slug(OLD_TITLE)}` }).click();
+  await rmain.getByLabel("Edition", { exact: true }).fill("2025 edition (quietly changed)");
+  await rmain.getByRole("button", { name: "Save source" }).click();
+  await expect(rmain.getByRole("alert").filter({ hasText: "Add the new edition as a new source and mark this one superseded" })).toBeVisible();
+  await rmain.getByRole("button", { name: "Cancel" }).click();
+  await expect(oldRow()).toContainText("2025 edition (amended)");
+
   // Supersede the old source: needs a replacement and a reason.
   await reviewer.goto("/designguard/sources");
   await oldRow().getByRole("button", { name: `Mark ${slug(OLD_TITLE)} superseded` }).click();
