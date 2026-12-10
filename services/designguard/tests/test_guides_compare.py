@@ -105,6 +105,10 @@ def test_units_normalised():
     assert guides.parse_value("0.75 m") == (0.75, "m")
     assert guides.parse_value("50 %") == (50.0, "%")
     assert guides.parse_value("9.0m(Cat C)") == (9.0, "m")
+    # "m2" typed with a plain 2 is a unit, not a second figure
+    assert guides.parse_value("580m2") == (580.0, "m2")
+    assert guides.parse_value("1,200 m2") == (1200.0, "m2")
+    assert guides.parse_value("20m2 (Direct access from living area)") == (20.0, "m2")
     assert guides.parse_value("2.0m (1.5m–2.5m per R-MD code)") is None
     assert guides.parse_value(None) is None and guides.parse_value("N/A") is None
 

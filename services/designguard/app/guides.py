@@ -240,6 +240,7 @@ def parse_value(text: str | None) -> tuple[float, str] | None:
     """A single figure with its unit, normalised to m / m2 / %. Ranges, several figures or text -> None."""
     if not text:
         return None
+    text = re.sub(r"(?<=[\d\s])m2\b", "m²", text, flags=re.I)  # the "2" of a typed "m2" is not a second figure
     nums = re.findall(_NUM, text)
     if len(nums) != 1:
         return None
