@@ -7,6 +7,8 @@ Status meanings (core invariant - do not weaken):
   PASS    evidence meets the rule (indicative only when the rule is a draft)
 A stale validated rule (source superseded, or not re-verified in time) is evaluated as a draft, with the reason.
 A rule whose limit depends on a project value (`value_by`) is VERIFY while that value is unknown.
+A min/max rule with `on_breach: "VERIFY"` uses its limit as a safe bound: met -> PASS (with `pass_note`), not met ->
+VERIFY with `verify_action` (never REVIEW/FAIL), because the real requirement depends on data the job lacks.
 The engine never declares a design "compliant".
 """
 import re
@@ -228,9 +230,17 @@ def _evaluate(rule: dict, M: dict, texts: dict, stale_reason: str | None = None)
         base |= {"actual": fmt(actual, u), "evidence": m.get("evidence", [])}
         if ok:
             expl = f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, meeting the {base['requirement']} required by {clause}{limit_note}."
+            if rule.get("pass_note"):
+                expl += " " + rule["pass_note"]
             if not rule["validated"]:
                 expl += draft_pass
             return base | {"status": "PASS", "explanation": expl, "corrective_action": ""}
+        if rule.get("on_breach") == "VERIFY":   # the limit is a safe bound; short of it, the requirement needs data we lack
+            expl = (f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, "
+                    f"{'below' if is_min else 'above'} {fmt(limit, u)}. Compliance with {clause} cannot be "
+                    f"confirmed from the drawings. {rule.get('explanation', '')}").rstrip()
+            return base | {"status": "VERIFY", "explanation": expl, "corrective_action": rule.get(
+                "verify_action", "Confirm the information the requirement depends on, then re-run the assessment.")}
         diff_u = "percentage points" if u == "%" else u
         expl = (f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, which is "
                 f"{fmt(abs(actual - limit), diff_u)} {'below the minimum' if is_min else 'above the maximum'} "

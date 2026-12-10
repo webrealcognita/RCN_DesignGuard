@@ -73,12 +73,16 @@ def test_new_fields_accepted_and_editable(src):
 
 
 def test_value_by_clears_value_and_back(src):
-    v = rv.propose("VIC", "VIC-A5", _rule("VIC-A5"), {"value_by": {"key": "zone", "values": {"GRZ*": 65}}}, "zones", A)
-    assert v["fields"]["value"] is None and v["log"][-1]["before"]["value"] == 60
-    r = _rule("VIC-A5")
-    assert r["value"] is None and r["value_by"]["values"] == {"GRZ*": 65}
-    v = rv.propose("VIC", "VIC-A5", r, {"value": 61}, "back to one value", A)
+    r = _rule("VIC-A5")  # the library file gives VIC-A5 limits by zone (Table A2-5)
+    zones = r["value_by"]
+    assert r.get("value") is None and zones["values"]["GRZ*"] == 65
+    v = rv.propose("VIC", "VIC-A5", r, {"value": 61}, "one value", A)
     assert v["fields"]["value"] == 61 and v["fields"]["value_by"] is None
+    assert v["log"][-1]["before"]["value_by"] == zones
+    r = _rule("VIC-A5")
+    assert r["value"] == 61 and r["value_by"] is None
+    v = rv.propose("VIC", "VIC-A5", r, {"value_by": {"key": "zone", "values": {"GRZ*": 66}}}, "zones again", A)
+    assert v["fields"]["value"] is None and v["fields"]["value_by"]["values"] == {"GRZ*": 66}
 
 
 # ---------------------------------------------------------------- value_by in the engine

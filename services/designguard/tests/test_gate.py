@@ -50,7 +50,7 @@ def test_draft_edit_shows_as_false_pass(tmp_path):
     cases = tmp_path / "cases.json"
     cases.write_text(json.dumps([{
         "name": "Coverage over the state limit", "manual": {"site_area_m2": 500, "building_footprint_m2": 320},
-        "project": {"state": "VIC", "zone": "GRZ1", "overlays": []}, "expect": {"VIC-A5": "REVIEW"}}]))
+        "project": {"state": "VIC", "zone": "NRZ1", "overlays": []}, "expect": {"VIC-A5": "REVIEW"}}]))  # NRZ max 60%
     demo = tmp_path / "expected.json"
     demo.write_text("[]")
     first = gate.run("Tester", cases_path=cases, demo_path=demo)

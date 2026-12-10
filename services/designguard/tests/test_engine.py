@@ -96,13 +96,13 @@ DEMO_PROJECT = {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1"
                 "estate": "riverbend-estate", "client": "demo-builder"}
 # demo ref -> expected status per rule (estate/council rules are training libraries = validated; state VIC is draft)
 DEMO_EXPECT = {
-    "A1-0101-26": {"RB-3.1": "FAIL", "SCC-S-01": "PASS"},
+    "A1-0101-26": {"RB-3.1": "FAIL", "SCC-S-01": "PASS", "VIC-A2-1": "VERIFY"},
     "A1-0102-26": {"SCC-H-01": "FAIL", "VIC-GRZ-H": "PASS"},
-    "A1-0103-26": {"RB-2.4": "FAIL", "VIC-A5": "REVIEW"},
+    "A1-0103-26": {"RB-2.4": "FAIL", "VIC-A5": "PASS"},
     "A1-0104-26": {"SCC-H-01": "VERIFY", "VIC-GRZ-H": "VERIFY"},
     "A1-0105-26": {"SYS-CONFLICT": "VERIFY", "RB-2.4": "VERIFY"},
     "A1-0106-26": {"DB-02": "FAIL", "DB-04": "VERIFY"},
-    "A1-0107-26": {},
+    "A1-0107-26": {"VIC-A5": "PASS", "VIC-A2-1": "PASS"},
 }
 
 
@@ -122,3 +122,28 @@ def test_demo_cases_produce_expected_statuses(ref):
     else:
         assert r["outcome"] != "NO_BREACHES"
     assert "compliant" not in r["outcome_text"].lower()
+
+
+def _setback_rule(**kw):
+    return {"id": "T-SB", "title": "Street setback", "type": "min", "measure": "front_setback_m", "value": 6,
+            "on_breach": "VERIFY", "severity": "high", "clause": "Standard X", "validated": True,
+            "explanation": "The minimum depends on the abutting buildings.", "pass_note": "6 m is the largest minimum.",
+            "verify_action": "Confirm the abutting setbacks.", "corrective_action": "Move the building back.", **kw}
+
+
+def _front(v):
+    return {"front_setback_m": {"label": "Front setback", "unit": "m", "value": v, "source": "manual", "evidence": []}}
+
+
+@pytest.mark.parametrize("validated", [True, False])
+def test_on_breach_verify_never_fails_or_reviews(validated):
+    f = engine.evaluate_rule(_setback_rule(validated=validated), _front(5.0), {})
+    assert f["status"] == "VERIFY"
+    assert "abutting buildings" in f["explanation"] and "5 m" in f["explanation"]
+    assert f["corrective_action"] == "Confirm the abutting setbacks."
+
+
+def test_on_breach_verify_passes_at_limit_with_note_and_missing_is_verify():
+    f = engine.evaluate_rule(_setback_rule(), _front(6.0), {})
+    assert f["status"] == "PASS" and "6 m is the largest minimum." in f["explanation"]
+    assert engine.evaluate_rule(_setback_rule(), _front(None), {})["status"] == "VERIFY"
