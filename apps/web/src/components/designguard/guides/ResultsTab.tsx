@@ -8,23 +8,32 @@ import EmptyState from "@/components/ui/EmptyState";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { tableSx } from "@/components/ui/TableScroll";
 import {
-  cellFilter, DECISION_LABEL, FILTERS, guideCells, isDecided, reportUrl, RESULT_LABEL, RESULT_TONE, unitSuffix, type ResultFilter,
+  cellFilter, dgCall, DECISION_LABEL, FILTERS, guideCells, isDecided, isPlainMatch, reportUrl, RESULT_LABEL, RESULT_TONE, unitSuffix, type ResultFilter,
 } from "@/lib/dgGuides";
 import type { DgGuide } from "@/lib/dgTypes";
 import { Tag } from "../StatusTag";
 import DecidePanel from "./DecidePanel";
+import { ConfirmDialog, useGuideAction } from "./shared";
 
 export default function ResultsTab({
-  g, canDecide, onSaved,
+  g, canDecide, userName,
 }: {
-  g: DgGuide; canDecide: boolean; onSaved: () => void;
+  g: DgGuide; canDecide: boolean; userName: string;
 }) {
   const [filter, setFilter] = useState<ResultFilter>("attention");
   const [open, setOpen] = useState<{ id: string; code: string } | null>(null);
+  const [bulk, setBulk] = useState(false);
+  const accept = useGuideAction();
   const all = guideCells(g);
   const checked = all.some((c) => c.res);
   const list = all.filter(cellFilter(filter));
   const current = open ? all.find((c) => c.r.id === open.id && c.code === open.code) : undefined;
+  const plain = all.filter(isPlainMatch).length;
+  const doAccept = () =>
+    void accept.run(
+      async () => (await dgCall(`guides/${encodeURIComponent(g.id)}/accept-matches`, "POST", { by: "" })).error ?? null,
+      () => setBulk(false),
+    );
 
   if (!checked) {
     return (
@@ -47,6 +56,11 @@ export default function ResultsTab({
         actions={
           <Box role="group" aria-label="Filter results" sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, alignItems: "center" }}>
             <AppButton size="small" component="a" href={reportUrl(g.id)} startIcon={<Icon name="download" size={14} />}>Download report (PDF)</AppButton>
+            {canDecide && plain > 0 && (
+              <AppButton size="small" variant="primary" onClick={() => { accept.setError(null); setBulk(true); }} startIcon={<Icon name="checkCircle" size={14} />}>
+                Accept all matches ({plain})
+              </AppButton>
+            )}
             {FILTERS.map(([k, l]) => (
               <AppButton key={k} size="small" aria-pressed={filter === k} variant={filter === k ? "primary" : "secondary"} onClick={() => setFilter(k)}>{l}</AppButton>
             ))}
@@ -105,6 +119,22 @@ export default function ResultsTab({
           </TableScroll>
         )}
       </SectionCard>
+      <ConfirmDialog
+        open={bulk}
+        title={`Accept ${plain} matching figure${plain === 1 ? "" : "s"}?`}
+        body={
+          <>
+            Every undecided figure that matches the R-Codes is recorded as accepted under your name. Figures whose guide text adds a
+            variation (for example &ldquo;2.0m (1.5m under LPP 3.3.22)&rdquo;) are left for you to decide one by one.
+          </>
+        }
+        confirmLabel="Accept matches"
+        userName={userName}
+        busy={accept.busy}
+        error={accept.error}
+        onClose={() => setBulk(false)}
+        onConfirm={doAccept}
+      />
     </Box>
   );
 }

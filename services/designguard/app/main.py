@@ -758,6 +758,7 @@ class GuideEditIn(BaseModel):
     authority_slug: Optional[str] = Field(None, max_length=80)
     state: Optional[str] = None
     links: Optional[list[dict]] = None
+    dwelling: Optional[str] = Field(None, max_length=40)
 
 
 def _check_guide_fields(authority, authority_slug, state) -> None:
@@ -835,7 +836,7 @@ def edit_guide(gid: str, body: GuideEditIn, user=require("designguard.guide.veri
     _check_guide_fields(body.authority, body.authority_slug, body.state)
     links = None if body.links is None else _clean_links(body.links)
     g = _guide_call(guides.update_meta, gid, by, name=body.name, links=links, authority=body.authority,
-                    authority_slug=body.authority_slug, state=body.state)
+                    authority_slug=body.authority_slug, state=body.state, dwelling=body.dwelling)
     activity.record("guide_edit", f'{by} edited the details of "{g["name"]}"', actor=actor(user))
     return g
 
@@ -886,6 +887,14 @@ def review_guide_cell(gid: str, body: ReviewIn, user=require("designguard.guide.
                     value=body.value, citation=body.citation, note=body.note)
     activity.record("guide_review", f'{by} decided {body.row_id} {body.code} ({body.decision}) in "{g["name"]}"', actor=actor(user))
     return g
+
+
+@app.post("/api/guides/{gid}/accept-matches")
+def accept_guide_matches(gid: str, body: ByIn, user=require("designguard.guide.verify")):
+    by = reviewer_name(user, body.by)
+    g, n = _guide_call(guides.accept_matches, gid, by)
+    activity.record("guide_review", f'{by} accepted {n} figure(s) matching the R-Codes in "{g["name"]}"', actor=actor(user))
+    return g | {"accepted": n}
 
 
 @app.post("/api/guides/{gid}/publish")

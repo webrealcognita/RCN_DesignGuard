@@ -6,7 +6,14 @@ export const RESULT_LABEL: Record<GuideCellStatus, string> = {
   source_needed: "Source needed",
   needs_judgement: "Needs judgement",
   not_in_reference: "Not in reference",
+  checklist: "Checklist (no figure)",
 };
+
+export const DWELLINGS = [
+  { value: "", label: "Not stated" },
+  { value: "single house", label: "Single houses" },
+  { value: "grouped dwelling", label: "Grouped / multiple dwellings" },
+] as const;
 
 export const DECISION_LABEL: Record<string, string> = {
   accept: "Guide value accepted",
@@ -62,11 +69,14 @@ export function guideCells(g: Pick<DgGuide, "rows">): GuideCell[] {
 
 export const isDecided = (c: GuideCell) => !!c.dec?.decision;
 
-export type ResultFilter = "attention" | "mismatch" | "source_needed" | "needs_judgement" | "undecided" | "all";
+/** Undecided cells "Accept all matches" takes: plain matches whose guide text adds nothing (mirrors the engine). */
+export const isPlainMatch = (c: GuideCell) => c.res?.status === "match" && !c.res.extra && !isDecided(c);
+
+export type ResultFilter = "attention" | "mismatch" | "source_needed" | "needs_judgement" | "checklist" | "undecided" | "all";
 
 export const FILTERS: [ResultFilter, string][] = [
   ["attention", "Needs attention"], ["mismatch", "Differs"], ["source_needed", "Source needed"],
-  ["needs_judgement", "Needs judgement"], ["undecided", "Undecided"], ["all", "All"],
+  ["needs_judgement", "Needs judgement"], ["checklist", "Checklist"], ["undecided", "Undecided"], ["all", "All"],
 ];
 
 export function cellFilter(f: ResultFilter): (c: GuideCell) => boolean {
@@ -82,6 +92,7 @@ export function cellFilter(f: ResultFilter): (c: GuideCell) => boolean {
 
 export const RESULT_TONE: Record<GuideCellStatus, "pass" | "fail" | "verify" | "review" | "neutral"> = {
   match: "pass", mismatch: "fail", source_needed: "verify", needs_judgement: "review", not_in_reference: "neutral",
+  checklist: "neutral",
 };
 
 /** Browser-side JSON call to a global proxy route; resolves `{ data }` or `{ error }` with a readable message. */

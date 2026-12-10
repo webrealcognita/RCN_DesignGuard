@@ -58,6 +58,16 @@ def key_for(item: str, sub: str) -> str | None:
     return None
 
 
+_HEADER_ITEM = re.compile(r"^(compliance\s+)?(item|topic|element|requirement|criteria|control)s?$", re.I)
+_HEADER_SUB = re.compile(r"^sub[- ]?(item|requirement|topic|element|criteria)s?$", re.I)
+
+
+def is_header(row: dict) -> bool:
+    """A table header read as a data row ("Compliance Item | Sub-Requirement")."""
+    return not row.get("key") and bool(_HEADER_ITEM.match((row.get("item") or "").strip())
+                                       or _HEADER_SUB.match((row.get("sub") or "").strip()))
+
+
 def _clean(cell) -> str:
     return re.sub(r"\s+", " ", str(cell or "")).strip()
 
@@ -89,6 +99,8 @@ def extract(pdf_path: Path) -> dict:
                         continue
                     last = max(cols)
                     tail = cells[last + 1:] + ["", "", ""]
+                    if is_header({"item": cells[0], "sub": cells[1] if min(cols) > 1 else ""}):
+                        continue
                     item = cells[0] or carry["item"]
                     principle = tail[0] or (carry["principle"] if not cells[0] else "")
                     reference = tail[1] or (carry["reference"] if not cells[0] else "")
@@ -143,7 +155,7 @@ def create(name: str, authority: str, authority_slug: str, state: str, pdf_bytes
 
 
 def _summary(g: dict) -> dict:
-    counts = {s: 0 for s in ("match", "mismatch", "source_needed", "needs_judgement", "not_in_reference")}
+    counts = {s: 0 for s in ("match", "mismatch", "source_needed", "needs_judgement", "not_in_reference", "checklist")}
     cells = decided = 0
     for r in g["rows"]:
         for code, res in r.get("results", {}).items():
@@ -168,10 +180,15 @@ def _published_file(g: dict) -> Path:
     return PUBLISHED_RULES_DIR / kind / g["state"] / f"{g['authority_slug']}.json"
 
 
+DWELLINGS = ("single house", "grouped dwelling")
+
+
 def update_meta(guide_id: str, by: str, name: str | None = None, links: list[dict] | None = None,
-                authority: str | None = None, authority_slug: str | None = None, state: str | None = None) -> dict:
+                authority: str | None = None, authority_slug: str | None = None, state: str | None = None,
+                dwelling: str | None = None) -> dict:
     """Edit a guide's details. Authority, short name and state locate its published rules, so they are locked
-    once the guide has been published (delete the guide and upload again to move it)."""
+    once the guide has been published (delete the guide and upload again to move it). Setting the dwelling type
+    the guide covers ("" = not stated) re-runs the comparison, since R30-R40 figures depend on it."""
     by = (by or "").strip()
     if not by:
         raise ValueError("Name the person editing the guide.")
@@ -187,6 +204,13 @@ def update_meta(guide_id: str, by: str, name: str | None = None, links: list[dic
     if moves and g.get("published_on"):
         raise ValueError("Authority, short name and state can't change after the guide is published.")
     g.update(moves, edited_by=by, edited_on=datetime.now().isoformat(timespec="seconds"))
+    if dwelling is not None:
+        if dwelling not in DWELLINGS + ("",):
+            raise ValueError(f"Dwelling type must be one of: {', '.join(DWELLINGS)} (or blank).")
+        if (dwelling or None) != g.get("dwelling"):
+            g["dwelling"] = dwelling or None
+            if g.get("compared_on"):
+                compare(g)
     save(g)
     return g
 
@@ -263,15 +287,73 @@ def _conditions(row: dict) -> dict:
     return out
 
 
-def _check(row: dict, code: str, ref_data: dict) -> dict:
+_CODE_TOKEN = r"R-?MD\s?\d+|R\d+(?:\.\d)?"
+_PER_CODE_RE = re.compile(rf"\b({_CODE_TOKEN})\s*:\s*", re.I)
+_CODE_LIST_RE = re.compile(rf"\(\s*(?:{_CODE_TOKEN})(?:\s*(?:&|and|,|/)\s*(?:{_CODE_TOKEN}))*\s*\)", re.I)
+_MIN_AVG_RE = re.compile(rf"({_NUM})\s*(?:m²|sqm)?\s*(min(?:imum)?|av(?:g|erage)?)\b\.?", re.I)
+_LEAD_RE = re.compile(rf"^\s*({_NUM}\s*(?:mm|m²|sqm|m|%)?)\s*\((.+?)\)?\s*$", re.S | re.I)
+
+
+def guide_figure(text: str | None, code: str, key: str | None = None) -> tuple[float, str, str] | None:
+    """The guide's single figure for one density code, as (value, unit, what else the cell adds).
+    Reads "R15: 580m² R25: 300m²" per code, ignores "(R15 & R25)", takes the labelled figure of
+    "350m² min (450m² avg)" and the leading figure of "4.0m (2.0m under LPP 3.3.22)"."""
+    if not text:
+        return None
+    text = re.sub(r"(?<=[\d\s])m2\b", "m²", text, flags=re.I)
+    parts = _PER_CODE_RE.split(text)
+    if len(parts) > 1:
+        segments = {norm_code(parts[i]): parts[i + 1].strip() for i in range(1, len(parts), 2)}
+        if norm_code(code) not in segments:
+            return None
+        text = segments[norm_code(code)]
+    text = _CODE_LIST_RE.sub("", text).strip()
+    if key in _SITE_AREA_PAIR:
+        want = "min" if key == "site_area_min_m2" else "av"
+        for m in _MIN_AVG_RE.finditer(text):
+            if m.group(2).lower().startswith(want):
+                return float(m.group(1).replace(",", "")), "m2", (text[:m.start()] + text[m.end():]).strip()
+    m = _LEAD_RE.match(text)
+    lead = parse_value(m.group(1)) if m else None
+    if lead:
+        return lead[0], lead[1], f"({m.group(2).strip()})"
+    single = parse_value(text)
+    return (single[0], single[1], "") if single else None
+
+
+def _is_checklist(row: dict) -> bool:
+    """Text guidance: no R-Codes figure mapped and no cell gives a single figure."""
+    return not row.get("key") and not any(guide_figure(v, c) for c, v in row["values"].items())
+
+
+def _check(row: dict, code: str, ref_data: dict, dwelling: str | None = None) -> dict | None:
+    """One cell's result; None for a header row or a blank cell of a text row (nothing to check)."""
     from . import rcodes_ref
 
+    if is_header(row):
+        return None
     res = {"status": "needs_judgement", "guide": None, "rcodes": None, "unit": "", "table": "", "clause": "",
-           "page": None, "note": ""}
+           "page": None, "note": "", "extra": ""}
     key, reference = row.get("key"), row.get("reference") or ""
-    parsed = parse_value(row["values"].get(code))
+    if _is_checklist(row):
+        if not (row["values"].get(code) or "").strip():
+            return None
+        res.update(status="checklist", note="Text guidance with no single figure; check it against the drawings.")
+        return res
+    parsed = guide_figure(row["values"].get(code), code, key)
     if parsed:
-        res["guide"], res["unit"] = parsed
+        res["guide"], res["unit"], res["extra"] = parsed
+    _compare_figure(row, code, key, reference, parsed, res, ref_data, dwelling)
+    if res["extra"]:
+        res["note"] = f"{res['note']} Guide adds: {res['extra']}".strip()
+    return res
+
+
+def _compare_figure(row: dict, code: str, key: str | None, reference: str, parsed, res: dict, ref_data: dict,
+                    dwelling: str | None) -> dict:
+    """Fill res (in place) with the R-Codes figure, status and note for a cell that has a guide figure or none."""
+    from . import rcodes_ref
+
     if not key:
         res["note"] = "No R-Codes figure mapped to this row; assess against the design principle."
         return res
@@ -280,13 +362,14 @@ def _check(row: dict, code: str, ref_data: dict) -> dict:
                        "Version 3 (10 April 2026).")
         return res
     if key == "building_height_skillion_concealed_m" and "gable" in row.get("sub", "").lower() \
-            and "C" in rcodes_ref.parts_for(code):
+            and "C" in rcodes_ref.parts_for(code, dwelling):
         res["note"] = "Part C groups gable roofs with pitched roofs (Table 3.2a); check which height applies."
         return res
-    ref = rcodes_ref.lookup(key, code, data=ref_data, **_conditions(row))
-    if ref is None and rcodes_ref.dwelling_dependent(key, code, data=ref_data, **_conditions(row)):
+    ref = rcodes_ref.lookup(key, code, data=ref_data, dwelling=dwelling, **_conditions(row))
+    if ref is None and not dwelling and rcodes_ref.dwelling_dependent(key, code, data=ref_data, **_conditions(row)):
         res["note"] = ("Depends on the dwelling type: at R30-R40 single houses follow Part B and grouped dwellings "
-                       "Part C, which differ here. Check the row against the part for its dwelling type.")
+                       "Part C, which differ here. Set the guide's dwelling type in Edit details, or check the row "
+                       "against the part for its dwelling type.")
         return res
     if ref is None:
         if key == "primary_garden_area_min_m2":
@@ -370,6 +453,16 @@ def _downgrade_published(guide: dict) -> None:
     path.write_text(json.dumps(lib, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
+_RELABEL = {"needs_judgement", "checklist"}
+
+
+def _differs(old: dict, new: dict) -> bool:
+    """A changed result loses its decision, except a text row moving between Needs judgement and Checklist."""
+    if (old.get("guide"), old.get("rcodes")) != (new["guide"], new["rcodes"]):
+        return True
+    return old["status"] != new["status"] and not {old["status"], new["status"]} <= _RELABEL
+
+
 def compare(guide: dict) -> dict:
     """Fill row["results"][code]. A cell whose result changed since the last run loses its review decision."""
     from . import rcodes_ref
@@ -378,9 +471,14 @@ def compare(guide: dict) -> dict:
     changed = [c for c in guide.get("changed_cells", [])]
     for row in guide["rows"]:
         for code in row["values"]:
-            new = _check(row, code, ref_data)
+            new = _check(row, code, ref_data, guide.get("dwelling"))
             old = row.get("results", {}).get(code)
-            if old and (old["status"], old["guide"], old["rcodes"]) != (new["status"], new["guide"], new["rcodes"]):
+            if new is None:   # header row or blank cell of a text row: nothing to check or decide
+                row.setdefault("results", {}).pop(code, None)
+                row.setdefault("review", {}).pop(code, None)
+                changed = [c for c in changed if c != [row["id"], code]]
+                continue
+            if old and _differs(old, new):
                 row.setdefault("review", {}).pop(code, None)
                 if [row["id"], code] not in changed:
                     changed.append([row["id"], code])
@@ -399,19 +497,60 @@ def decide(guide_id: str, row_id: str, code: str, decision: str, by: str, value:
            citation: str | None = None, note: str | None = None) -> dict:
     """Record a named reviewer's decision on one cell. Accepting a figure that differs from the R-Codes needs a
     citation of the instrument that varies them."""
-    from . import rcodes_ref
-
-    by = (by or "").strip()
-    if not by:
-        raise ValueError("A named reviewer is required.")
+    by = _reviewer(by)
     if decision not in DECISIONS:
         raise ValueError(f"Decision must be one of {', '.join(DECISIONS)}.")
-    if not rcodes_ref.is_verified():
-        raise ValueError("Verify the R-Codes reference library before deciding guide rows.")
+    _require_verified_reference()
     g = get(guide_id)
     row = next((r for r in g["rows"] if r["id"] == row_id), None)
     if row is None or code not in row["values"]:
         raise KeyError(f"{row_id}/{code}")
+    _record(g, row, code, decision, by, value, citation, note)
+    save(g)
+    return g
+
+
+def accept_matches(guide_id: str, by: str) -> tuple[dict, int]:
+    """Accept, as one named reviewer, every undecided cell whose figure matches the R-Codes and adds nothing
+    (cells whose guide text adds a variation are left for a one-by-one decision)."""
+    by = _reviewer(by)
+    _require_verified_reference()
+    g = get(guide_id)
+    n = 0
+    for row in g["rows"]:
+        for code, res in list(row.get("results", {}).items()):
+            if res["status"] == "match" and not res.get("extra") \
+                    and not (row.get("review", {}).get(code) or {}).get("decision"):
+                _record(g, row, code, "accept", by)
+                n += 1
+    save(g)
+    return g, n
+
+
+def _reviewer(by: str | None) -> str:
+    by = (by or "").strip()
+    if not by:
+        raise ValueError("A named reviewer is required.")
+    return by
+
+
+def _require_verified_reference() -> None:
+    from . import rcodes_ref
+
+    if not rcodes_ref.is_verified():
+        raise ValueError("Verify the R-Codes reference library before deciding guide rows.")
+
+
+def _figure_text(raw: str | None, code: str, key: str | None) -> str | None:
+    """The accepted guide value: the cell as written when it is one figure, else its figure for this code."""
+    if parse_value(raw):
+        return raw
+    fig = guide_figure(raw, code, key)
+    return f"{fig[0]:g}{'m²' if fig[1] == 'm2' else fig[1]}" if fig else raw
+
+
+def _record(g: dict, row: dict, code: str, decision: str, by: str, value: str | None = None,
+            citation: str | None = None, note: str | None = None) -> None:
     status = row.get("results", {}).get(code, {}).get("status")
     citation = (citation or "").strip() or None
     want = _key_unit(row.get("key"))
@@ -419,7 +558,7 @@ def decide(guide_id: str, row_id: str, code: str, decision: str, by: str, value:
         if status in ("mismatch", "source_needed") and not citation:
             raise ValueError("Accepting a figure that differs from the R-Codes needs a citation of the instrument "
                              "that varies them; otherwise correct it or mark it not applicable.")
-        value = row["values"][code]
+        value = _figure_text(row["values"][code], code, row.get("key"))
     elif decision == "correct":
         if not parse_value(value):
             raise ValueError("Give the corrected value as a single figure with its unit, e.g. 3m.")
@@ -435,9 +574,7 @@ def decide(guide_id: str, row_id: str, code: str, decision: str, by: str, value:
     row.setdefault("review", {})[code] = {"decision": decision, "value": value, "citation": citation,
                                          "note": (note or "").strip() or None, "by": by,
                                          "on": date.today().isoformat()}
-    g["changed_cells"] = [c for c in g.get("changed_cells", []) if c != [row_id, code]]
-    save(g)
-    return g
+    g["changed_cells"] = [c for c in g.get("changed_cells", []) if c != [row["id"], code]]
 
 
 # ---------------------------------------------------------------- publish

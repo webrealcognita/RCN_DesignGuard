@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
-  cellFilter, guideCells, guideStatus, isValidSlug, keyLabel, parseLinks, reportUrl, RESULT_LABEL,
+  cellFilter, guideCells, guideStatus, isPlainMatch, isValidSlug, keyLabel, parseLinks, reportUrl, RESULT_LABEL,
 } from "@/lib/dgGuides";
 import type { DgGuide, DgGuideSummary } from "@/lib/dgTypes";
 
-const counts = { match: 0, mismatch: 0, source_needed: 0, needs_judgement: 0, not_in_reference: 0 };
+const counts = { match: 0, mismatch: 0, source_needed: 0, needs_judgement: 0, not_in_reference: 0, checklist: 0 };
 const g = (o: Partial<DgGuideSummary> = {}): DgGuideSummary => ({
   id: "g1", name: "Guide", authority: "council", authority_slug: "x", state: "WA", uploaded_on: "2026-12-01",
   readable: true, rows_confirmed_by: null, published_on: null, rows: 2, cells: 6, decided: 0, counts, ...o,
@@ -26,10 +26,10 @@ describe("guideStatus", () => {
 });
 
 describe("RESULT_LABEL", () => {
-  test("covers the five engine statuses", () => {
+  test("covers the six engine statuses", () => {
     expect(RESULT_LABEL).toEqual({
       match: "Matches R-Codes", mismatch: "Differs from R-Codes", source_needed: "Source needed",
-      needs_judgement: "Needs judgement", not_in_reference: "Not in reference",
+      needs_judgement: "Needs judgement", not_in_reference: "Not in reference", checklist: "Checklist (no figure)",
     });
   });
 });
@@ -78,6 +78,23 @@ describe("guideCells and cellFilter", () => {
     expect(cells.filter(cellFilter("mismatch"))).toHaveLength(1);
     expect(cells.filter(cellFilter("undecided")).map((c) => c.code)).toEqual(["R20"]);
     expect(cells.filter(cellFilter("all"))).toHaveLength(2);
+  });
+});
+
+describe("isPlainMatch and the checklist filter", () => {
+  const cellOf = (status: string, extra = "", decided = false) => ({
+    r: guide.rows[0], code: "R20", res: { ...res("match"), status, extra } as DgGuide["rows"][0]["results"][string],
+    dec: decided ? { decision: "accept", value: null, citation: null, note: null, by: "u", on: "d" } : undefined,
+  });
+  test("only undecided matches whose text adds nothing", () => {
+    expect(isPlainMatch(cellOf("match"))).toBe(true);
+    expect(isPlainMatch(cellOf("match", "(2.0m under LPP 3.3.22)"))).toBe(false);
+    expect(isPlainMatch(cellOf("match", "", true))).toBe(false);
+    expect(isPlainMatch(cellOf("mismatch"))).toBe(false);
+  });
+  test("checklist filter picks checklist cells only", () => {
+    expect(cellFilter("checklist")(cellOf("checklist"))).toBe(true);
+    expect(cellFilter("checklist")(cellOf("needs_judgement"))).toBe(false);
   });
 });
 

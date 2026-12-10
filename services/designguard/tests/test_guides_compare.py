@@ -75,9 +75,9 @@ def test_range_and_empty_need_judgement():
     assert cell(g, "primary_street_setback_m", "R60")["status"] == "needs_judgement"
 
 
-def test_no_key_needs_judgement():
+def test_no_key_text_only_is_checklist():
     g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [row("r1", "Design quality", "Facade", {"R40": "Articulated"})]})
-    assert g["rows"][0]["results"]["R40"]["status"] == "needs_judgement"
+    assert g["rows"][0]["results"]["R40"]["status"] == "checklist"
 
 
 def test_not_in_reference():

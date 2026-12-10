@@ -62,6 +62,7 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("PUT", `guides/${GID}/rows`, VERIFY),
   rule("PUT", `guides/${GID}/review`, VERIFY),
   rule("POST", `guides/${GID}/compare`, VERIFY),
+  rule("POST", `guides/${GID}/accept-matches`, VERIFY),
   rule("POST", `guides/${GID}/publish`, "designguard.guide.publish"),
   rule("GET", RULE, VIEW),
   rule("POST", `rules/${RID}`, "designguard.rules.edit"),

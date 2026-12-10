@@ -10,7 +10,7 @@ import AppButton from "@/components/ui/AppButton";
 import { fieldSx, FormField } from "@/components/ui/fields";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
-import { AUTHORITIES, dgCall, reportUrl, isValidSlug, linksToText, parseLinks } from "@/lib/dgGuides";
+import { AUTHORITIES, dgCall, DWELLINGS, reportUrl, isValidSlug, linksToText, parseLinks } from "@/lib/dgGuides";
 import type { DgGuide } from "@/lib/dgTypes";
 import { ConfirmDialog, GuideSelect, useGuideAction } from "./shared";
 
@@ -20,6 +20,7 @@ function EditPanel({ g, states, onClose, onSaved }: { g: DgGuide; states: Record
   const [slug, setSlug] = useState(g.authority_slug);
   const [state, setState] = useState(g.state);
   const [links, setLinks] = useState(linksToText(g.links));
+  const [dwelling, setDwelling] = useState(g.dwelling ?? "");
   const { run, busy, error, setError } = useGuideAction();
   const locked = !!g.published_on;
   const slugBad = !isValidSlug(slug);
@@ -27,7 +28,7 @@ function EditPanel({ g, states, onClose, onSaved }: { g: DgGuide; states: Record
   const save = () => {
     if (!name.trim()) return setError("Give the guide a name.");
     if (!locked && slugBad) return setError("Short name: lower-case letters, numbers and hyphens only.");
-    const body: Record<string, unknown> = { by: "", name: name.trim(), links: parseLinks(links) };
+    const body: Record<string, unknown> = { by: "", name: name.trim(), links: parseLinks(links), dwelling };
     if (!locked) Object.assign(body, { authority, authority_slug: slug, state });
     void run(async () => (await dgCall(`guides/${encodeURIComponent(g.id)}`, "PATCH", body)).error ?? null, onSaved);
   };
@@ -44,7 +45,13 @@ function EditPanel({ g, states, onClose, onSaved }: { g: DgGuide; states: Record
           </FormField>
           <GuideSelect id="edit-authority" label="Authority" value={authority} onChange={setAuthority} disabled={locked} options={AUTHORITIES.map((a) => ({ value: a.value, label: a.label }))} />
           <GuideSelect id="edit-state" label="State" value={state} onChange={setState} disabled={locked} options={Object.entries(states).map(([value, label]) => ({ value, label: `${value} · ${label}` }))} />
+          <GuideSelect id="edit-dwelling" label="Dwelling type the guide covers" value={dwelling} onChange={setDwelling} options={DWELLINGS.map((d) => ({ value: d.value, label: d.label }))} />
         </Box>
+        {dwelling !== (g.dwelling ?? "") && g.compared_on && (
+          <Box sx={{ fontSize: 13.5, color: "var(--muted)" }}>
+            Saving re-checks the guide: R30–R40 figures are compared with the R-Codes part for this dwelling type. Decisions on figures whose result changes are cleared.
+          </Box>
+        )}
         <FormField id="edit-links" label="Policy links" hint="One per line: label | https://…">
           <OutlinedInput id="edit-links" multiline minRows={2} value={links} onChange={(e) => setLinks(e.target.value)} sx={{ ...fieldSx, height: "auto", py: 1 }} />
         </FormField>
@@ -75,6 +82,7 @@ export default function GuideHeader({
     `Uploaded ${g.uploaded_on.slice(0, 10)}`,
     g.rows_confirmed_by ? `rows confirmed ${g.rows_confirmed_on ?? ""}`.trim() : "rows not yet confirmed",
     g.published_on ? `published ${g.published_on}` : null,
+    g.dwelling ? `covers ${DWELLINGS.find((d) => d.value === g.dwelling)?.label.toLowerCase() ?? g.dwelling}` : null,
   ].filter(Boolean).join(" · ");
 
   const doCheck = () => void check.run(async () => (await dgCall(`guides/${encodeURIComponent(g.id)}/compare`, "POST")).error ?? null, onChecked);

@@ -42,11 +42,17 @@ def test_guide_api_flow(tmp_path):
     r = c.put(f"/api/guides/{gid}/review", json={"row_id": row["id"], "code": "R60", "decision": "correct",
                                                  "by": "Reviewer", "value": "2m"})
     assert r.status_code == 200
+    g = c.patch(f"/api/guides/{gid}", json={"by": "Editor", "dwelling": "single house"}).json()
+    row = next(r for r in g["rows"] if r["key"] == "primary_street_setback_m")
+    assert g["dwelling"] == "single house" and row["results"]["R40"]["status"] != "needs_judgement"
+    assert c.patch(f"/api/guides/{gid}", json={"by": "Editor", "dwelling": "villa"}).status_code == 422
+    acc = c.post(f"/api/guides/{gid}/accept-matches", json={"by": "Bulk Reviewer"}).json()
+    assert acc["accepted"] >= 1 and row["review"]["R60"]["decision"] == "correct"
     assert c.post(f"/api/guides/{gid}/publish", json={"by": "Publisher"}).status_code == 200
     loaded = rules.load_for_project({"state": "WA", "council": "apitown", "density_code": "R60"})
     assert any(x["id"] == "APITOWN-primary_street_setback_m-R60" for x in loaded)
     summary = next(s for s in c.get("/api/guides").json() if s["id"] == gid)
-    assert summary["decided"] == 1 and summary["published_on"]
+    assert summary["decided"] == 1 + acc["accepted"] and summary["published_on"]
     kinds = {a["kind"] for a in c.get("/api/activity").json()}
     assert {"guide_upload", "guide_compare", "guide_review", "guide_publish", "reference_verify"} <= kinds
 

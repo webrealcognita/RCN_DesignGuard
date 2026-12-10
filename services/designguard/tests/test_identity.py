@@ -129,7 +129,7 @@ ROUTES = [
     ("GET", "/api/guides", V), ("POST", "/api/guides", GV), ("GET", "/api/guides/g1", V),
     ("PATCH", "/api/guides/g1", GV), ("DELETE", "/api/guides/g1", GV), ("GET", "/api/guides/g1/file", V), ("GET", "/api/guides/g1/report.pdf", V),
     ("PUT", "/api/guides/g1/rows", GV), ("POST", "/api/guides/g1/compare", GV), ("PUT", "/api/guides/g1/review", GV),
-    ("POST", "/api/guides/g1/publish", GP),
+    ("POST", "/api/guides/g1/publish", GP), ("POST", "/api/guides/g1/accept-matches", GV),
     ("GET", "/api/rules/l1/r1", V), ("POST", "/api/rules/l1/r1/versions", RE),
     ("POST", "/api/rules/l1/r1/versions/n1/submit", RE), ("POST", "/api/rules/l1/r1/versions/n1/validate", RV),
     ("POST", "/api/rules/l1/r1/versions/n1/reject", RV), ("POST", "/api/rules/l1", RE),

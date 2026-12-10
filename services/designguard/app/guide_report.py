@@ -19,7 +19,7 @@ FOOTER = "First-pass check for a qualified reviewer. Not an approval and not a s
 MIDNIGHT, TEAL, TEAL_SOFT = colors.HexColor("#07171C"), colors.HexColor("#00776F"), colors.HexColor("#E9F5F3")
 RESULTS = {"match": ("Matches", "#2E6B3A"), "mismatch": ("Differs", "#B3261E"),
            "source_needed": ("Source needed", "#B86200"), "needs_judgement": ("Needs judgement", "#1F5FA8"),
-           "not_in_reference": ("Not in R-Codes", "#4A5866")}
+           "not_in_reference": ("Not in R-Codes", "#4A5866"), "checklist": ("Checklist (no figure)", "#4A5866")}
 DECISIONS = {"accept": "Accepted", "correct": "Corrected", "not_applicable": "Not applicable"}
 COLS = [30, 32, 14, 28, 26, 52, 38, 53]   # mm, 273 in total
 
@@ -57,6 +57,8 @@ def totals(guide: dict) -> dict:
     for r in guide["rows"]:
         for code in r["values"]:
             res = (r.get("results") or {}).get(code)
+            if not res and guide.get("compared_on"):
+                continue   # header row or blank cell of a text row: not checked by design
             t["cells"] += 1
             t["decided"] += bool(((r.get("review") or {}).get(code) or {}).get("decision"))
             if res:
@@ -100,7 +102,9 @@ def guide_report_pdf(guide: dict, generated_by: str, ref: dict | None = None) ->
             ("Rows confirmed", f"{_day(guide.get('rows_confirmed_on'))} by {guide.get('rows_confirmed_by') or '-'}"
              if guide.get("rows_confirmed_by") else "Not confirmed"),
             ("R-Codes reference", f"{lib.get('name', 'R-Codes')}, {lib.get('edition', '-')}"),
-            ("Reference status", ref_state)]
+            ("Reference status", ref_state),
+            ("Dwelling type", guide.get("dwelling") or "Not stated (R30-R40 figures that differ by type need judgement)"),
+            ("Checked against R-Codes", _day(guide.get("compared_on")) if guide.get("compared_on") else "Not checked")]
     rows = [[_p(info[i][0], cellb), _p(info[i][1], cell), _p(info[i + 1][0], cellb), _p(info[i + 1][1], cell)]
             for i in range(0, len(info), 2)]
     it = Table(rows, colWidths=[30 * mm, 106 * mm, 30 * mm, 107 * mm])
@@ -110,13 +114,14 @@ def guide_report_pdf(guide: dict, generated_by: str, ref: dict | None = None) ->
     s += [it, Spacer(1, 3 * mm)]
     banner = Table([[Paragraph(
         f"<font color='white'><b>Matches {t['match']}  |  Differs {t['mismatch']}  |  Source needed {t['source_needed']}"
-        f"  |  Needs judgement {t['needs_judgement']}  |  Decided {t['decided']}/{t['cells']}</b></font>",
+        f"  |  Needs judgement {t['needs_judgement'] + t['not_in_reference']}  |  Checklist {t['checklist']}  |  Decided {t['decided']}/{t['cells']}</b></font>",
         ParagraphStyle("b", parent=cell, fontSize=10, leading=13))]], colWidths=[273 * mm])
     banner.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), MIDNIGHT), ("LEFTPADDING", (0, 0), (-1, -1), 8),
                                 ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
     s += [banner, Spacer(1, 2 * mm),
           _p("Differs = guide value differs from the R-Codes with no cited instrument. Source needed = differs, cites a "
-             "council or estate instrument to check. Needs judgement = no single comparable figure. Reviewer decisions "
+             "council or estate instrument to check. Needs judgement = no single comparable figure. Checklist = text "
+             "guidance with no figure, ticked off by a reviewer. Reviewer decisions "
              "are by named people; DesignGuard does not decide.", small),
           Paragraph("Checked values", h2)]
     data = [[Paragraph(h, head) for h in ("Item", "Sub-item", "Code", "Guide value", "R-Codes value",
@@ -124,6 +129,8 @@ def guide_report_pdf(guide: dict, generated_by: str, ref: dict | None = None) ->
     for r in guide["rows"]:
         for code, val in r["values"].items():
             res = (r.get("results") or {}).get(code)
+            if not res and guide.get("compared_on"):
+                continue
             label, col = RESULTS[res["status"]] if res else ("Not checked", "#4A5866")
             ref_txt = " | ".join(x for x in ((res or {}).get("clause"), (res or {}).get("table"),
                                              f"p.{res['page']}" if res and res.get("page") else None) if x)

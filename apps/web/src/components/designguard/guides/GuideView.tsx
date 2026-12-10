@@ -54,6 +54,7 @@ export default function GuideView({
             <KpiTile label="Differs" value={count("mismatch")} tone="FAIL" />
             <KpiTile label="Source needed" value={count("source_needed")} tone="VERIFY" />
             <KpiTile label="Needs judgement" value={judgement} tone="REVIEW" />
+            <KpiTile label="Checklist (no figure)" value={count("checklist")} />
             <KpiTile label="Decided" value={`${decided}/${checked.length}`} />
           </Box>
 
@@ -74,7 +75,7 @@ export default function GuideView({
 
           <Box role="tabpanel" id="guide-panel" aria-labelledby={`tab-${tab}`} sx={{ minWidth: 0 }}>
             {tab === "rows" && <RowsTab key={g.rows_confirmed_on ?? "new"} g={g} keys={keys} canVerify={canVerify} onConfirmed={toResults} />}
-            {tab === "results" && <ResultsTab g={g} canDecide={canVerify && refVerified} onSaved={() => undefined} />}
+            {tab === "results" && <ResultsTab g={g} canDecide={canVerify && refVerified} userName={userName} />}
             {tab === "publish" && <PublishTab g={g} canPublish={canPublish} refVerified={refVerified} userName={userName} />}
           </Box>
         </>

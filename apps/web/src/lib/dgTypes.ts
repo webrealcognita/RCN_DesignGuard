@@ -288,7 +288,7 @@ export type DgActivity = {
   [k: string]: unknown;
 };
 
-export type GuideCellStatus = "match" | "mismatch" | "source_needed" | "needs_judgement" | "not_in_reference";
+export type GuideCellStatus = "match" | "mismatch" | "source_needed" | "needs_judgement" | "not_in_reference" | "checklist";
 
 /** GET /api/guides (list row). */
 export type DgGuideSummary = {
@@ -316,6 +316,8 @@ export type DgGuideCellResult = {
   clause: string;
   page: number | null;
   note: string;
+  /** What the cell adds beyond its figure, e.g. "(2.0m under LPP 3.3.22)"; such cells are decided one by one. */
+  extra?: string;
 };
 
 export type DgGuideReview = {
@@ -359,6 +361,8 @@ export type DgGuide = {
   rows: DgGuideRow[];
   compared_on?: string;
   published_rules?: number;
+  /** Dwelling type the guide covers ("single house" | "grouped dwelling"); null = not stated. */
+  dwelling?: string | null;
 };
 
 export type DgReferenceItem = {
