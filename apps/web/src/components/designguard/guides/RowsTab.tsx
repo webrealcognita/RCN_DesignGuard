@@ -162,7 +162,7 @@ export default function RowsTab({
                       <ReadValue>{r.key ? keyLabel(r.key) : ""}</ReadValue>
                     )}
                   </Field>
-                  <Box sx={{ gridColumn: "1 / -1", display: "grid", gap: 1.25, gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))" }}>
+                  <Box sx={{ gridColumn: "1 / -1", display: "grid", gap: 1.25, gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))" }}>
                     {g.codes.map((c) => (
                       <Field key={c} label={c}>
                         {!(c in r.values) ? (
