@@ -20,6 +20,7 @@ def _restore_reference_file():
     before = ref.read_bytes()
     yield
     ref.write_bytes(before)
+    Path(os.environ["DG_REFERENCE_VERIFY_FILE"]).unlink(missing_ok=True)
 
 
 DRAFTER = ["jobs.view", "designguard.view", "designguard.assess"]

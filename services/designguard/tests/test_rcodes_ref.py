@@ -7,9 +7,13 @@ from app import rcodes_ref as R
 
 @pytest.fixture(autouse=True)
 def _restore_reference():
-    before = R.load()
+    import os
+    from pathlib import Path
+    ref = Path(os.environ["DG_REFERENCE_FILE"])
+    before = ref.read_bytes()
     yield
-    R.save(before)
+    ref.write_bytes(before)
+    Path(os.environ["DG_REFERENCE_VERIFY_FILE"]).unlink(missing_ok=True)
 
 
 def test_spot_check_values():
@@ -79,7 +83,23 @@ def test_verify_needs_name_and_edit_clears():
     lib = R.verify("Test Reviewer")
     assert lib["verified_by"] == "Test Reviewer" and lib["verified_on"]
     assert R.is_verified()
-    d = R.load()
+    # A change to the library file's items voids the verification.
+    import json, os
+    from pathlib import Path
+    ref = Path(os.environ["DG_REFERENCE_FILE"])
+    d = json.loads(ref.read_text(encoding="utf-8"))
     d["items"][0]["value"] += 1
-    R.save(d)
+    ref.write_text(json.dumps(d), encoding="utf-8")
     assert not R.is_verified()
+
+
+def test_verify_never_writes_the_library_file():
+    # In Docker the library file is read-only image content; the sign-off lives in the data volume.
+    import os
+    from pathlib import Path
+    ref = Path(os.environ["DG_REFERENCE_FILE"])
+    before = ref.read_bytes()
+    lib = R.verify("Test Reviewer")
+    assert ref.read_bytes() == before
+    assert lib["verified_by"] == "Test Reviewer" and R.is_verified()
+    assert Path(os.environ["DG_REFERENCE_VERIFY_FILE"]).exists()

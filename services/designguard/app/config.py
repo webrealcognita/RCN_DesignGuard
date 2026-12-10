@@ -8,6 +8,9 @@ DATA_DIR = Path(os.environ.get("DG_DATA") or BASE_DIR / "data" / "projects")
 STATIC_DIR = BASE_DIR / "static"
 SAMPLES_DIR = BASE_DIR / "samples"
 REFERENCE_FILE = Path(os.environ.get("DG_REFERENCE_FILE") or RULES_DIR / "reference" / "wa_rcodes_vol1.json")
+# Reviewer sign-off of the reference lives in the writable data dir (the engine-data volume in Docker), not the image.
+REFERENCE_VERIFY_FILE = Path(os.environ.get("DG_REFERENCE_VERIFY_FILE")
+                             or BASE_DIR / "data" / "reference" / "wa_rcodes_vol1.verify.json")
 GUIDES_DIR = Path(os.environ.get("DG_GUIDES") or BASE_DIR / "data" / "guides")
 PUBLISHED_RULES_DIR = Path(os.environ.get("DG_PUBLISHED_RULES") or BASE_DIR / "data" / "rules")
 SOURCES_FILE = RULES_DIR / "sources.json"   # seed for the source register; not a rule library

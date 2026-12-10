@@ -17,6 +17,7 @@ os.environ.setdefault("DG_GUIDES", os.path.join(_TMP, "guides"))
 os.environ.setdefault("DG_PUBLISHED_RULES", os.path.join(_TMP, "published_rules"))
 _REF = Path(__file__).resolve().parent.parent / "rules" / "reference" / "wa_rcodes_vol1.json"
 os.environ.setdefault("DG_REFERENCE_FILE", shutil.copy(_REF, os.path.join(_TMP, "wa_rcodes_vol1.json")))
+os.environ.setdefault("DG_REFERENCE_VERIFY_FILE", os.path.join(_TMP, "reference", "wa_rcodes_vol1.verify.json"))
 os.environ.setdefault("DG_FILE_STORE", os.path.join(_TMP, "files"))
 
 # Engine tests need the compose db. Read only DG_TEST_DATABASE_URL from .env (no global load) and force it as DG_DATABASE_URL

@@ -7,6 +7,7 @@ data/projects/*
 data/quality_gate/
 data/guides/
 data/rules/
+data/reference/
 data/activity.jsonl
 reports/
 quality_gate/.env

@@ -10,15 +10,24 @@ import json
 import re
 from datetime import date
 
-from .config import REFERENCE_FILE
+from .config import REFERENCE_FILE, REFERENCE_VERIFY_FILE
+
+_SIGN_OFF = ("verified_by", "verified_on", "verified_hash")
 
 
 def load() -> dict:
-    return json.loads(REFERENCE_FILE.read_text(encoding="utf-8"))
+    """The library file, with the reviewer sign-off from the data dir laid over its header."""
+    data = json.loads(REFERENCE_FILE.read_text(encoding="utf-8"))
+    if REFERENCE_VERIFY_FILE.exists():
+        sign_off = json.loads(REFERENCE_VERIFY_FILE.read_text(encoding="utf-8"))
+        data["library"].update({k: sign_off.get(k) for k in _SIGN_OFF})
+    return data
 
 
 def save(data: dict) -> None:
-    REFERENCE_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    """Store only the sign-off: the library file itself is read-only content (edited in the repo, not the app)."""
+    REFERENCE_VERIFY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    REFERENCE_VERIFY_FILE.write_text(json.dumps({k: data["library"].get(k) for k in _SIGN_OFF}, indent=1), encoding="utf-8")
 
 
 def base_code(code: str) -> str:
