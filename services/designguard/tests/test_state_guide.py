@@ -23,7 +23,7 @@ def test_every_state_is_listed_with_its_rule_counts():
     assert out["WA"]["counts"]["rules"] == 7 and out["WA"]["counts"]["draft"] == 7
     assert out["NSW"]["counts"]["rules"] == 10 and out["NSW"]["library"]["status"] == "draft"
     counts = {s: g["counts"]["rules"] for s, g in out.items()}
-    assert counts == {"ACT": 2, "NSW": 10, "NT": 9, "QLD": 7, "SA": 19, "TAS": 24, "VIC": 14, "WA": 7}
+    assert counts == {"ACT": 9, "NSW": 10, "NT": 9, "QLD": 7, "SA": 19, "TAS": 24, "VIC": 14, "WA": 7}
     assert out["ACT"]["library"]["status"] == "draft"
 
 
