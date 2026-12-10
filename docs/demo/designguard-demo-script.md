@@ -31,9 +31,9 @@ $env:DEMO_ARGS = "--reset"; docker compose --profile demo run --rm demo; Remove-
 
    | Job | What the drawing shows | Result |
    | --- | --- | --- |
-   | `A1-0101-26` setback | Front setback 4.0 m, estate minimum 4.5 m | **FAIL** RB-3.1 (validated). Council minimum 4.0 m passes. |
+   | `A1-0101-26` setback | Front setback 4.0 m, estate minimum 4.5 m | **FAIL** RB-3.1 (validated). Council minimum 4.0 m passes. **VERIFY** VIC-A2-1: under 6 m, the state street setback depends on the abutting buildings. |
    | `A1-0102-26` height | Building height 9.6 m, council maximum 9.0 m | **FAIL** SCC-H-01 |
-   | `A1-0103-26` site coverage | 320 m² on 500 m² = 64% | **FAIL** RB-2.4 (estate 55%); **REVIEW** VIC-A5 (state 60%, draft rule) |
+   | `A1-0103-26` site coverage | 320 m² on 500 m² = 64% | **FAIL** RB-2.4 (estate 55%). VIC-A5 passes: the GRZ maximum is 65% (Table A2-5). |
    | `A1-0104-26` missing measurements | No building or wall height on the drawing | **VERIFY**, never PASS |
    | `A1-0105-26` conflicting information | Site area 500 m² on one sheet, 512 m² on the other | **VERIFY** SYS-CONFLICT |
    | `A1-0106-26` design details | Ceiling 2440 mm (builder standard 2550); no labelled north point | **FAIL** DB-02, **VERIFY** DB-04 |
