@@ -91,6 +91,20 @@ def test_repo_seed_file_is_valid():
     assert sources.seed() >= 0
 
 
+def test_repo_seed_covers_cited_sources():
+    from app import rcodes_ref, rules
+    sources.seed()
+    ids = {s["id"] for s in sources.list_sources()}
+    old = sources.get("wa-rcodes-vol1-v3-2023-08")
+    assert old["status"] == "superseded" and old["superseded_by"] == "wa-rcodes-vol1-v3-2026-04-10"
+    assert sources.get("wa-rcodes-vol1-v3-2026-04-10")["published_on"] == "2026-04-10"
+    cited = {r["source_id"] for r in rules.load_all() if r.get("source_id")}
+    cited.add(rcodes_ref.load()["library"]["source_id"])
+    assert cited and cited <= ids
+    vic = {r["id"]: r for r in rules.load_all() if r["library_id"] == "VIC"}
+    assert all(vic[r]["source_ref"]["status"] == "current" for r in ("VIC-A5", "VIC-A6", "VIC-A10", "VIC-A2-1"))
+
+
 def test_api_permissions_and_flow(platform_as):
     viewer = platform_as([VIEW], "Vic Viewer", "u-v")
     editor = platform_as([VIEW, EDIT], "Dana", "u-d")

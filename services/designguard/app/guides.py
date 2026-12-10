@@ -275,13 +275,18 @@ def _check(row: dict, code: str, ref_data: dict) -> dict:
         res["note"] = "No R-Codes figure mapped to this row; assess against the design principle."
         return res
     if _TRANSITIONAL_RE.search(reference):
-        res["note"] = "Cites Part C section 4 transitional provisions, which ceased 1 Sept 2025."
+        res["note"] = ("Cites Part C section 4 transitional provisions, which are not in R-Codes Volume 1 "
+                       "Version 3 (10 April 2026).")
         return res
     if key == "building_height_skillion_concealed_m" and "gable" in row.get("sub", "").lower() \
-            and rcodes_ref.part_for(code) == "C":
+            and "C" in rcodes_ref.parts_for(code):
         res["note"] = "Part C groups gable roofs with pitched roofs (Table 3.2a); check which height applies."
         return res
     ref = rcodes_ref.lookup(key, code, data=ref_data, **_conditions(row))
+    if ref is None and rcodes_ref.dwelling_dependent(key, code, data=ref_data, **_conditions(row)):
+        res["note"] = ("Depends on the dwelling type: at R30-R40 single houses follow Part B and grouped dwellings "
+                       "Part C, which differ here. Check the row against the part for its dwelling type.")
+        return res
     if ref is None:
         if key == "primary_garden_area_min_m2":
             res["note"] = "Depends on site area band (Table 1.1a), not density code."

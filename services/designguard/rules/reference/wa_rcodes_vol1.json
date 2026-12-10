@@ -2,7 +2,7 @@
  "library": {
   "id": "WA-RCODES-V1",
   "name": "R-Codes Volume 1 (WA)",
-  "edition": "Version 3, August 2023 (confirm the operative Planning Code version before verifying)",
+  "edition": "Version 3 published 10 April 2026",
   "source_url": "https://www.wa.gov.au/government/document-collections/residential-design-codes-volume-1-including-medium-density",
   "links": [
    {
@@ -22,10 +22,11 @@
     "url": "https://www.planning.wa.gov.au/planwa"
    }
   ],
-  "notes": "Part C section 4 transitional provisions ceased 1 September 2025.",
+  "notes": "Version 3 published 10 April 2026 has no Part C section 4 special transitional provisions (the August 2023 text said they would cease from 1 September 2025). Single houses R30-R40 are Part B and grouped dwellings R30 and above are Part C (Part A 1.0, p. 3), so R30-R40 items carry the part they come from.",
   "verified_by": null,
   "verified_on": null,
-  "verified_hash": null
+  "verified_hash": null,
+  "source_id": "wa-rcodes-vol1-v3-2026-04-10"
  },
  "items": [
   {
@@ -335,7 +336,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R2"
   },
   {
@@ -345,7 +346,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R2"
   },
   {
@@ -355,7 +356,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R2.5"
   },
   {
@@ -365,7 +366,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R2.5"
   },
   {
@@ -375,7 +376,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R5"
   },
   {
@@ -385,7 +386,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R5"
   },
   {
@@ -395,7 +396,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R10"
   },
   {
@@ -405,7 +406,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R10"
   },
   {
@@ -415,7 +416,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R10"
   },
   {
@@ -425,7 +426,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R10"
   },
   {
@@ -435,7 +436,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R12.5"
   },
   {
@@ -445,7 +446,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R12.5"
   },
   {
@@ -455,7 +456,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R12.5"
   },
   {
@@ -465,7 +466,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R12.5"
   },
   {
@@ -475,7 +476,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R15"
   },
   {
@@ -485,7 +486,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R15"
   },
   {
@@ -495,7 +496,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R15"
   },
   {
@@ -505,7 +506,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R15"
   },
   {
@@ -515,7 +516,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R17.5"
   },
   {
@@ -525,7 +526,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R17.5"
   },
   {
@@ -535,7 +536,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R17.5"
   },
   {
@@ -545,7 +546,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R17.5"
   },
   {
@@ -555,7 +556,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R20"
   },
   {
@@ -565,7 +566,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R20"
   },
   {
@@ -575,7 +576,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R20"
   },
   {
@@ -585,7 +586,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R20"
   },
   {
@@ -595,7 +596,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R25"
   },
   {
@@ -605,7 +606,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R25"
   },
   {
@@ -615,7 +616,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R25"
   },
   {
@@ -625,7 +626,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R25"
   },
   {
@@ -635,7 +636,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R30"
   },
   {
@@ -645,17 +646,17 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R30"
   },
   {
    "key": "battleaxe_min_lot_m2",
-   "value": 260,
+   "value": 410,
    "unit": "m2",
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R30"
   },
   {
@@ -665,7 +666,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R35"
   },
   {
@@ -675,17 +676,17 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R35"
   },
   {
    "key": "battleaxe_min_lot_m2",
-   "value": 220,
+   "value": 395,
    "unit": "m2",
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R35"
   },
   {
@@ -695,7 +696,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R40"
   },
   {
@@ -705,17 +706,17 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R40"
   },
   {
    "key": "battleaxe_min_lot_m2",
-   "value": 180,
+   "value": 380,
    "unit": "m2",
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 117,
    "code": "R40"
   },
   {
@@ -725,7 +726,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R50"
   },
   {
@@ -735,7 +736,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R50"
   },
   {
@@ -745,7 +746,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R50"
   },
   {
@@ -755,7 +756,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R60"
   },
   {
@@ -765,7 +766,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R60"
   },
   {
@@ -775,7 +776,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R60"
   },
   {
@@ -785,7 +786,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R80"
   },
   {
@@ -795,7 +796,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R80"
   },
   {
@@ -805,7 +806,7 @@
    "op": "min",
    "table": "Table D",
    "clause": "Part D 1.1 C1.1.1",
-   "page": 122,
+   "page": 118,
    "code": "R80"
   },
   {
@@ -845,7 +846,7 @@
    "op": "min",
    "table": "5.2.1 C1.1",
    "clause": "Part B 5.2.1 C1.1",
-   "page": 21,
+   "page": 19,
    "part": "B"
   },
   {
@@ -855,7 +856,7 @@
    "op": "max",
    "table": "5.2.2 C2",
    "clause": "Part B 5.2.2 C2",
-   "page": 22,
+   "page": 20,
    "part": "B"
   },
   {
@@ -865,7 +866,7 @@
    "op": "max",
    "table": "5.2.4 C4.1",
    "clause": "Part B 5.2.4 C4.1",
-   "page": 23,
+   "page": 21,
    "part": "B"
   },
   {
@@ -875,7 +876,7 @@
    "op": "min",
    "table": "5.4.1 C1.1",
    "clause": "Part B 5.4.1 C1.1",
-   "page": 35,
+   "page": 33,
    "part": "B"
   },
   {
@@ -885,7 +886,7 @@
    "op": "min",
    "table": "5.4.1 C1.1",
    "clause": "Part B 5.4.1 C1.1",
-   "page": 35,
+   "page": 33,
    "part": "B"
   },
   {
@@ -895,7 +896,7 @@
    "op": "min",
    "table": "5.4.1 C1.1",
    "clause": "Part B 5.4.1 C1.1",
-   "page": 35,
+   "page": 33,
    "part": "B"
   },
   {
@@ -905,7 +906,7 @@
    "op": "max",
    "table": "5.1.3 C3.2",
    "clause": "Part B 5.1.3 C3.2(ii)",
-   "page": 17,
+   "page": 15,
    "code": "R20"
   },
   {
@@ -915,8 +916,173 @@
    "op": "max",
    "table": "5.1.3 C3.2",
    "clause": "Part B 5.1.3 C3.2(ii)",
-   "page": 17,
+   "page": 15,
    "code": "R25"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 45,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R30",
+   "part": "B"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 45,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R35",
+   "part": "B"
+  },
+  {
+   "key": "open_space_min_pct",
+   "value": 45,
+   "unit": "%",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.4 C4",
+   "page": 43,
+   "code": "R40",
+   "part": "B"
+  },
+  {
+   "key": "outdoor_living_min_m2",
+   "value": 24,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.3.1 C1.1",
+   "page": 43,
+   "code": "R30",
+   "part": "B"
+  },
+  {
+   "key": "outdoor_living_min_m2",
+   "value": 24,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.3.1 C1.1",
+   "page": 43,
+   "code": "R35",
+   "part": "B"
+  },
+  {
+   "key": "outdoor_living_min_m2",
+   "value": 20,
+   "unit": "m2",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.3.1 C1.1",
+   "page": 43,
+   "code": "R40",
+   "part": "B"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R30",
+   "part": "B"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R35",
+   "part": "B"
+  },
+  {
+   "key": "primary_street_setback_m",
+   "value": 4,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.1",
+   "page": 43,
+   "code": "R40",
+   "part": "B"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R30",
+   "part": "B"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1.5,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R35",
+   "part": "B"
+  },
+  {
+   "key": "secondary_street_setback_m",
+   "value": 1,
+   "unit": "m",
+   "op": "min",
+   "table": "Table B",
+   "clause": "Part B 5.1.2 C2.2",
+   "page": 43,
+   "code": "R40",
+   "part": "B"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "5.1.3 C3.2",
+   "clause": "Part B 5.1.3 C3.2(iii)",
+   "page": 15,
+   "code": "R30",
+   "part": "B"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "5.1.3 C3.2",
+   "clause": "Part B 5.1.3 C3.2(iii)",
+   "page": 15,
+   "code": "R35",
+   "part": "B"
+  },
+  {
+   "key": "boundary_wall_height_max_m",
+   "value": 3.5,
+   "unit": "m",
+   "op": "max",
+   "table": "5.1.3 C3.2",
+   "clause": "Part B 5.1.3 C3.2(iii)",
+   "page": 15,
+   "code": "R40",
+   "part": "B"
   },
   {
    "key": "boundary_setback_no_major_openings_m",
@@ -6414,7 +6580,8 @@
    "table": "Table 3.1a",
    "clause": "Part C 3.1 C3.1.1",
    "page": 89,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "site_cover_max_pct",
@@ -6424,7 +6591,8 @@
    "table": "Table 3.1a",
    "clause": "Part C 3.1 C3.1.1",
    "page": 89,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "site_cover_max_pct",
@@ -6434,7 +6602,8 @@
    "table": "Table 3.1a",
    "clause": "Part C 3.1 C3.1.1",
    "page": 89,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "site_cover_max_pct",
@@ -6474,7 +6643,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "building_height_skillion_concealed_m",
@@ -6484,7 +6654,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "wall_height_max_m",
@@ -6494,7 +6665,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "building_height_pitched_m",
@@ -6504,7 +6676,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "storeys_max",
@@ -6514,7 +6687,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "building_height_skillion_concealed_m",
@@ -6524,7 +6698,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "wall_height_max_m",
@@ -6534,7 +6709,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "building_height_pitched_m",
@@ -6544,7 +6720,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "storeys_max",
@@ -6554,7 +6731,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "building_height_skillion_concealed_m",
@@ -6564,7 +6742,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "wall_height_max_m",
@@ -6574,7 +6753,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "building_height_pitched_m",
@@ -6584,7 +6764,8 @@
    "table": "Table 3.2a",
    "clause": "Part C 3.2 C3.2.1",
    "page": 90,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "storeys_max",
@@ -6714,7 +6895,8 @@
    "table": "Table 3.3a",
    "clause": "Part C 3.3 C3.3.1",
    "page": 91,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "secondary_street_setback_m",
@@ -6724,7 +6906,8 @@
    "table": "Table 3.3a",
    "clause": "Part C 3.3 C3.3.1",
    "page": 91,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "primary_street_setback_m",
@@ -6734,7 +6917,8 @@
    "table": "Table 3.3a",
    "clause": "Part C 3.3 C3.3.1",
    "page": 91,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "secondary_street_setback_m",
@@ -6744,7 +6928,8 @@
    "table": "Table 3.3a",
    "clause": "Part C 3.3 C3.3.1",
    "page": 91,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "primary_street_setback_m",
@@ -6754,7 +6939,8 @@
    "table": "Table 3.3a",
    "clause": "Part C 3.3 C3.3.1",
    "page": 91,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "secondary_street_setback_m",
@@ -6764,7 +6950,8 @@
    "table": "Table 3.3a",
    "clause": "Part C 3.3 C3.3.1",
    "page": 91,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "primary_street_setback_m",
@@ -6834,7 +7021,8 @@
    "table": "Table 3.3b",
    "clause": "Part C 3.3 C3.3.4",
    "page": 92,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "garage_setback_m",
@@ -6844,7 +7032,8 @@
    "table": "Table 3.3b",
    "clause": "Part C 3.3 C3.3.4",
    "page": 92,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "garage_setback_m",
@@ -6854,7 +7043,8 @@
    "table": "Table 3.3b (per Table 3.3a)",
    "clause": "Part C 3.3 C3.3.4",
    "page": 92,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "garage_setback_m",
@@ -6998,7 +7188,8 @@
    "table": "Table 3.4b",
    "clause": "Part C 3.4 C3.4.4",
    "page": 95,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "boundary_wall_height_max_m",
@@ -7008,7 +7199,8 @@
    "table": "Table 3.4b",
    "clause": "Part C 3.4 C3.4.4",
    "page": 95,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "boundary_wall_height_max_m",
@@ -7018,7 +7210,8 @@
    "table": "Table 3.4b",
    "clause": "Part C 3.4 C3.4.4",
    "page": 95,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "boundary_wall_height_max_m",
@@ -7088,7 +7281,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "visual_privacy_habitable_m",
@@ -7098,7 +7292,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "visual_privacy_outdoor_m",
@@ -7108,7 +7303,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R30"
+   "code": "R30",
+   "part": "C"
   },
   {
    "key": "visual_privacy_bedroom_m",
@@ -7118,7 +7314,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "visual_privacy_habitable_m",
@@ -7128,7 +7325,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "visual_privacy_outdoor_m",
@@ -7138,7 +7336,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R35"
+   "code": "R35",
+   "part": "C"
   },
   {
    "key": "visual_privacy_bedroom_m",
@@ -7148,7 +7347,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "visual_privacy_habitable_m",
@@ -7158,7 +7358,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "visual_privacy_outdoor_m",
@@ -7168,7 +7369,8 @@
    "table": "Table 3.10a",
    "clause": "Part C 3.10 C3.10.1",
    "page": 107,
-   "code": "R40"
+   "code": "R40",
+   "part": "C"
   },
   {
    "key": "visual_privacy_bedroom_m",
@@ -7332,7 +7534,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R2",
-   "page": 36,
+   "page": 34,
    "code": "R2"
   },
   {
@@ -7342,7 +7544,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R2.5",
-   "page": 36,
+   "page": 34,
    "code": "R2.5"
   },
   {
@@ -7352,7 +7554,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R5",
-   "page": 36,
+   "page": 34,
    "code": "R5"
   },
   {
@@ -7362,7 +7564,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R10",
-   "page": 36,
+   "page": 34,
    "code": "R10"
   },
   {
@@ -7372,7 +7574,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R12.5",
-   "page": 36,
+   "page": 34,
    "code": "R12.5"
   },
   {
@@ -7382,7 +7584,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R15",
-   "page": 36,
+   "page": 34,
    "code": "R15"
   },
   {
@@ -7392,7 +7594,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R17.5",
-   "page": 36,
+   "page": 34,
    "code": "R17.5"
   },
   {
@@ -7402,7 +7604,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R20",
-   "page": 36,
+   "page": 34,
    "code": "R20"
   },
   {
@@ -7412,7 +7614,7 @@
    "op": "max",
    "table": "5.4.2 C2.1",
    "clause": "Adjoining property coded R25",
-   "page": 36,
+   "page": 34,
    "code": "R25"
   },
   {

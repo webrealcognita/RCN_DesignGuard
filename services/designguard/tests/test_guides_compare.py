@@ -23,11 +23,18 @@ def cell(g, key, code):
 
 def test_wanneroo_spot_check_mismatches():
     g = guides.compare(wanneroo_fixture())
-    c = cell(g, "primary_street_setback_m", "R40")
-    assert c["status"] == "mismatch" and c["guide"] == 4.0 and c["rcodes"] == 3
-    assert c["table"] == "Table 3.3a" and c["page"] == 91
-    for k, code in [("wall_height_max_m", "R20"), ("building_height_pitched_m", "R60"), ("site_area_min_m2", "R40")]:
+    c = cell(g, "building_height_pitched_m", "R60")
+    assert c["status"] == "mismatch" and c["guide"] == 12.0 and c["rcodes"] == 13
+    assert c["table"] == "Table 3.2a" and c["page"] == 90
+    for k, code in [("wall_height_max_m", "R20"), ("site_area_min_m2", "R40")]:
         assert cell(g, k, code)["status"] == "mismatch", (k, code)
+    assert cell(g, "site_area_min_m2", "R40")["page"] == 117
+
+
+def test_r30_to_r40_depends_on_dwelling_type():
+    # April 2026: single houses R30-R40 are Part B (Table B: 4 m), grouped dwellings Part C (Table 3.3a: 3 m)
+    c = cell(guides.compare(wanneroo_fixture()), "primary_street_setback_m", "R40")
+    assert c["status"] == "needs_judgement" and c["rcodes"] is None and "dwelling type" in c["note"]
 
 
 def test_match():
@@ -36,8 +43,8 @@ def test_match():
 
 def test_source_needed_when_lpp_cited_and_differs():
     g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [
-        row("r1", "Street Setbacks", "Primary Street", {"R40": "4.0m"}, reference="City of Wanneroo LPP 4.19")]})
-    assert cell(g, "primary_street_setback_m", "R40")["status"] == "source_needed"
+        row("r1", "Street Setbacks", "Primary Street", {"R60": "3.0m"}, reference="City of Wanneroo LPP 4.19")]})
+    assert cell(g, "primary_street_setback_m", "R60")["status"] == "source_needed"
 
 
 def test_rmd_code_is_source_needed():
@@ -74,7 +81,7 @@ def test_transitional_reference_needs_judgement():
     g = guides.compare({"id": "x-1", "changed_cells": [], "rows": [
         row("r1", "Street Setbacks", "Primary Street", {"R40": "3.0m"}, reference="R-Codes Part C section 4 transitional")]})
     c = cell(g, "primary_street_setback_m", "R40")
-    assert c["status"] == "needs_judgement" and "1 Sept 2025" in c["note"]
+    assert c["status"] == "needs_judgement" and "not in R-Codes Volume 1 Version 3" in c["note"]
 
 
 def test_units_normalised():

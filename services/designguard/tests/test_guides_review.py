@@ -37,11 +37,11 @@ def test_accept_match_without_citation_ok(gid):
 
 def test_accept_differing_needs_citation(gid):
     rcodes_ref.verify("Ref Reviewer")
-    r = rid(gid, "primary_street_setback_m")      # R40 4.0m vs 3m; reference cites LPP 4.19 -> source_needed
+    r = rid(gid, "primary_street_setback_m")      # R60 3.0m vs 2m; reference cites LPP 4.19 -> source_needed
     with pytest.raises(ValueError, match="citation"):
-        guides.decide(gid, r, "R40", "accept", "Reviewer")
-    g = guides.decide(gid, r, "R40", "accept", "Reviewer", citation="Wanneroo LPP 4.19 App 1")
-    assert next(x for x in g["rows"] if x["id"] == r)["review"]["R40"]["citation"] == "Wanneroo LPP 4.19 App 1"
+        guides.decide(gid, r, "R60", "accept", "Reviewer")
+    g = guides.decide(gid, r, "R60", "accept", "Reviewer", citation="Wanneroo LPP 4.19 App 1")
+    assert next(x for x in g["rows"] if x["id"] == r)["review"]["R60"]["citation"] == "Wanneroo LPP 4.19 App 1"
 
 
 def test_correct_needs_parsable_value(gid):
