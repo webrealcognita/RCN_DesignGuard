@@ -3,17 +3,28 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import OutlinedInput from "@mui/material/OutlinedInput";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import AppButton from "@/components/ui/AppButton";
 import { fieldSx } from "@/components/ui/fields";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
-import TableScroll, { tableSx } from "@/components/ui/TableScroll";
 import { dgCall, keyLabel } from "@/lib/dgGuides";
 import type { DgGuide, DgGuideRow } from "@/lib/dgTypes";
 import { GuideSelect, useGuideAction } from "./shared";
 
-const cellInput = { ...fieldSx, height: 36, fontSize: 14, minWidth: 84 } as const;
+// Multi-line field: long guide text wraps instead of being cut off.
+const areaSx = {
+  ...fieldSx, height: "auto", minHeight: 40, fontSize: 14, py: 0.75, alignItems: "flex-start",
+  "& textarea": { lineHeight: 1.45 },
+} as const;
+
+const labelSx = {
+  display: "block", mb: 0.5, fontSize: 11.5, fontWeight: 700, letterSpacing: ".06em",
+  textTransform: "uppercase", color: "var(--muted)",
+} as const;
+
+// Fields wrap visually but hold one line: Enter must not put a line break into a guide value.
+const oneLine = (v: string) => v.replace(/[\r\n]+/g, " ");
 
 type Edit = Pick<DgGuideRow, "item" | "sub" | "reference"> & { key: string; values: Record<string, string> };
 
@@ -21,6 +32,19 @@ const toEdit = (r: DgGuideRow): Edit => ({
   item: r.item, sub: r.sub, reference: r.reference, key: r.key ?? "",
   values: Object.fromEntries(Object.entries(r.values).map(([c, v]) => [c, v ?? ""])),
 });
+
+function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <Box sx={{ minWidth: 0, gridColumn: wide ? "1 / -1" : undefined }}>
+      <Box component="span" sx={labelSx}>{label}</Box>
+      {children}
+    </Box>
+  );
+}
+
+function ReadValue({ children }: { children: ReactNode }) {
+  return <Box sx={{ fontSize: 14, color: "var(--text)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{children || "—"}</Box>;
+}
 
 export default function RowsTab({
   g, keys, canVerify, onConfirmed,
@@ -31,6 +55,7 @@ export default function RowsTab({
   const { run, busy, error } = useGuideAction();
   const patch = (id: string, p: Partial<Edit>) => setRows((s) => ({ ...s, [id]: { ...s[id], ...p } }));
   const keyOptions = [{ value: "", label: "None" }, ...keys.map((k) => ({ value: k, label: keyLabel(k) }))];
+  const linked = g.rows.filter((r) => rows[r.id].key).length;
 
   const confirm = () =>
     run(async () => {
@@ -47,21 +72,24 @@ export default function RowsTab({
     }, onConfirmed);
 
   const edit = canVerify;
-  const text = (id: string, f: "item" | "sub" | "reference", label: string) =>
+  const text = (id: string, f: "item" | "sub" | "reference", label: string, max = 300) =>
     edit ? (
-      <OutlinedInput value={rows[id][f]} onChange={(e) => patch(id, { [f]: e.target.value })} sx={{ ...cellInput, minWidth: f === "item" ? 140 : 110 }} inputProps={{ "aria-label": label, maxLength: 300 }} />
+      <OutlinedInput
+        multiline minRows={1} value={rows[id][f]} onChange={(e) => patch(id, { [f]: oneLine(e.target.value) })}
+        sx={areaSx} inputProps={{ "aria-label": label, maxLength: max }}
+      />
     ) : (
-      rows[id][f] || "—"
+      <ReadValue>{rows[id][f]}</ReadValue>
     );
 
   return (
-    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 5fr) minmax(0, 7fr)" }, alignItems: "start" }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 5fr) minmax(0, 6fr)" }, alignItems: "start" }}>
       <SectionCard title="Guide PDF" subtitle="Compare each row with the table in the guide." sx={{ position: { lg: "sticky" }, top: { lg: 88 } }}>
         <Box
           component="iframe"
           title="Guide PDF"
           src={`/api/designguard/guides/${encodeURIComponent(g.id)}/file#page=1&view=FitH`}
-          sx={{ width: "100%", height: { xs: 420, lg: "70vh" }, minHeight: 360, border: "1px solid var(--border)", borderRadius: "10px", bgcolor: "var(--subtle)" }}
+          sx={{ width: "100%", height: { xs: 480, lg: "calc(100vh - 230px)" }, minHeight: 420, border: "1px solid var(--border)", borderRadius: "12px", bgcolor: "var(--subtle)", display: "block" }}
         />
       </SectionCard>
       <SectionCard
@@ -76,56 +104,87 @@ export default function RowsTab({
         }
       >
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <TableScroll minWidth={760} label="Guide rows">
-          <Box component="table" sx={tableSx}>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Sub-item</th>
-                <th>R-Codes figure</th>
-                {g.codes.map((c) => <th key={c}>{c}</th>)}
-                <th>Reference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {g.rows.map((r) => (
-                <tr key={r.id}>
-                  <td>{text(r.id, "item", "Item")}</td>
-                  <td>{text(r.id, "sub", "Sub-item")}</td>
-                  <td style={{ minWidth: 200 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2, fontSize: 13, color: "var(--muted)" }}>
+          <Box component="span"><b style={{ color: "var(--text)" }}>{g.rows.length}</b> rows</Box>
+          <Box component="span" aria-hidden>·</Box>
+          <Box component="span"><b style={{ color: "var(--text)" }}>{linked}</b> linked to an R-Codes figure</Box>
+          <Box component="span" aria-hidden>·</Box>
+          <Box component="span">Codes: {g.codes.join(", ")}</Box>
+        </Box>
+        <Box component="ol" aria-label="Guide rows" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.5 }}>
+          {g.rows.map((r, i) => {
+            const e = rows[r.id];
+            const title = [e.item, e.sub].filter(Boolean).join(" · ") || `Row ${i + 1}`;
+            return (
+              <Box
+                component="li" key={r.id}
+                sx={{
+                  border: "1px solid var(--border)", borderRadius: "14px", bgcolor: "var(--surface)", p: { xs: 1.75, sm: 2 },
+                  transition: "border-color .2s var(--ease), box-shadow .2s var(--ease)",
+                  "&:hover, &:focus-within": { borderColor: "var(--teal)", boxShadow: "0 6px 20px rgba(7, 23, 28, .06)" },
+                }}
+              >
+                <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, mb: 1.5 }}>
+                  <Box
+                    aria-hidden
+                    sx={{
+                      flex: "0 0 auto", width: 28, height: 28, borderRadius: "8px", display: "grid", placeItems: "center",
+                      fontSize: 12.5, fontWeight: 700, color: "var(--link)", bgcolor: "var(--teal-soft)",
+                    }}
+                  >
+                    {i + 1}
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0, fontWeight: 650, fontSize: 15, lineHeight: 1.4, pt: 0.25, overflowWrap: "anywhere" }}>{title}</Box>
+                  <Box
+                    component="span"
+                    sx={{
+                      flex: "0 0 auto", px: 1, py: 0.25, borderRadius: "999px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap",
+                      ...(e.key
+                        ? { color: "var(--link)", bgcolor: "var(--teal-soft)" }
+                        : { color: "var(--muted)", bgcolor: "var(--subtle)", border: "1px solid var(--border)" }),
+                    }}
+                  >
+                    {e.key ? "Linked" : "Not linked"}
+                  </Box>
+                </Box>
+
+                <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" } }}>
+                  {edit && <Field label="Item">{text(r.id, "item", "Item")}</Field>}
+                  {edit && <Field label="Sub-item">{text(r.id, "sub", "Sub-item")}</Field>}
+                  <Field label="R-Codes figure" wide>
                     {edit ? (
                       <GuideSelect
                         compact id={`key-${r.id}`} label={`R-Codes figure for ${r.item} ${r.sub}`.trim()}
-                        value={rows[r.id].key} options={keys.includes(rows[r.id].key) || !rows[r.id].key ? keyOptions : [...keyOptions, { value: rows[r.id].key, label: keyLabel(rows[r.id].key) }]}
+                        value={e.key} options={keys.includes(e.key) || !e.key ? keyOptions : [...keyOptions, { value: e.key, label: keyLabel(e.key) }]}
                         onChange={(v) => patch(r.id, { key: v })}
                       />
                     ) : (
-                      r.key ? keyLabel(r.key) : "—"
+                      <ReadValue>{r.key ? keyLabel(r.key) : ""}</ReadValue>
                     )}
-                  </td>
-                  {g.codes.map((c) =>
-                    c in r.values ? (
-                      <td key={c}>
-                        {edit ? (
+                  </Field>
+                  <Box sx={{ gridColumn: "1 / -1", display: "grid", gap: 1.25, gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))" }}>
+                    {g.codes.map((c) => (
+                      <Field key={c} label={c}>
+                        {!(c in r.values) ? (
+                          <ReadValue>{""}</ReadValue>
+                        ) : edit ? (
                           <OutlinedInput
-                            value={rows[r.id].values[c] ?? ""} sx={cellInput}
-                            onChange={(e) => patch(r.id, { values: { ...rows[r.id].values, [c]: e.target.value } })}
+                            multiline minRows={1} value={e.values[c] ?? ""} sx={areaSx}
+                            onChange={(ev) => patch(r.id, { values: { ...e.values, [c]: oneLine(ev.target.value) } })}
                             inputProps={{ "aria-label": `${r.item} ${r.sub} ${c}`.replace(/\s+/g, " ").trim(), maxLength: 40 }}
                           />
                         ) : (
-                          r.values[c] || "—"
+                          <ReadValue>{r.values[c]}</ReadValue>
                         )}
-                      </td>
-                    ) : (
-                      <td key={c}>—</td>
-                    ),
-                  )}
-                  <td>{text(r.id, "reference", "Reference")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Box>
-        </TableScroll>
+                      </Field>
+                    ))}
+                  </Box>
+                  <Field label="Reference" wide>{text(r.id, "reference", "Reference")}</Field>
+                </Box>
+              </Box>
+            );
+          })}
+        </Box>
       </SectionCard>
     </Box>
   );
