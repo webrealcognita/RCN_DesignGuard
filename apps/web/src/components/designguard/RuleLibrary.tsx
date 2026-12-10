@@ -158,7 +158,7 @@ export default function RuleLibrary({
       {adding && canEdit && <NewRuleForm meta={meta} sources={sources} onClose={() => setAdding(false)} />}
       <SectionCard
         title="Rules"
-        subtitle="Draft and stale rules can only raise REVIEW, never FAIL."
+        subtitle="Draft rules can only raise REVIEW, never FAIL. A stale rule is treated as a draft."
         actions={
           <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
             <Segments label="Filter rules by status" value={seg} onChange={setSeg} segments={segments} />

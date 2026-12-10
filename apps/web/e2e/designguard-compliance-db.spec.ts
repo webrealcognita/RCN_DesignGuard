@@ -8,7 +8,12 @@ test.beforeAll(async () => {
   await resetEngineTables(process.env.E2E_DATABASE_URL!);
 });
 
-const SHOTS = "test-results/screens/compliance-db";
+// The rules added here would otherwise apply to the VIC jobs of the specs that run after this one.
+test.afterAll(async () => {
+  await resetEngineTables(process.env.E2E_DATABASE_URL!);
+});
+
+const SHOTS ="test-results/screens/compliance-db";
 const stamp = Date.now().toString(36);
 const RULE_A = `E2E-ADD-${stamp.toUpperCase()}`;
 const RULE_B = `E2E-STALE-${stamp.toUpperCase()}`;
