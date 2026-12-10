@@ -39,6 +39,7 @@ const rows: Row[] = [
   ["global", "GET", "guides", "designguard.view", "json"],
   ["global", "GET", `guides/${GID}`, "designguard.view", "json"],
   ["global", "GET", `guides/${GID}/file`, "designguard.view", "binary"],
+  ["global", "GET", `guides/${GID}/report.pdf`, "designguard.view", "binary"],
   ["global", "POST", "guides", "designguard.guide.verify", "multipart"],
   ["global", "PATCH", `guides/${GID}`, "designguard.guide.verify", "json"],
   ["global", "DELETE", `guides/${GID}`, "designguard.guide.verify", "json"],

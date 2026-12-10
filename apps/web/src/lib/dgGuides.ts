@@ -101,3 +101,6 @@ export async function dgCall<T = unknown>(
     return { error: "Could not reach the platform. Check your connection and try again." };
   }
 }
+
+/** The comparison report (PDF) for a guide, through the web proxy. */
+export const reportUrl = (id: string) => `/api/designguard/guides/${encodeURIComponent(id)}/report.pdf`;

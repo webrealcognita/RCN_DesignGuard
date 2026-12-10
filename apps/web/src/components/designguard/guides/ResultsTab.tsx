@@ -3,11 +3,12 @@
 import Box from "@mui/material/Box";
 import { useState } from "react";
 import AppButton from "@/components/ui/AppButton";
+import Icon from "@/components/ui/Icon";
 import EmptyState from "@/components/ui/EmptyState";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { tableSx } from "@/components/ui/TableScroll";
 import {
-  cellFilter, DECISION_LABEL, FILTERS, guideCells, isDecided, RESULT_LABEL, RESULT_TONE, unitSuffix, type ResultFilter,
+  cellFilter, DECISION_LABEL, FILTERS, guideCells, isDecided, reportUrl, RESULT_LABEL, RESULT_TONE, unitSuffix, type ResultFilter,
 } from "@/lib/dgGuides";
 import type { DgGuide } from "@/lib/dgTypes";
 import { Tag } from "../StatusTag";
@@ -44,7 +45,8 @@ export default function ResultsTab({
       <SectionCard
         title="Check results"
         actions={
-          <Box role="group" aria-label="Filter results" sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+          <Box role="group" aria-label="Filter results" sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, alignItems: "center" }}>
+            <AppButton size="small" component="a" href={reportUrl(g.id)} startIcon={<Icon name="download" size={14} />}>Download report (PDF)</AppButton>
             {FILTERS.map(([k, l]) => (
               <AppButton key={k} size="small" aria-pressed={filter === k} variant={filter === k ? "primary" : "secondary"} onClick={() => setFilter(k)}>{l}</AppButton>
             ))}

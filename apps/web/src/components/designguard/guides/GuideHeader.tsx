@@ -10,7 +10,7 @@ import AppButton from "@/components/ui/AppButton";
 import { fieldSx, FormField } from "@/components/ui/fields";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
-import { AUTHORITIES, dgCall, isValidSlug, linksToText, parseLinks } from "@/lib/dgGuides";
+import { AUTHORITIES, dgCall, reportUrl, isValidSlug, linksToText, parseLinks } from "@/lib/dgGuides";
 import type { DgGuide } from "@/lib/dgTypes";
 import { ConfirmDialog, GuideSelect, useGuideAction } from "./shared";
 
@@ -91,7 +91,11 @@ export default function GuideHeader({
         title={g.name}
         subtitle={sub}
         actions={
-          canVerify ? (
+          <>
+            <AppButton component="a" href={reportUrl(g.id)} startIcon={<Icon name="report" size={16} />}>
+              Download report (PDF)
+            </AppButton>
+            {canVerify && (
             <>
               {g.rows.length > 0 && (
                 <AppButton variant="primary" loading={check.busy} onClick={doCheck} startIcon={<Icon name="play" size={16} />}>
@@ -103,7 +107,8 @@ export default function GuideHeader({
                 Delete guide
               </AppButton>
             </>
-          ) : undefined
+            )}
+          </>
         }
       />
       {check.error && <Alert severity="error" sx={{ mb: 2 }}>{check.error}</Alert>}

@@ -126,7 +126,7 @@ ROUTES = [
     ("POST", "/api/projects/p1/actions", A), ("PUT", "/api/projects/p1/actions/a1", A),
     ("GET", "/api/reference/wa-rcodes", V), ("POST", "/api/reference/wa-rcodes/verify", GV),
     ("GET", "/api/guides", V), ("POST", "/api/guides", GV), ("GET", "/api/guides/g1", V),
-    ("PATCH", "/api/guides/g1", GV), ("DELETE", "/api/guides/g1", GV), ("GET", "/api/guides/g1/file", V),
+    ("PATCH", "/api/guides/g1", GV), ("DELETE", "/api/guides/g1", GV), ("GET", "/api/guides/g1/file", V), ("GET", "/api/guides/g1/report.pdf", V),
     ("PUT", "/api/guides/g1/rows", GV), ("POST", "/api/guides/g1/compare", GV), ("PUT", "/api/guides/g1/review", GV),
     ("POST", "/api/guides/g1/publish", GP),
     ("GET", "/api/rules/l1/r1", V), ("POST", "/api/rules/l1/r1/versions", RE),

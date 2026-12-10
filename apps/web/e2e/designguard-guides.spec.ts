@@ -32,6 +32,7 @@ async function guideId(page: Page): Promise<string> {
 test.describe.configure({ mode: "serial" });
 
 test("reviewer uploads a guide, checks it, verifies the reference, decides and publishes", async ({ page }) => {
+  test.setTimeout(240_000); // cold dev-server compiles of each guide page
   await signInAs(page, "reviewer@rcn.test");
   await page.goto("/designguard/guides");
   const main = page.getByRole("main");
@@ -51,7 +52,7 @@ test("reviewer uploads a guide, checks it, verifies the reference, decides and p
   await main.getByRole("button", { name: "Upload and read rows" }).click();
 
   // Rows
-  await expect(page).toHaveURL(/\/designguard\/guides\/[^/]+\?tab=rows/);
+  await expect(page).toHaveURL(/\/designguard\/guides\/[^/]+\?tab=rows/, { timeout: 60_000 }); // first compile of the guide page is slow
   await expect(main.getByRole("heading", { level: 1, name: GUIDE_NAME })).toBeVisible();
   await expect(main.getByText(/R-Codes reference is not yet verified/)).toBeVisible();
   await expect(main.locator('iframe[title="Guide PDF"]')).toBeVisible();
@@ -113,6 +114,22 @@ test("drafter sees guides without any write control", async ({ page }) => {
   await page.goto("/designguard/guides/reference");
   await expect(main.getByRole("table")).toBeVisible();
   await expect(main.getByRole("button", { name: "Verify reference library" })).toHaveCount(0);
+});
+
+test("drafter downloads the comparison report PDF from the header and the results tab", async ({ page }) => {
+  await signInAs(page, "drafter@rcn.test");
+  await page.goto(`/designguard/guides/${await guideId(page)}?tab=results`);
+  const main = page.getByRole("main");
+  const names = ["Download report (PDF)"];
+  await expect(main.getByRole("link", { name: names[0] })).toHaveCount(2);
+  fs.mkdirSync("test-results/screens/zoning-estates", { recursive: true });
+  await page.screenshot({ path: "test-results/screens/zoning-estates/report-button-guide.png" });
+  const [download] = await Promise.all([page.waitForEvent("download"), main.getByRole("link", { name: names[0] }).first().click()]);
+  const file = path.join(os.tmpdir(), "rcn-guide-report.pdf");
+  await download.saveAs(file);
+  const bytes = fs.readFileSync(file);
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(download.suggestedFilename()).toMatch(/\.pdf$/);
 });
 
 const VARIANTS = [

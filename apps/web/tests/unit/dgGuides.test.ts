@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  cellFilter, guideCells, guideStatus, isValidSlug, keyLabel, parseLinks, RESULT_LABEL,
+  cellFilter, guideCells, guideStatus, isValidSlug, keyLabel, parseLinks, reportUrl, RESULT_LABEL,
 } from "@/lib/dgGuides";
 import type { DgGuide, DgGuideSummary } from "@/lib/dgTypes";
 
@@ -79,4 +79,9 @@ describe("guideCells and cellFilter", () => {
     expect(cells.filter(cellFilter("undecided")).map((c) => c.code)).toEqual(["R20"]);
     expect(cells.filter(cellFilter("all"))).toHaveLength(2);
   });
+});
+
+test("reportUrl goes through the proxy and encodes the id", () => {
+  expect(reportUrl("a-1")).toBe("/api/designguard/guides/a-1/report.pdf");
+  expect(reportUrl("a/b")).toBe("/api/designguard/guides/a%2Fb/report.pdf");
 });

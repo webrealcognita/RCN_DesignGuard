@@ -1,0 +1,143 @@
+"""PDF comparing a compliance guide with the R-Codes reference: every checked value, result and reviewer decision.
+
+First-pass evidence for a qualified reviewer. It never calls a guide or value compliant or approved.
+"""
+import io
+from datetime import datetime
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from . import rcodes_ref
+from .config import STATES
+
+FOOTER = "First-pass check for a qualified reviewer, not an approval. Never read as 'compliant'."
+MIDNIGHT, TEAL, TEAL_SOFT = colors.HexColor("#07171C"), colors.HexColor("#00776F"), colors.HexColor("#E9F5F3")
+RESULTS = {"match": ("Matches", "#2E6B3A"), "mismatch": ("Differs", "#B3261E"),
+           "source_needed": ("Source needed", "#B86200"), "needs_judgement": ("Needs judgement", "#1F5FA8"),
+           "not_in_reference": ("Not in R-Codes", "#4A5866")}
+DECISIONS = {"accept": "Accepted", "correct": "Corrected", "not_applicable": "Not applicable"}
+COLS = [30, 32, 14, 28, 26, 52, 38, 53]   # mm, 273 in total
+
+
+def _p(text, style):
+    return Paragraph(escape(str(text if text not in (None, "") else "-")).replace("\n", "<br/>"), style)
+
+
+def _day(iso) -> str:
+    return str(iso or "-")[:10]
+
+
+def _decision(rev: dict | None) -> str:
+    if not rev or not rev.get("decision"):
+        return "Not decided"
+    out = DECISIONS.get(rev["decision"], rev["decision"])
+    if rev.get("value"):
+        out += f": {rev['value']}"
+    out += f"\nby {rev.get('by') or '-'} on {_day(rev.get('on'))}"
+    if rev.get("citation"):
+        out += f"\nCitation: {rev['citation']}"
+    if rev.get("note"):
+        out += f"\nNote: {rev['note']}"
+    return out
+
+
+def _ref_value(res: dict) -> str:
+    if res.get("rcodes") is None:
+        return "-"
+    return f"{res['rcodes']:g} {res.get('unit') or ''}".strip()
+
+
+def totals(guide: dict) -> dict:
+    t = {k: 0 for k in RESULTS} | {"cells": 0, "decided": 0}
+    for r in guide["rows"]:
+        for code in r["values"]:
+            res = (r.get("results") or {}).get(code)
+            t["cells"] += 1
+            t["decided"] += bool(((r.get("review") or {}).get(code) or {}).get("decision"))
+            if res:
+                t[res["status"]] += 1
+    return t
+
+
+def guide_report_pdf(guide: dict, generated_by: str, ref: dict | None = None) -> bytes:
+    lib = (ref or rcodes_ref.load())["library"]
+    verified = rcodes_ref.is_verified(ref)
+    buf = io.BytesIO()
+    page_w, _ = landscape(A4)
+    title = f"Compliance guide check: {guide['name']}"
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm,
+                            bottomMargin=14 * mm, title=title)
+    ss = getSampleStyleSheet()
+    h1 = ParagraphStyle("h1", parent=ss["Title"], fontSize=16, leading=19, alignment=0, textColor=MIDNIGHT, spaceAfter=2)
+    h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontSize=11, leading=14, textColor=TEAL, spaceBefore=8)
+    small = ParagraphStyle("s", parent=ss["Normal"], fontSize=8, leading=10, textColor=colors.HexColor("#4A5866"))
+    cell = ParagraphStyle("c", parent=ss["Normal"], fontSize=7.4, leading=9.1)
+    cellb = ParagraphStyle("cb", parent=cell, fontName="Helvetica-Bold")
+    head = ParagraphStyle("hd", parent=cellb, textColor=colors.white)
+
+    def footer(c, d):
+        c.saveState()
+        c.setFont("Helvetica", 7)
+        c.setFillColor(colors.HexColor("#6B7785"))
+        c.drawString(12 * mm, 7 * mm, FOOTER)
+        c.drawRightString(page_w - 12 * mm, 7 * mm, f"Page {d.page}")
+        c.restoreState()
+
+    t = totals(guide)
+    s = [Paragraph(escape(title), h1),
+         _p(f"RCN DesignGuard   |   Generated {datetime.now().strftime('%Y-%m-%d %H:%M')} by {generated_by or '-'}", small),
+         Spacer(1, 3 * mm)]
+    ref_state = (f"verified by {lib.get('verified_by')} on {_day(lib.get('verified_on'))}" if verified
+                 else "not verified (reference values are unconfirmed)")
+    info = [("Authority", f"{guide.get('authority') or '-'}: {guide.get('authority_slug') or '-'}"),
+            ("State", STATES.get(guide.get("state"), guide.get("state"))),
+            ("Uploaded", _day(guide.get("uploaded_on"))),
+            ("Rows confirmed", f"{_day(guide.get('rows_confirmed_on'))} by {guide.get('rows_confirmed_by') or '-'}"
+             if guide.get("rows_confirmed_by") else "Not confirmed"),
+            ("R-Codes reference", f"{lib.get('name', 'R-Codes')}, {lib.get('edition', '-')}"),
+            ("Reference status", ref_state)]
+    rows = [[_p(info[i][0], cellb), _p(info[i][1], cell), _p(info[i + 1][0], cellb), _p(info[i + 1][1], cell)]
+            for i in range(0, len(info), 2)]
+    it = Table(rows, colWidths=[30 * mm, 106 * mm, 30 * mm, 107 * mm])
+    it.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#9AA5B1")),
+                            ("BACKGROUND", (0, 0), (0, -1), TEAL_SOFT), ("BACKGROUND", (2, 0), (2, -1), TEAL_SOFT),
+                            ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    s += [it, Spacer(1, 3 * mm)]
+    banner = Table([[Paragraph(
+        f"<font color='white'><b>Matches {t['match']}  |  Differs {t['mismatch']}  |  Source needed {t['source_needed']}"
+        f"  |  Needs judgement {t['needs_judgement']}  |  Decided {t['decided']}/{t['cells']}</b></font>",
+        ParagraphStyle("b", parent=cell, fontSize=10, leading=13))]], colWidths=[273 * mm])
+    banner.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), MIDNIGHT), ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                                ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+    s += [banner, Spacer(1, 2 * mm),
+          _p("Differs = guide value differs from the R-Codes with no cited instrument. Source needed = differs, cites a "
+             "council or estate instrument to check. Needs judgement = no single comparable figure. Reviewer decisions "
+             "are by named people; DesignGuard does not decide.", small),
+          Paragraph("Checked values", h2)]
+    data = [[Paragraph(h, head) for h in ("Item", "Sub-item", "Code", "Guide value", "R-Codes value",
+                                           "Clause / reference", "Result", "Reviewer decision")]]
+    for r in guide["rows"]:
+        for code, val in r["values"].items():
+            res = (r.get("results") or {}).get(code)
+            label, col = RESULTS[res["status"]] if res else ("Not checked", "#4A5866")
+            ref_txt = " | ".join(x for x in ((res or {}).get("clause"), (res or {}).get("table"),
+                                             f"p.{res['page']}" if res and res.get("page") else None) if x)
+            clause = f"R-Codes: {ref_txt}\n" if ref_txt else ""
+            clause += f"Guide: {r['reference']}" if r.get("reference") else ""
+            result = f'<font color="{col}"><b>{label}</b></font>'
+            if res and res.get("note"):
+                result += f"<br/><font size='6.4' color='#4A5866'>{escape(res['note'])}</font>"
+            data.append([_p(r.get("item"), cell), _p(r.get("sub"), cell), _p(code, cell), _p(val, cell),
+                         _p(_ref_value(res or {}), cell), _p(clause.strip(), cell), Paragraph(result, cell),
+                         _p(_decision((r.get("review") or {}).get(code)), cell)])
+    dt = Table(data, colWidths=[w * mm for w in COLS], repeatRows=1)
+    dt.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#B8C1CA")),
+                            ("BACKGROUND", (0, 0), (-1, 0), TEAL), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    s.append(dt)
+    doc.build(s, onFirstPage=footer, onLaterPages=footer)
+    return buf.getvalue()

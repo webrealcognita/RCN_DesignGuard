@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, storage
+from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
                      STATIC_DIR, VERSION, ZONES)
@@ -852,6 +853,14 @@ def delete_guide(gid: str, body: ByIn, user=require("designguard.guide.verify"))
 def guide_file(gid: str, user=require("designguard.view")):
     _guide_call(guides.get, gid)
     return FileResponse(guides.pdf_path(gid), media_type="application/pdf")
+
+
+@app.get("/api/guides/{gid}/report.pdf")
+def guide_report(gid: str, user=require("designguard.view")):
+    g = _guide_call(guides.get, gid)
+    pdf = guide_report_mod.guide_report_pdf(g, user["name"] if user else "Standalone user")
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="guide-check-{gid}.pdf"'})
 
 
 @app.put("/api/guides/{gid}/rows")

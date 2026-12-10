@@ -55,6 +55,7 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("GET", "guides", VIEW),
   rule("GET", `guides/${GID}`, VIEW),
   rule("GET", `guides/${GID}/file`, VIEW, "binary"),
+  rule("GET", `guides/${GID}/report\\.pdf`, VIEW, "binary"),
   rule("POST", "guides", VERIFY, "multipart"),
   rule("PATCH", `guides/${GID}`, VERIFY),
   rule("DELETE", `guides/${GID}`, VERIFY),
