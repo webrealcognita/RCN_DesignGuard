@@ -15,7 +15,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from . import rcodes_ref
 from .config import STATES
 
-FOOTER = "First-pass check for a qualified reviewer, not an approval. Never read as 'compliant'."
+FOOTER = "First-pass check for a qualified reviewer. Not an approval and not a statement of compliance."
 MIDNIGHT, TEAL, TEAL_SOFT = colors.HexColor("#07171C"), colors.HexColor("#00776F"), colors.HexColor("#E9F5F3")
 RESULTS = {"match": ("Matches", "#2E6B3A"), "mismatch": ("Differs", "#B3261E"),
            "source_needed": ("Source needed", "#B86200"), "needs_judgement": ("Needs judgement", "#1F5FA8"),

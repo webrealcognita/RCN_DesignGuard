@@ -10,7 +10,7 @@ from tests.conftest import ALL_DG_PERMS
 from tests.guide_fixtures import make_table_pdf
 
 c = TestClient(app)
-FOOTER = "First-pass check for a qualified reviewer, not an approval. Never read as 'compliant'."
+FOOTER = "First-pass check for a qualified reviewer. Not an approval and not a statement of compliance."
 
 
 @pytest.fixture(autouse=True)
@@ -52,7 +52,7 @@ def test_report_pdf_content(tmp_path):
     assert "R-Codes" in text and "Row Checker" in text and "Ref Reviewer" in text
     for p in pages:
         assert FOOTER in p
-    assert "compliant" not in text.replace(FOOTER, "").lower()
+    assert "compliant" not in text.lower()
 
 
 def test_report_works_before_comparison_or_decisions(tmp_path):
