@@ -26,9 +26,24 @@ def test_wanneroo_spot_check_mismatches():
     c = cell(g, "building_height_pitched_m", "R60")
     assert c["status"] == "mismatch" and c["guide"] == 12.0 and c["rcodes"] == 13
     assert c["table"] == "Table 3.2a" and c["page"] == 90
-    for k, code in [("wall_height_max_m", "R20"), ("site_area_min_m2", "R40")]:
-        assert cell(g, k, code)["status"] == "mismatch", (k, code)
-    assert cell(g, "site_area_min_m2", "R40")["page"] == 117
+    assert cell(g, "wall_height_max_m", "R20")["status"] == "mismatch"
+
+
+def test_site_area_guide_giving_the_average_matches_with_note():
+    # Table D (p.117-118): R40 min 180 / average 220, R60 min 120 / average 150. Guides often quote the average.
+    g = guides.compare(wanneroo_fixture())
+    for code, avg, minimum in [("R40", 220, 180), ("R60", 150, 120)]:
+        c = cell(g, "site_area_min_m2", code)
+        assert c["status"] == "match", code
+        assert c["rcodes"] == avg and c["page"] in (117, 118)
+        assert "average" in c["note"] and f"minimum is {minimum}" in c["note"]
+
+
+def test_site_area_matching_neither_figure_still_differs():
+    g = guides.compare({"id": "x", "rows": [
+        row("r1", "Site Area", "Minimum Lot Area per Dwelling", {"R40": "200m²"})], "changed_cells": []})
+    c = cell(g, "site_area_min_m2", "R40")
+    assert c["status"] == "mismatch" and c["rcodes"] == 180 and "average is 220" in c["note"]
 
 
 def test_r30_to_r40_depends_on_dwelling_type():

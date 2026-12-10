@@ -305,6 +305,8 @@ def _check(row: dict, code: str, ref_data: dict) -> dict:
         res["note"] = f"Units differ (guide {res['unit'] or 'none'}, R-Codes {ref['unit'] or 'none'})."
         return res
     same = abs(res["guide"] - ref["value"]) <= TOLERANCE
+    if not same and key in _SITE_AREA_PAIR:
+        same = _site_area_other(res, key, code, ref, ref_data, _conditions(row))
     if re.match(r"R-?MD", code, re.I):
         res["status"], res["note"] = "source_needed", "R-MD codes are set by council policy; check the cited instrument."
     elif same:
@@ -314,6 +316,29 @@ def _check(row: dict, code: str, ref_data: dict) -> dict:
     else:
         res["status"] = "mismatch"
     return res
+
+
+# Table D gives a minimum and an average site area per code; guides often quote one under the other's label.
+_SITE_AREA_PAIR = {"site_area_min_m2": ("site_area_avg_m2", "average"), "site_area_avg_m2": ("site_area_min_m2", "minimum")}
+
+
+def _site_area_other(res: dict, key: str, code: str, ref: dict, ref_data: dict, conditions: dict) -> bool:
+    """Guide value differs from the mapped site-area figure: compare it with the other one (min <-> average).
+    Matches -> report that figure with a note naming both; otherwise keep the mapped figure and name the other."""
+    from . import rcodes_ref
+
+    other_key, other_name = _SITE_AREA_PAIR[key]
+    other = rcodes_ref.lookup(other_key, code, data=ref_data, **conditions)
+    if other is None:
+        return False
+    this_name = _SITE_AREA_PAIR[other_key][1]
+    if abs(res["guide"] - other["value"]) <= TOLERANCE:
+        res.update(rcodes=other["value"], table=other["table"], clause=other["clause"], page=other["page"])
+        res["note"] = (f"Guide value is the {other_name} site area (Table D); the row is labelled {this_name}, "
+                       f"whose {this_name} is {ref['value']:g} m².")
+        return True
+    res["note"] = f"Table D {this_name} is {ref['value']:g} m²; the {other_name} is {other['value']:g} m²."
+    return False
 
 
 def _key_unit(key: str | None) -> str | None:
