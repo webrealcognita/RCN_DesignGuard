@@ -24,7 +24,7 @@ def test_run_on_shipped_sets_meets_gate():
     assert s["gate_met"] is True and s["false_passes"] == 0 and s["missed"] == 0 and s["errors"] == 0
     assert s["cases"] >= 13
     assert {c["kind"] for c in run["cases"]} == {"manual", "drawing"}
-    assert sum(1 for c in run["cases"] if c["kind"] == "drawing") == 7
+    assert sum(1 for c in run["cases"] if c["kind"] == "drawing") == 9
     assert set(s) == {"cases", "checks", "matches", "false_passes", "missed", "false_alarms", "downgraded",
                       "errors", "catch_rate", "gate_met"}
     assert s["catch_rate"] == 1.0

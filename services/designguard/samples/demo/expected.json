@@ -20,5 +20,12 @@
   {"name": "A1-0107-26 Clean package", "pdf": "A1-0107-26.pdf",
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate", "client": "demo-builder"},
    "expect": {"RB-3.1": "PASS", "SCC-H-01": "PASS", "RB-2.4": "PASS", "DB-02": "PASS", "VIC-A5": "PASS", "VIC-A2-1": "VERIFY"},
+   "expect_no_fail": true},
+  {"name": "A1-0201-26 WA front setback below the R40 single-house minimum (City of Armadale, fictional)", "pdf": "A1-0201-26.pdf",
+   "project": {"state": "WA", "density_code": "R40", "building_type": "single-dwelling", "building_class": "1a", "council": "", "zone": "", "overlays": [], "estate": "", "client": ""},
+   "expect": {"WA-RC-STREET-SETBACK": "REVIEW", "WA-RC-SITE-AREA": "PASS", "WA-RC-SITE-COVER": "PASS", "WA-RC-WALL-HEIGHT": "PASS", "WA-RC-BUILDING-HEIGHT": "PASS", "WA-RC-GARAGE-WIDTH": "PASS", "WA-RC-FRONTAGE": "VERIFY", "NCC-RH-01": "PASS"}},
+  {"name": "A1-0202-26 WA clean package (City of Armadale, fictional)", "pdf": "A1-0202-26.pdf",
+   "project": {"state": "WA", "density_code": "R40", "building_type": "single-dwelling", "building_class": "1a", "council": "", "zone": "", "overlays": [], "estate": "", "client": ""},
+   "expect": {"WA-RC-STREET-SETBACK": "PASS", "WA-RC-SITE-AREA": "PASS", "WA-RC-SITE-COVER": "PASS", "WA-RC-WALL-HEIGHT": "PASS", "WA-RC-FRONTAGE": "VERIFY"},
    "expect_no_fail": true}
 ]

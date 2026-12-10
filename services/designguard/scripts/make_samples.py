@@ -138,10 +138,52 @@ def demo_pdf(ref, title, lot, change, extra):
     c.save()
 
 
+WA_GOOD = {  # a WA single house, City of Armadale (fictional lot), density code R40: meets the R40 single-house figures
+    "SITE AREA": "450 m²", "BUILDING FOOTPRINT": "225 m²", "PERMEABLE AREA": "150 m²", "FRONTAGE": "15.0 m",
+    "FRONT SETBACK": "4.5 m", "SIDE SETBACK": "1.5 m", "REAR SETBACK": "6.0 m", "GARAGE WIDTH": "6.0 m",
+    "BUILDING HEIGHT": "6.5 m", "WALL HEIGHT": "3.2 m", "CEILING HEIGHT": "2550 mm", "STOREYS": "1",
+}
+WA_DEMO = {
+    "A1-0201-26": ("WA setback infringement", 201, {"FRONT SETBACK": "3.0 m"}),
+    "A1-0202-26": ("WA clean package", 202, {}),
+}
+
+
+def wa_demo_pdf(ref, title, lot, change):
+    vals = WA_GOOD | change
+    c = canvas.Canvas(str(OUT / "demo" / f"{ref}.pdf"), pagesize=(W, H))
+    c.setTitle(f"{ref} {title} (fictional)")
+    block = ["REALCOGNITA - RCN DESIGNGUARD TRAINING SAMPLE", "FICTIONAL - NOT FOR CONSTRUCTION",
+             f"PROJECT: LOT {lot} EXAMPLE WAY, ARMADALE WA 6112 (FICTIONAL)", "CLIENT: DEMO BUILDER CO (FICTIONAL)",
+             "LOCAL GOVERNMENT: CITY OF ARMADALE   DENSITY CODE: R40", "SINGLE HOUSE, SINGLE STOREY", "REV: A   DATE: 10/12/2026"]
+    for sheet, (name, keys, extra) in enumerate([
+            ("SITE PLAN", ["SITE AREA", "BUILDING FOOTPRINT", "PERMEABLE AREA", "FRONTAGE", "FRONT SETBACK",
+                           "SIDE SETBACK", "REAR SETBACK", "GARAGE WIDTH"], ["DENSITY CODE: R40", "NORTH"]),
+            ("ELEVATIONS", ["BUILDING HEIGHT", "WALL HEIGHT", "CEILING HEIGHT", "STOREYS"],
+             ["MATERIALS SCHEDULE: FACE BRICK, METAL ROOF", "NatHERS ENERGY RATING: 7.0 STARS"])], start=1):
+        c.setLineWidth(1)
+        c.rect(20, 20, W - 40, H - 40)
+        c.rect(880, 20, 290, 150)
+        c.setFont("Helvetica-Bold", 9)
+        c.drawString(890, 152, block[0])
+        c.setFont("Helvetica", 8)
+        for i, ln in enumerate(block[1:] + [f"DRAWING: {name}   SHEET 0{sheet}"]):
+            c.drawString(890, 134 - i * 16, ln)
+        c.setFont("Helvetica-Bold", 14)
+        c.drawString(50, 790, f"{name} - LOT {lot} EXAMPLE WAY (FICTIONAL)")
+        c.setFont("Helvetica", 10)
+        for i, ln in enumerate([f"{k}: {vals[k]}" for k in keys] + extra):
+            c.drawString(60, 740 - i * 18, ln)
+        c.showPage()
+    c.save()
+
+
 def demo_pack():
     (OUT / "demo").mkdir(exist_ok=True)
     for ref, (title, lot, change, extra) in DEMO.items():
         demo_pdf(ref, title, lot, change, extra)
+    for ref, (title, lot, change) in WA_DEMO.items():
+        wa_demo_pdf(ref, title, lot, change)
 
 
 def main():

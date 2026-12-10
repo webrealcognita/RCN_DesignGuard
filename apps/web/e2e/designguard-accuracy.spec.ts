@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { resetEngineTables } from "./global-setup";
 import { signInAs } from "./helpers";
 
-// The run reads seven demo PDFs: allow for a slow, busy machine.
+// The run reads nine demo PDFs: allow for a slow, busy machine.
 test.setTimeout(240_000);
 
 test.beforeAll(async () => {
