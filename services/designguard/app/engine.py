@@ -5,6 +5,8 @@ Status meanings (core invariant - do not weaken):
   REVIEW  draft / unvalidated rule appears breached -> professional assessment required
   VERIFY  evidence missing, undetectable or conflicting -> never treated as compliant
   PASS    evidence meets the rule (indicative only when the rule is a draft)
+A stale validated rule (source superseded, or not re-verified in time) is evaluated as a draft, with the reason.
+A rule whose limit depends on a project value (`value_by`) is VERIFY while that value is unknown.
 The engine never declares a design "compliant".
 """
 import re
@@ -13,6 +15,7 @@ from datetime import datetime
 
 from .exprs import MissingInput, eval_expr
 from .measures import DERIVED, MEASURES, label, unit
+from .rule_fields import matches, pick
 from .rules import load_for_project
 
 TOL = 0.005
@@ -86,6 +89,9 @@ def resolve(project: dict) -> dict:
 
 
 # ---------------------------------------------------------------- applicability
+UNKNOWN_STILL_APPLIES = ("building_class", "building_type")  # an empty value never removes a check
+
+
 def applies(rule: dict, p: dict) -> bool:
     for k, allowed in (rule.get("applies_when") or {}).items():
         allowed = [str(a).upper() for a in allowed]
@@ -93,8 +99,10 @@ def applies(rule: dict, p: dict) -> bool:
             if not {o.upper() for o in p.get("overlays", [])} & set(allowed):
                 return False
             continue
-        val = str(p.get(k, "")).upper()
-        if not any(val == a or (a.endswith("*") and val.startswith(a[:-1])) for a in allowed):
+        val = str(p.get(k) or "")
+        if k in UNKNOWN_STILL_APPLIES and not val.strip():
+            continue
+        if not any(matches(val, a) for a in allowed):
             return False
     return True
 
@@ -128,12 +136,59 @@ def _verify_missing(rule, m, base):
                    "evidence": m.get("evidence", []), "explanation": expl, "corrective_action": fix}
 
 
-def evaluate_rule(rule: dict, M: dict, texts: dict) -> dict:
+def _key_label(key: str) -> str:
+    return key.replace("_", " ")
+
+
+def _resolve_value_by(rule: dict, p: dict, M: dict) -> tuple[dict, dict | None]:
+    """(rule with its limit for this project, None) or (rule, VERIFY finding) when the project value is unknown."""
+    key, values = rule["value_by"]["key"], rule["value_by"]["values"]
+    val = str(p.get(key) or "").strip()
+    limit = pick(values, val) if val else None
+    if limit is not None:
+        return {**rule, "value": limit, "value_note": f"limit for {_key_label(key)} {val}"}, None
+    k = _key_label(key)
+    m = M.get(rule.get("measure")) or {}
+    if val:
+        expl = (f"The limit depends on the {k}; no limit is configured for {k} {val}. Check the {k} in the job "
+                f"details, or ask a reviewer to add a value for it. Compliance with {rule.get('clause')} cannot be confirmed.")
+        fix = f"Set the {k} correctly in the job details, or have a reviewer add a limit for {k} {val}."
+    else:
+        expl = (f"The limit depends on the {k}; set the {k} in the job details. "
+                f"Compliance with {rule.get('clause')} cannot be confirmed.")
+        fix = f"Set the {k} in the job details, then re-run the assessment."
+    return rule, _base(rule) | {
+        "status": "VERIFY", "requirement": f"{'min.' if rule['type'] == 'min' else 'max.'} depends on the {k}",
+        "actual": fmt(m.get("value"), m.get("unit", "")), "evidence": m.get("evidence", []),
+        "explanation": expl, "corrective_action": fix}
+
+
+def evaluate_rule(rule: dict, M: dict, texts: dict, project: dict | None = None) -> dict:
+    reason = rule.get("stale_reason") if rule.get("stale") else None
+    if reason:
+        rule = {**rule, "validated": False}
+    f = None
+    if rule.get("value_by") and rule.get("type") in ("min", "max"):
+        rule, f = _resolve_value_by(rule, project or {}, M)
+    f = f or _evaluate(rule, M, texts, reason)
+    if reason:
+        f |= {"stale": True, "stale_reason": reason}
+        if f["status"] == "VERIFY":
+            f["explanation"] += f" This rule is treated as a draft until re-verified: {reason}"
+    return f
+
+
+def _evaluate(rule: dict, M: dict, texts: dict, stale_reason: str | None = None) -> dict:
     base = _base(rule)
     t = rule["type"]
     clause = rule.get("clause", "the requirement")
     draft_note = (" This rule is a DRAFT that has not yet been validated by a qualified reviewer, so this is a "
                   "potential issue for professional assessment, not a confirmed breach.")
+    draft_pass = " (Draft rule - result is indicative only.)"
+    if stale_reason:
+        draft_note = (f" This rule is treated as a draft until re-verified ({stale_reason.rstrip('.')}), so this is "
+                      f"a potential issue for professional assessment, not a confirmed breach.")
+        draft_pass = f" (Rule treated as a draft until re-verified: {stale_reason.rstrip('.')}. Result is indicative only.)"
 
     if t in NUMERIC:
         m = M.get(rule["measure"])
@@ -145,7 +200,13 @@ def evaluate_rule(rule: dict, M: dict, texts: dict) -> dict:
         is_min = t.startswith("min")
         limit_note = ""
         if t in ("min", "max"):
+            if not isinstance(rule.get("value"), (int, float)):
+                return base | {"status": "VERIFY", "requirement": "-", "actual": "-", "evidence": [],
+                               "explanation": "Rule configuration error: the rule has no limit value.",
+                               "corrective_action": "Fix the rule library entry."}
             limit = float(rule["value"])
+            if rule.get("value_note"):
+                limit_note = f" ({rule['value_note']})"
         else:
             try:
                 limit = eval_expr(rule["expr"], {k: v["value"] for k, v in M.items()})
@@ -168,7 +229,7 @@ def evaluate_rule(rule: dict, M: dict, texts: dict) -> dict:
         if ok:
             expl = f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, meeting the {base['requirement']} required by {clause}{limit_note}."
             if not rule["validated"]:
-                expl += " (Draft rule - result is indicative only.)"
+                expl += draft_pass
             return base | {"status": "PASS", "explanation": expl, "corrective_action": ""}
         diff_u = "percentage points" if u == "%" else u
         expl = (f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, which is "
@@ -240,7 +301,7 @@ def assess(project: dict, texts: dict) -> dict:
     findings, not_applicable = [], []
     for rule in rules:
         if applies(rule, project):
-            findings.append(evaluate_rule(rule, M, texts))
+            findings.append(evaluate_rule(rule, M, texts, project))
         else:
             not_applicable.append({"rule_id": rule["id"], "title": rule["title"], "layer": rule.get("layer")})
     for m in M.values():
@@ -267,8 +328,8 @@ def assess(project: dict, texts: dict) -> dict:
         "outcome": outcome[0], "outcome_text": outcome[1],
         "summary": {s: c.get(s, 0) for s in STATUS_ORDER},
         "rules_applied": len(applied),
-        "rules_validated": sum(1 for r in applied if r["validated"]),
-        "rules_draft": sum(1 for r in applied if not r["validated"]),
+        "rules_validated": sum(1 for r in applied if r["validated"] and not r.get("stale")),
+        "rules_draft": sum(1 for r in applied if not r["validated"] or r.get("stale")),
         "not_applicable": not_applicable,
         "findings": findings,
         "measures": {k: {kk: v.get(kk) for kk in ("label", "unit", "value", "source", "reason", "conflict",

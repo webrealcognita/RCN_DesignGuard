@@ -2,13 +2,18 @@
 
 Library status: "validated" | "training" (fictional, treated as validated for demos) | "draft".
 A rule inherits validated=True only from validated/training libraries unless set explicitly.
+Rules added in the app live only in the database (rule_versions) and join their library here.
+A validated rule is stale (evaluated as a draft) when its source is superseded or unknown, or it has not been
+verified within DG_RULE_VERIFY_MAX_DAYS; training libraries are exempt.
 """
 import json
 from datetime import date
 from pathlib import Path
 
-from . import rule_versions
-from .config import PUBLISHED_RULES_DIR, RULES_DIR, SOURCES_FILE
+from . import rule_versions, sources
+from .config import PUBLISHED_RULES_DIR, RULES_DIR, SOURCES_FILE, rule_verify_max_days
+
+LIBRARY_KINDS = ("national", "states", "councils", "estates", "clients")  # where rules may be added in the app
 
 
 def _read(path: Path):
@@ -51,7 +56,8 @@ def library_files(p: dict):
 
 
 def load_for_project(p: dict):
-    return _load(library_files(p))
+    """The rules a project is assessed against: archived rules are withdrawn."""
+    return [r for r in _load(library_files(p)) if not r.get("archived")]
 
 
 def load_all(apply_versions: bool = True):
@@ -59,14 +65,64 @@ def load_all(apply_versions: bool = True):
     return _load(files + sorted(PUBLISHED_RULES_DIR.rglob("*.json")), apply_versions=apply_versions)
 
 
+def rule_libraries() -> list[dict]:
+    """Libraries a new rule can be added to (the rule library files in the repo, not published guides)."""
+    out = []
+    for kind in LIBRARY_KINDS:
+        for f in sorted((RULES_DIR / kind).rglob("*.json")):
+            lib, _ = _read(f)
+            out.append({"id": lib["id"], "name": lib.get("name", lib["id"]), "layer": lib.get("layer", "other"),
+                        "status": lib.get("status", "draft")})
+    return out
+
+
+def _source_ref(src: dict | None) -> dict | None:
+    keys = ("id", "title", "issuer", "edition", "status", "superseded_by", "url")
+    return {k: src.get(k) for k in keys} if src else None
+
+
+def _stale_reason(r: dict, srcs: dict, today: date) -> str | None:
+    if not r.get("validated") or r.get("library_status") == "training":
+        return None
+    sid = r.get("source_id")
+    src = srcs.get(sid) if sid else None
+    if sid and src is None:
+        return f"Source {sid} is not in the source register."
+    if src and src["status"] == "superseded":
+        new = srcs.get(src.get("superseded_by") or "")
+        to = f"{new['title']} ({new['edition']})" if new else src.get("superseded_by") or "a newer edition"
+        return f"Source {src['title']} ({src['edition']}) was replaced by {to}."
+    last = r.get("last_verified_on")
+    if not last:
+        return "No verification date is recorded."
+    if (today - date.fromisoformat(str(last)[:10])).days > rule_verify_max_days():
+        return f"Not verified since {str(last)[:10]}."
+    return None
+
+
+def _annotate(r: dict, srcs: dict, today: date) -> dict:
+    reason = _stale_reason(r, srcs, today)
+    return {**r, "source_ref": _source_ref(srcs.get(r.get("source_id") or "")), "stale": reason is not None,
+            "stale_reason": reason}
+
+
+def _db_only(lib: dict, file_ids: set, versions: dict) -> list[dict]:
+    """Bases for this library's rules that exist only as versions (added in the app); never validated by default."""
+    ids = sorted(rid for (lid, rid) in versions if lid == lib["id"] and rid not in file_ids)
+    return [{"id": rid, "title": rid, "db_only": True, "validated": False} for rid in ids]
+
+
 def _load(files, today: date | None = None, apply_versions: bool = True):
     """Rules from the library files, each with its reviewed versions overlaid (one query for all rules)."""
     today = today or date.today()
     versions = rule_versions.fetch_current() if apply_versions else {}
+    srcs = sources.fetch_all() if apply_versions else {}
     loaded = []
     for f in files:
         lib, rules = _read(f)
         status = lib.get("status", "draft")
+        if apply_versions:
+            rules = rules + _db_only(lib, {r["id"] for r in rules}, versions)
         for r in rules:
             r = dict(r)
             r.setdefault("layer", lib.get("layer", "other"))
@@ -76,6 +132,7 @@ def _load(files, today: date | None = None, apply_versions: bool = True):
             r["library_status"] = status
             r["library_version"] = lib.get("version", "")
             if apply_versions:
-                r = rule_versions.overlay(r, lib["id"], today, versions.get((lib["id"], r["id"]), []))
+                r = _annotate(rule_versions.overlay(r, lib["id"], today, versions.get((lib["id"], r["id"]), [])),
+                              srcs, today)
             loaded.append(r)
     return loaded

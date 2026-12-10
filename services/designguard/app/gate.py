@@ -36,7 +36,9 @@ def classify(expected: str, actual: str | None) -> str:
 
 
 def fingerprint() -> str:
-    key = sorted((r["library_id"], r["id"], r.get("rule_version")) for r in rules.load_all())
+    # A stale rule is evaluated as a draft, so it changes the fingerprint (unchanged when nothing is stale).
+    key = sorted((r["library_id"], r["id"], r.get("rule_version"), *(("stale",) if r.get("stale") else ()))
+                 for r in rules.load_all())
     return hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()
 
 

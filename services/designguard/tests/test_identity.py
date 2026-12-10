@@ -131,7 +131,8 @@ ROUTES = [
     ("POST", "/api/guides/g1/publish", GP),
     ("GET", "/api/rules/l1/r1", V), ("POST", "/api/rules/l1/r1/versions", RE),
     ("POST", "/api/rules/l1/r1/versions/n1/submit", RE), ("POST", "/api/rules/l1/r1/versions/n1/validate", RV),
-    ("POST", "/api/rules/l1/r1/versions/n1/reject", RV), ("GET", "/api/sources", V), ("POST", "/api/sources", RE),
+    ("POST", "/api/rules/l1/r1/versions/n1/reject", RV), ("POST", "/api/rules/l1", RE),
+    ("POST", "/api/rules/l1/r1/verify", RV), ("GET", "/api/sources", V), ("POST", "/api/sources", RE),
     ("GET", "/api/sources/s1", V), ("PATCH", "/api/sources/s1", RE), ("POST", "/api/sources/s1/checked", RE),
     ("POST", "/api/sources/s1/supersede", RV),
 ]

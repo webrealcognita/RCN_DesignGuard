@@ -2,21 +2,23 @@
 
 Flow: propose (draft) -> submit (reviewed) -> validate (validated; earlier validated -> superseded); reject returns to draft.
 One open (draft/reviewed) version per rule. A rule is only ever validated by a named human who did not write the edit.
+New rules (create_rule) exist only here, as version 1 of a rule id no library file has. Re-verify (verify) stamps the
+live validated version as checked against its current source; it never changes content.
 `by` is {"id": str | None, "name": str}. Errors: ValueError (422), LookupError (404), StateError (409), PermissionError (403).
 """
 import logging
-import math
 import os
 from datetime import date, datetime, timezone
 
 import sqlalchemy as sa
 
+from . import rule_fields, sources
 from .db import get_engine, rule_versions as t
 
-EDITABLE = ("title", "value", "clause", "source", "corrective_action", "severity")
-SEVERITIES = ("high", "medium", "low")
+EDITABLE = ("title", "value", "value_by", "clause", "source", "source_id", "edition", "applies_when",
+            "corrective_action", "severity", "archived")
 OPEN = ("draft", "reviewed")
-MAX_LEN = {"title": 200, "clause": 1000, "source": 1000, "corrective_action": 1000}
+HELD_FROM_DRAFTS = ("archived",)  # only a validated version can withdraw a rule: a draft never removes a check
 log = logging.getLogger(__name__)
 
 
@@ -25,8 +27,9 @@ class StateError(Exception):
 
 
 def editable_for(rule: dict) -> list[str]:
-    numeric = isinstance(rule.get("value"), (int, float)) and not isinstance(rule.get("value"), bool)
-    return [f for f in EDITABLE if f != "value" or numeric]
+    numeric = rule_fields.is_number(rule.get("value")) or bool(rule.get("value_by"))
+    by_zone = numeric and rule.get("type") in ("min", "max")
+    return [f for f in EDITABLE if (f != "value" or numeric) and (f != "value_by" or by_zone)]
 
 
 def _now() -> datetime:
@@ -120,15 +123,10 @@ def _check_changes(base: dict, changes: dict, note: str) -> None:
         if k not in EDITABLE:
             raise ValueError(f"'{k}' cannot be edited. Editable fields: {', '.join(EDITABLE)}.")
         if k not in allowed:
-            raise ValueError("'value' can only be edited on rules that already have a numeric value.")
-        if k == "value" and (not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v)):
-            raise ValueError("'value' must be a finite number.")
-        if k == "severity" and v not in SEVERITIES:
-            raise ValueError(f"severity must be one of {', '.join(SEVERITIES)}.")
-        if k not in ("value", "severity") and (not isinstance(v, str) or not v.strip()):
-            raise ValueError(f"'{k}' must be non-empty text.")
-        if k in MAX_LEN and len(v) > MAX_LEN[k]:
-            raise ValueError(f"'{k}' must be at most {MAX_LEN[k]} characters.")
+            raise ValueError(f"'{k}' can only be edited on min/max rules that already have a numeric limit.")
+        rule_fields.check_field(k, v)
+    if changes.get("value") is not None and changes.get("value_by") is not None:
+        raise ValueError("Set either 'value' or 'value_by', not both.")
 
 
 def _parse_date(v: str | None) -> date | None:
@@ -148,6 +146,7 @@ def propose(library_id: str, rule_id: str, base: dict, changes: dict, note: str,
     """`fields` is the full set of overridden fields (a snapshot, carried from the live version); `before` in the log
     records only what this version changed. An explicit `effective_from=None` clears the date; omitting it keeps it."""
     _check_changes(base, changes, note)
+    changes = rule_fields.exclusive_value(changes, base)
     eff, note = _parse_date(None if effective_from is _UNSET else effective_from), note.strip()
     today = date.today()
     with get_engine().begin() as conn:
@@ -224,6 +223,63 @@ def reject(library_id: str, rule_id: str, version: int, by: dict, note: str, exp
                      log=[*row.log, _entry(by, "reject", note.strip())])
 
 
+def create_rule(library_id: str, definition: dict, note: str, by: dict, existing_ids: set[str]) -> dict:
+    """Version 1 (draft) of a rule that exists only in the database. `existing_ids`: every loaded rule id."""
+    if not note or not note.strip():
+        raise ValueError("A change note is required.")
+    rule_id, fields = rule_fields.check_definition(definition)
+    with get_engine().begin() as conn:
+        conn.execute(sa.text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"rule_new:{rule_id}"})
+        taken = conn.execute(sa.select(t.c.library_id).where(t.c.rule_id == rule_id).limit(1)).first()
+        if rule_id in existing_ids or taken:
+            raise StateError(f"Rule id {rule_id} is already used. Choose another id.")
+        _lock(conn, library_id, rule_id)
+        return _public(conn.execute(t.insert().values(
+            library_id=library_id, rule_id=rule_id, version=1, fields=fields, status="draft", effective_from=None,
+            note=note.strip(), log=[_entry(by, "create", note.strip(), before={})],
+            created_by=by["name"], created_by_id=by.get("id"), created_at=_now()).returning(*t.c)).one())
+
+
+def verify_block(rule: dict) -> tuple[str, type] | None:
+    """Why `rule` (as loaded, versions overlaid) cannot be re-verified now: (message, error type), or None."""
+    sid = rule.get("source_id")
+    if not sid:
+        return "This rule has no source. Propose a change that sets its source first.", ValueError
+    try:
+        src = sources.get(sid)
+    except LookupError:
+        return f"Source {sid} is not in the source register.", ValueError
+    if src["status"] != "current":
+        return (f"Source {sid} has been superseded. Propose a change citing the current source; "
+                f"a different person validates it."), StateError
+    if not rule.get("rule_version"):
+        return "This rule has no validated version yet. Validate a change first (a different person validates).", StateError
+    return None
+
+
+def verify(library_id: str, rule_id: str, rule: dict, by: dict, note: str, expected_log: int | None = None,
+           today: date | None = None) -> dict:
+    """Record that the live validated version was checked against its (current) source. Content does not change."""
+    if not by.get("name", "").strip():
+        raise ValueError("A named reviewer is required.")
+    if not note or not note.strip():
+        raise ValueError("A note is required to re-verify.")
+    block = verify_block(rule)
+    if block:
+        raise block[1](block[0])
+    today = today or date.today()
+    with get_engine().begin() as conn:
+        _lock(conn, library_id, rule_id)
+        live = next((r for r in _rows(conn, library_id, rule_id) if _in_effect(_dict(r), today)), None)
+        if live is None:
+            raise StateError("This rule has no validated version yet. Validate a change first.")
+        _check_seen(live, expected_log)
+        if _wrote_content(live, by):
+            raise PermissionError("The person re-verifying must be different from everyone who wrote this version.")
+        return _save(conn, live, verified_on=today, verified_by=by["name"], verified_by_id=by.get("id"),
+                     log=[*live.log, _entry(by, "verify", note.strip())])
+
+
 def fetch_current() -> dict[tuple[str, str], list[dict]]:
     """Every rule's draft, reviewed and validated versions in one query, newest first, keyed (library_id, rule_id)."""
     if not os.environ.get("DG_DATABASE_URL"):
@@ -249,9 +305,18 @@ def overlay(rule: dict, library_id: str, today: date, rows: list[dict] | None = 
                  and (r["effective_from"] is None or r["effective_from"] <= today)), None)
     if live:
         return {**out, **live["fields"], "validated": True, "validated_by": live["validated_by"],
-                "validated_on": _iso(live["validated_on"]), "rule_version": live["version"]}
+                "validated_on": _iso(live["validated_on"]), "rule_version": live["version"], **_last_verified(live)}
     if rule.get("validated"):
-        return out
+        return {**out, **_last_verified(rule)}
     if open_row:
-        return {**out, **open_row["fields"], "validated": False}
+        held = {k: v for k, v in open_row["fields"].items() if k not in HELD_FROM_DRAFTS}
+        return {**out, **held, "validated": False}
     return out
+
+
+def _last_verified(src: dict) -> dict:
+    """The latest of validation and re-verification (a live version's columns, or a library file rule's fields)."""
+    marks = [(_iso(src.get(on)), src.get(who)) for on, who in (("validated_on", "validated_by"),
+                                                                ("verified_on", "verified_by")) if src.get(on)]
+    on, who = max(marks, key=lambda m: m[0]) if marks else (None, None)
+    return {"last_verified_on": on, "last_verified_by": who}

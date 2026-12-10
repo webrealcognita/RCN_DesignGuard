@@ -13,9 +13,10 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_versions, rules, service_auth, sources, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, storage
 from .identity import actor, require, reviewer_name
-from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
+from .config import (BUILDING_CLASSES, BUILDING_TYPES, DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
+                     STATIC_DIR, VERSION, ZONES)
 from .measures import DERIVED, MEASURES
 
 app = FastAPI(title="RCN DesignGuard", version=VERSION)
@@ -39,12 +40,28 @@ class ProjectIn(BaseModel):
     drafter: str = Field("", max_length=120)
     revision: str = Field("", max_length=20)
     job_ref: str = Field("", pattern=JOB_REF, max_length=40)  # used on create only; immutable afterwards
+    building_class: str = ""  # NCC class; empty = unknown (rules limited by class still apply)
+    building_type: str = ""
 
     @field_validator("state")
     @classmethod
     def _state(cls, v):
         if v not in STATES:
             raise ValueError(f"state must be one of {', '.join(STATES)}")
+        return v
+
+    @field_validator("building_class")
+    @classmethod
+    def _building_class(cls, v):
+        if v and v not in BUILDING_CLASSES:
+            raise ValueError(f"building_class must be one of {', '.join(BUILDING_CLASSES)}")
+        return v
+
+    @field_validator("building_type")
+    @classmethod
+    def _building_type(cls, v):
+        if v and v not in BUILDING_TYPES:
+            raise ValueError(f"building_type must be one of {', '.join(BUILDING_TYPES)}")
         return v
 
 
@@ -123,6 +140,11 @@ def _ingest(p: dict, src: Path, original_name: str, fid: Optional[str] = None, k
 @app.get("/api/meta")
 def meta():
     return {"version": VERSION, "states": STATES, "zones": ZONES, "overlays": OVERLAYS,
+            "building_classes": BUILDING_CLASSES, "building_types": BUILDING_TYPES,
+            "rule_types": list(rule_fields.RULE_TYPES), "severities": list(rule_fields.SEVERITIES),
+            "applies_keys": list(rule_fields.APPLIES_KEYS), "value_by_keys": list(rule_fields.VALUE_BY_KEYS),
+            "source_jurisdictions": list(sources.JURISDICTIONS), "source_statuses": list(sources.STATUSES),
+            "rule_libraries": rules.rule_libraries(),
             "libraries": rules.catalog(),
             "measures": {k: {"label": v["label"], "unit": v["unit"]} for k, v in MEASURES.items()},
             "derived": {k: {"label": v["label"], "unit": v["unit"]} for k, v in DERIVED.items()}}
@@ -375,10 +397,13 @@ def demo(user=require("designguard.assess")):
 # ------------------------------------------------------------------ rule library and rule review
 @app.get("/api/rules")
 def all_rules(user=require("designguard.view")):
-    return [{k: r.get(k) for k in ("id", "library_id", "title", "layer", "library", "library_status", "library_version",
-                                   "validated", "validated_by", "validated_on", "clause", "source",
-                                   "rule_version", "open_version")}
-            for r in rules.load_all()]
+    return [{k: r.get(k) for k in RULE_LIST_FIELDS} for r in rules.load_all()]
+
+
+RULE_LIST_FIELDS = ("id", "library_id", "title", "layer", "library", "library_status", "library_version", "type",
+                    "validated", "validated_by", "validated_on", "clause", "source", "source_id", "source_ref",
+                    "edition", "last_verified_on", "last_verified_by", "stale", "stale_reason", "archived", "db_only",
+                    "value", "value_by", "applies_when", "rule_version", "open_version")
 
 
 class ByIn(BaseModel):
@@ -399,9 +424,21 @@ class RuleRejectIn(BaseModel):
     expected_log: Optional[int] = Field(None, ge=0)
 
 
-def _find_rule(library_id: str, rule_id: str, apply_versions: bool = True) -> dict:
+class NewRuleIn(BaseModel):
+    rule: dict
+    note: str = Field(min_length=1, max_length=500)
+    by: str = Field("", max_length=120)
+
+
+class VerifyIn(BaseModel):
+    note: str = Field(min_length=1, max_length=500)
+    by: str = Field("", max_length=120)
+    expected_log: Optional[int] = Field(None, ge=0)  # the live version's log length as the user saw it
+
+
+def _find_rule(library_id: str, rule_id: str, apply_versions: bool = True, required: bool = True) -> Optional[dict]:
     r = next((r for r in rules.load_all(apply_versions) if r["library_id"] == library_id and r["id"] == rule_id), None)
-    if r is None:
+    if r is None and required:
         raise HTTPException(404, "Rule not found")
     return r
 
@@ -429,8 +466,27 @@ def _rule_by(user: dict | None, typed: str) -> dict:
 @app.get("/api/rules/{library_id}/{rule_id}")
 def get_rule(library_id: str, rule_id: str, user=require("designguard.view")):
     rule = _find_rule(library_id, rule_id)
-    return {"rule": rule, "file_rule": _find_rule(library_id, rule_id, apply_versions=False),
-            "versions": rule_versions.history(library_id, rule_id), "editable": rule_versions.editable_for(rule)}
+    block = rule_versions.verify_block(rule)
+    return {"rule": rule, "file_rule": _find_rule(library_id, rule_id, apply_versions=False, required=False),
+            "versions": rule_versions.history(library_id, rule_id), "editable": rule_versions.editable_for(rule),
+            "verify": {"allowed": block is None, "reason": block[0] if block else None}}
+
+
+@app.post("/api/rules/{library_id}")
+def create_rule(library_id: str, body: NewRuleIn, user=require("designguard.rules.edit")):
+    if library_id not in {lib["id"] for lib in rules.rule_libraries()}:
+        raise HTTPException(404, "Library not found")
+    by = _rule_by(user, body.by)
+    v = _rule_call(rule_versions.create_rule, library_id, body.rule, body.note, by, {r["id"] for r in rules.load_all()})
+    return _rule_event(user, by, "created", v["rule_id"], v)
+
+
+@app.post("/api/rules/{library_id}/{rule_id}/verify")
+def verify_rule(library_id: str, rule_id: str, body: VerifyIn, user=require("designguard.rules.validate")):
+    by = _rule_by(user, body.by)
+    rule = _find_rule(library_id, rule_id)
+    v = _rule_call(rule_versions.verify, library_id, rule_id, rule, by, body.note, body.expected_log)
+    return _rule_event(user, by, "re-verified", rule_id, v)
 
 
 def _rule_event(user, by: dict, verb: str, rule_id: str, version: dict) -> dict:
