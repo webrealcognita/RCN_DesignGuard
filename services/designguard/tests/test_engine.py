@@ -116,10 +116,12 @@ def test_demo_cases_produce_expected_statuses(ref):
     for rule_id, status in DEMO_EXPECT[ref].items():
         assert got.get(rule_id) == status, f"{ref} {rule_id}: expected {status}, got {got.get(rule_id)}"
     if ref == "A1-0107-26":
-        # VIC-A2-1 is always VERIFY (a zone schedule street setback is not recorded), so the clean package
-        # reads "Review required" while that rule applies; nothing else is open.
+        # VIC-A2-1 is always VERIFY (a zone schedule street setback is not recorded), and the drawing shows no
+        # garden area or private open space (VERIFY, never PASS), so the clean package reads "Review required".
         assert r["outcome"] == "REVIEW_REQUIRED"
-        assert r["summary"]["FAIL"] == r["summary"]["REVIEW"] == 0 and r["summary"]["VERIFY"] == 1
+        assert r["summary"]["FAIL"] == r["summary"]["REVIEW"] == 0 and r["summary"]["VERIFY"] == 3
+        assert {f["rule_id"] for f in r["findings"] if f["status"] == "VERIFY"} == {
+            "VIC-A2-1", "VIC-A3-2-POS", "VIC-GRZ-GARDEN"}
     else:
         assert r["outcome"] != "NO_BREACHES"
     assert "compliant" not in r["outcome_text"].lower()

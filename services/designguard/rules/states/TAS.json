@@ -1,0 +1,5 @@
+{"library": {"id": "TAS", "name": "Tasmania - Tasmanian Planning Scheme State Planning Provisions candidate rules", "layer": "state",
+ "version": "0.1-draft", "status": "draft",
+ "source": "No rules yet: the official State Planning Provisions PDF could not be downloaded (official sites blocked automated download, see docs/tas/RULES_REPORT.md). Draft until a qualified reviewer validates each rule."},
+ "rules": []
+}

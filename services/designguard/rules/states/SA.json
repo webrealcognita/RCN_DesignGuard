@@ -1,0 +1,11 @@
+{
+  "library": {
+    "id": "SA",
+    "name": "South Australia - Planning and Design Code candidate rules",
+    "layer": "state",
+    "version": "0.1-draft",
+    "status": "draft",
+    "source": "No rules yet: the PlanSA site (plan.sa.gov.au, code.plan.sa.gov.au) blocks automated downloads, so the Planning and Design Code could not be read (docs/sa). Draft until the Code PDFs are downloaded and a qualified reviewer validates each rule."
+  },
+  "rules": []
+}

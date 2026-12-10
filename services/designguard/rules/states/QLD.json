@@ -1,2 +1,305 @@
-{"library": {"id": "QLD", "name": "QLD - not yet configured (Stage 2/3)", "layer": "state", "version": "0", "status": "draft",
- "source": "Placeholder. Add candidate rules here, then validate."}, "rules": []}
+{
+ "library": {
+  "id": "QLD",
+  "name": "Queensland - Queensland Housing Code (QDC Parts 1.1 and 1.2) candidate rules",
+  "layer": "state",
+  "version": "0.1-draft",
+  "status": "draft",
+  "source": "Written from the Queensland Housing Code, August 2026, in force 1 September 2026 (docs/qld), Chapter 1 (lots under 450 m2) and Chapter 2 (lots 450 m2 and over). Councils still on the 2010 QDC MP1.1/MP1.2 until their scheme is amended (at the latest 1 September 2029) may differ. Draft until a qualified reviewer validates each rule."
+ },
+ "rules": [
+  {
+   "id": "QLD-QHC-HEIGHT",
+   "title": "Building height (maximum, acceptable solution)",
+   "type": "max",
+   "measure": "building_height_m",
+   "verify_action": "Confirm the lot slope over the 20 m by 20 m area at the building location: over 15% allows up to 10 m.",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ]
+   },
+   "severity": "high",
+   "source_id": "qld-qhc-2026-09-01",
+   "clause": "Queensland Housing Code A1.1(1) and (3) (Chapter 1 and Chapter 2)",
+   "explanation": "Class 1 buildings have a maximum height of 8.5 m. Where the slope of the lot exceeds 15% the height is increased by 1.5 m (10 m). Slope is measured over a 20 m by 20 m area at the building location and is not on the drawings, so a height between 8.5 m and 10 m is VERIFY; above 10 m is a shortfall against the acceptable solution. Height is measured from ground level (natural ground, or as lawfully changed) to the highest point of the roof, excluding aerials, chimneys, flagpoles and antennas. A performance solution (P1) is possible. Councils still on the 2010 QDC MP1.1/MP1.2 (transition until the council's scheme is amended, at the latest 1 September 2029) may need different figures, and a planning-scheme alternative provision can replace this one.",
+   "corrective_action": "Reduce the building height to 8.5 m (10 m where the lot slopes more than 15%), or provide a performance solution to P1.",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "building_height_m": {
+        "from": 0
+       }
+      },
+      "value": 8.5,
+      "on_breach": "VERIFY",
+      "firm": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "QLD-QHC-SITE-COVER",
+   "title": "Site cover (maximum, acceptable solution)",
+   "type": "max",
+   "measure": "site_coverage_pct",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 450
+       }
+      },
+      "value": 50
+     },
+     {
+      "when": {
+       "site_area_m2": {
+        "over": 250
+       }
+      },
+      "value": 60
+     },
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 0
+       }
+      },
+      "value": 65
+     }
+    ]
+   },
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "qld-qhc-2026-09-01",
+   "clause": "Queensland Housing Code A4.1(1), Chapter 1 (lots under 450 m2: 65% on lots 250 m2 or less, 60% on lots over 250 m2) and A4.1(1), Chapter 2 (lots 450 m2 and over: 50%)",
+   "explanation": "Maximum site cover of all buildings and structures, by lot area. Site cover counts enclosed spaces to the outside of the external wall and roofed unenclosed spaces to a line 600 mm in from the outermost projection; unroofed structures, swimming pools, retaining walls and fences are excluded. For a battle axe lot the access handle is left out of the lot area (A4.1(2)). Councils that have adopted the Code may increase the figure in their planning scheme. A performance solution (P4.1) is possible. Councils still on the 2010 QDC MP1.1/MP1.2 (transition until the council's scheme is amended, at the latest 1 September 2029) may need different figures, and a planning-scheme alternative provision can replace this one.",
+   "corrective_action": "Reduce the site cover to the maximum for the lot area, or provide a performance solution to P4.1."
+  },
+  {
+   "id": "QLD-QHC-FRONT-SETBACK",
+   "title": "Primary frontage setback of the external wall (minimum)",
+   "type": "min",
+   "measure": "front_setback_m",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 450
+       }
+      },
+      "value": 5,
+      "on_breach": "VERIFY",
+      "firm": 2
+     },
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 0
+       }
+      },
+      "value": 3,
+      "on_breach": "VERIFY",
+      "firm": 2
+     }
+    ]
+   },
+   "verify_action": "Confirm the primary frontage boundary, the frontage type (road, laneway or parkway) and the setbacks of the adjoining premises; if an adjoining setback is less than the Table 1 figure the requirement is reduced by 1 m.",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ]
+   },
+   "severity": "high",
+   "source_id": "qld-qhc-2026-09-01",
+   "clause": "Queensland Housing Code A2.1(1) and Table 1 with supplementary provisions 1 and 2 (Chapter 1: 3 m; Chapter 2: 5 m)",
+   "explanation": "Minimum setback of the external wall (excluding garage and carport) from the primary frontage boundary: 3 m on lots under 450 m2, 5 m on lots 450 m2 and over. The figure is reduced by 1 m where the setback of an adjoining premises is less than the Table 1 figure, and is 2 m where a laneway or parkway is the primary frontage boundary; the neighbours and frontage type are not on the drawings, so a shortfall down to 2 m is VERIFY and one below 2 m is a shortfall. Garage, carport and garage door setbacks are larger (Table 1) and are not checked. Secondary frontages on corner lots have separate figures. A performance solution (P2) is possible. Councils still on the 2010 QDC MP1.1/MP1.2 (transition until the council's scheme is amended, at the latest 1 September 2029) may need different figures, and a planning-scheme alternative provision can replace this one.",
+   "corrective_action": "Set the external wall back to at least the Table 1 figure, or provide a performance solution to P2."
+  },
+  {
+   "id": "QLD-QHC-SIDE-SETBACK",
+   "title": "Side boundary setback of the ground floor and second storey (minimum)",
+   "type": "min",
+   "measure": "side_setback_m",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 450
+       }
+      },
+      "value": 1.5,
+      "on_breach": "VERIFY"
+     },
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 0
+       }
+      },
+      "value": 1,
+      "on_breach": "VERIFY"
+     }
+    ]
+   },
+   "verify_action": "Confirm what is within the side setback: a Class 10a building (up to 4.5 m high, up to 9 m long on the boundary) is permitted to the boundary; otherwise the Table 3 figure applies.",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ]
+   },
+   "severity": "high",
+   "source_id": "qld-qhc-2026-09-01",
+   "clause": "Queensland Housing Code A3.1(1) and Table 3 (Chapter 1: 1 m; Chapter 2: 1.5 m)",
+   "explanation": "Minimum side boundary setback for external walls up to 8.5 m high (ground floor and second storey): 1 m on lots under 450 m2, 1.5 m on lots 450 m2 and over. A third storey or any wall over 8.5 m needs 2 m or 2.5 m (Chapter 1: 2 m where lot width is 12.5 m or less, 2.5 m wider; Chapter 2: 2.5 m), which is not checked. A garage, carport, laundry or shed up to 4.5 m high may be built to the boundary for up to 9 m along each common boundary, so a smaller side setback is VERIFY, not a breach. Walls within 750 mm of a boundary must be maintenance free (A6.1). A performance solution (P3) is possible. Councils still on the 2010 QDC MP1.1/MP1.2 (transition until the council's scheme is amended, at the latest 1 September 2029) may need different figures, and a planning-scheme alternative provision can replace this one.",
+   "corrective_action": "Increase the side setback to the Table 3 figure, or confirm the part within the setback is a Class 10a building permitted to the boundary, or provide a performance solution to P3."
+  },
+  {
+   "id": "QLD-QHC-REAR-SETBACK",
+   "title": "Rear boundary setback of the ground floor (minimum)",
+   "type": "min",
+   "measure": "rear_setback_m",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 450
+       }
+      },
+      "value": 4,
+      "on_breach": "VERIFY"
+     },
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 0
+       }
+      },
+      "value": 3,
+      "on_breach": "VERIFY"
+     }
+    ]
+   },
+   "verify_action": "Confirm which part of the building is closest to the rear boundary: the ground floor needs the figure shown, the second storey needs less, and a Class 10a building may be on the boundary.",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ]
+   },
+   "severity": "high",
+   "source_id": "qld-qhc-2026-09-01",
+   "clause": "Queensland Housing Code A3.1(1) and Table 3 (Chapter 1: 3 m; Chapter 2: 4 m)",
+   "explanation": "Minimum rear boundary setback for the ground floor or any external wall 4.5 m high or less: 3 m on lots under 450 m2, 4 m on lots 450 m2 and over. The second storey (wall over 4.5 m up to 8.5 m) needs 2.5 m (Chapter 1) or 3 m (Chapter 2) and may cantilever 0.5 m (Chapter 1) or 1 m (Chapter 2) over the ground floor, so one rear setback figure on the drawings can be below the ground floor figure and still meet the Code. A garage, carport, laundry or shed up to 4.5 m high may be built to the rear boundary (up to 9 m along each common boundary), so a smaller setback is VERIFY, not a breach. For a single storey detached secondary dwelling the figure is 1.5 m (Chapter 1) or 2 m (Chapter 2). A performance solution (P3) is possible. Councils still on the 2010 QDC MP1.1/MP1.2 (transition until the council's scheme is amended, at the latest 1 September 2029) may need different figures, and a planning-scheme alternative provision can replace this one.",
+   "corrective_action": "Increase the rear setback to the Table 3 figure for the storey, or confirm the part within the setback is a permitted Class 10a building or an upper-storey cantilever, or provide a performance solution to P3."
+  },
+  {
+   "id": "QLD-QHC-POS",
+   "title": "Private open space (minimum area, acceptable solution)",
+   "type": "min",
+   "measure": "private_open_space_m2",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 2000
+       }
+      },
+      "value": 0
+     },
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 450
+       }
+      },
+      "value": 20,
+      "on_breach": "VERIFY",
+      "firm": 12
+     },
+     {
+      "when": {
+       "site_area_m2": {
+        "from": 0
+       }
+      },
+      "value": 15,
+      "on_breach": "VERIFY",
+      "firm": 9
+     }
+    ]
+   },
+   "verify_action": "Confirm whether the private open space is 2 m or less above ground (ground-level figure) or more than 2 m above ground (smaller figure), and that its dimensions, slope and openness meet Table 7.",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "qld-qhc-2026-09-01",
+   "clause": "Queensland Housing Code A11.1(1) and Table 7 (Chapter 1: 15 m2 or 9 m2; Chapter 2: 20 m2 or 12 m2); exemption: P11 and A11 do not apply to lots of 2000 m2 and over (Chapter 2)",
+   "explanation": "Minimum private open space: on lots under 450 m2, 15 m2 (at least 7.5 m2 open to the sky, minimum dimension 3 m) when located 2 m or less above ground, 9 m2 (4.5 m2 open to the sky, minimum dimension 2 m) when more than 2 m above ground; on lots 450 m2 and over, 20 m2 (10 m2 open to the sky, 4 m) or 12 m2 (6 m2 open to the sky, 2.5 m). It must be directly accessible from a habitable room other than a bedroom, slope no more than 5% (ground-level space) and not be used for bin storage, clothes drying or similar. The ground-level figure is the limit; a figure between the above-ground and ground-level figures is VERIFY because the drawings do not show the height above ground. Lots 2000 m2 and over are exempt. A performance solution (P11.1) is possible. Councils still on the 2010 QDC MP1.1/MP1.2 (transition until the council's scheme is amended, at the latest 1 September 2029) may need different figures, and a planning-scheme alternative provision can replace this one.",
+   "corrective_action": "Increase the private open space to the Table 7 figure, or provide a performance solution to P11.1."
+  },
+  {
+   "id": "QLD-QHC-GARAGE-WIDTH",
+   "title": "Garage and carport access width (maximum, acceptable solution)",
+   "type": "max",
+   "measure": "garage_width_m",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "frontage_m": {
+        "from": 0,
+        "upto": 10
+       }
+      },
+      "value": 3.3,
+      "on_breach": "VERIFY"
+     },
+     {
+      "when": {
+       "frontage_m": {
+        "over": 10,
+        "upto": 12.5
+       }
+      },
+      "value": 4.8,
+      "on_breach": "VERIFY"
+     },
+     {
+      "when": {
+       "frontage_m": {
+        "over": 12.5
+       }
+      },
+      "value": 6,
+      "on_breach": "VERIFY"
+     }
+    ]
+   },
+   "verify_action": "Confirm the access (opening) width of the garage or carport, the number of storeys above it and the lot width; the Table 6 figures apply to the opening, not the garage body.",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "qld-qhc-2026-09-01",
+   "clause": "Queensland Housing Code A9.1(1) and (2) and Table 6 (Chapter 1 and Chapter 2); exemption to P9 and A9 (lots 2000 m2 and over, Chapter 2)",
+   "explanation": "Maximum access width of a garage or carport from a frontage boundary other than a laneway or secondary frontage, by lot width: 3.3 m for lots up to 10 m wide, 4.8 m for 10 m to 12.5 m, 6 m for over 12.5 m (one storey). For a two storey dwelling where the first floor overhangs the garage or carport by at least 0.5 m the figures are 4.8 m, 6 m and 6 m. On lots wider than 18 m the width may be exceeded by up to 3.3 m if the extra width is set back 1 m more than the other opening. The rule reads the garage width on the drawings, which may be more than the door or opening width the Code measures, so a width above the figure is VERIFY. Not for garages facing a laneway (6 m, A9.2), a Class 10a building behind the rear wall or set back 10 m, or lots of 2000 m2 and over. A performance solution (P9.1) is possible. Councils still on the 2010 QDC MP1.1/MP1.2 (transition until the council's scheme is amended, at the latest 1 September 2029) may need different figures, and a planning-scheme alternative provision can replace this one.",
+   "corrective_action": "Reduce the garage or carport access width to the Table 6 figure, or confirm an alternative in A9.1(2) or the exemption applies, or provide a performance solution to P9.1."
+  }
+ ]
+}

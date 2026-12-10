@@ -22,8 +22,9 @@ def test_every_state_is_listed_with_its_rule_counts():
     assert list(out) == ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"]
     assert out["WA"]["counts"]["rules"] == 7 and out["WA"]["counts"]["draft"] == 7
     assert out["NSW"]["counts"]["rules"] == 10 and out["NSW"]["library"]["status"] == "draft"
-    assert out["QLD"]["counts"]["rules"] == 0
-    assert out["ACT"]["library"] is None and out["ACT"]["counts"]["rules"] == 0
+    counts = {s: g["counts"]["rules"] for s, g in out.items()}
+    assert counts == {"ACT": 0, "NSW": 10, "NT": 9, "QLD": 7, "SA": 0, "TAS": 0, "VIC": 14, "WA": 7}
+    assert out["ACT"]["library"]["status"] == "draft"
 
 
 def test_wa_guide_carries_the_density_code_table_and_source():
@@ -45,7 +46,7 @@ def test_vic_guide_shows_fixed_and_calculated_figures():
     assert rules["VIC-A6"]["requirement"] == "min. 20 %"
     assert rules["VIC-A10"]["requirement"].startswith("min. ")
     assert rules["VIC-A2-1"]["on_breach_verify"] is True
-    assert rules["VIC-GRZ-H"]["applies"] == "Zone: GRZ*"
+    assert rules["VIC-GRZ-H"]["applies"] == "Building type: Single dwelling; Zone: GRZ*"
     assert rules["VIC-BAL"]["applies"] == "Overlay: BMO, BPA"
     assert "NCC-EE-01" in {r["id"] for r in state_guide.state_guide("VIC")["national"]}
 
