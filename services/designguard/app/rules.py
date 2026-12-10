@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from . import rule_versions
-from .config import PUBLISHED_RULES_DIR, RULES_DIR
+from .config import PUBLISHED_RULES_DIR, RULES_DIR, SOURCES_FILE
 
 
 def _read(path: Path):
@@ -55,8 +55,8 @@ def load_for_project(p: dict):
 
 
 def load_all(apply_versions: bool = True):
-    return _load(sorted(RULES_DIR.rglob("*.json")) + sorted(PUBLISHED_RULES_DIR.rglob("*.json")),
-                 apply_versions=apply_versions)
+    files = [f for f in sorted(RULES_DIR.rglob("*.json")) if f != SOURCES_FILE]
+    return _load(files + sorted(PUBLISHED_RULES_DIR.rglob("*.json")), apply_versions=apply_versions)
 
 
 def _load(files, today: date | None = None, apply_versions: bool = True):

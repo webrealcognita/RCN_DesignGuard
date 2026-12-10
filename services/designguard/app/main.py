@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_versions, rules, service_auth, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_versions, rules, service_auth, sources, storage
 from .identity import actor, require, reviewer_name
 from .config import DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES, STATIC_DIR, VERSION, ZONES
 from .measures import DERIVED, MEASURES
@@ -411,7 +411,7 @@ def _rule_call(fn, *args, **kw):
         return fn(*args, **kw)
     except LookupError as e:
         raise HTTPException(404, str(e))
-    except rule_versions.StateError as e:
+    except (rule_versions.StateError, sources.StateError) as e:
         raise HTTPException(409, str(e))
     except PermissionError as e:
         raise HTTPException(403, str(e))
@@ -464,6 +464,64 @@ def reject_rule_version(library_id: str, rule_id: str, n: int, body: RuleRejectI
     by = _rule_by(user, body.by)
     return _rule_event(user, by, "rejected", rule_id,
                        _rule_call(rule_versions.reject, library_id, rule_id, n, by, body.note, body.expected_log))
+
+
+# ------------------------------------------------------------------ source register
+class SourceIn(BaseModel):
+    id: str = Field(max_length=80)
+    title: str = Field(max_length=200)
+    issuer: str = Field(max_length=200)
+    jurisdiction: str = Field(max_length=20)
+    edition: str = Field(max_length=200)
+    published_on: Optional[str] = None
+    in_force_from: Optional[str] = None
+    url: Optional[str] = Field(None, max_length=500)
+    notes: str = Field("", max_length=2000)
+    by: str = Field("", max_length=120)
+
+
+class SourceEditIn(BaseModel):
+    changes: dict
+    by: str = Field("", max_length=120)
+
+
+class SupersedeIn(BaseModel):
+    superseded_by: str = Field(max_length=80)
+    note: str = Field(min_length=1, max_length=500)
+    by: str = Field("", max_length=120)
+
+
+@app.get("/api/sources")
+def list_sources(user=require("designguard.view")):
+    return sources.list_sources()
+
+
+@app.get("/api/sources/{sid}")
+def get_source(sid: str, user=require("designguard.view")):
+    s = _rule_call(sources.get, sid)
+    cited = [{k: r.get(k) for k in ("library_id", "id", "title", "validated", "stale", "archived")}
+             for r in rules.load_all() if r.get("source_id") == sid]
+    return s | {"rules": cited}
+
+
+@app.post("/api/sources")
+def create_source(body: SourceIn, user=require("designguard.rules.edit")):
+    return _rule_call(sources.create, body.model_dump(exclude={"by"}), _rule_by(user, body.by))
+
+
+@app.patch("/api/sources/{sid}")
+def edit_source(sid: str, body: SourceEditIn, user=require("designguard.rules.edit")):
+    return _rule_call(sources.update, sid, body.changes, _rule_by(user, body.by))
+
+
+@app.post("/api/sources/{sid}/checked")
+def check_source(sid: str, body: ByIn, user=require("designguard.rules.edit")):
+    return _rule_call(sources.mark_checked, sid, _rule_by(user, body.by))
+
+
+@app.post("/api/sources/{sid}/supersede")
+def supersede_source(sid: str, body: SupersedeIn, user=require("designguard.rules.validate")):
+    return _rule_call(sources.supersede, sid, _rule_by(user, body.by), body.superseded_by, body.note)
 
 
 # ------------------------------------------------------------------ drawing revisions
