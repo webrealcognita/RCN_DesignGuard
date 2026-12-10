@@ -23,7 +23,7 @@ def test_every_state_is_listed_with_its_rule_counts():
     assert out["WA"]["counts"]["rules"] == 7 and out["WA"]["counts"]["draft"] == 7
     assert out["NSW"]["counts"]["rules"] == 10 and out["NSW"]["library"]["status"] == "draft"
     counts = {s: g["counts"]["rules"] for s, g in out.items()}
-    assert counts == {"ACT": 0, "NSW": 10, "NT": 9, "QLD": 7, "SA": 0, "TAS": 0, "VIC": 14, "WA": 7}
+    assert counts == {"ACT": 2, "NSW": 10, "NT": 9, "QLD": 7, "SA": 19, "TAS": 24, "VIC": 14, "WA": 7}
     assert out["ACT"]["library"]["status"] == "draft"
 
 
@@ -66,7 +66,8 @@ def test_pdf_lists_rules_and_never_says_compliant():
 
 
 def test_pdf_for_a_state_with_no_rules_says_so():
-    text = _text(state_guide.state_guide_pdf(state_guide.state_guide("ACT"), "Riley Reviewer"))
+    empty = {**state_guide.state_guide("ACT"), "rules": []}   # every state has rules now
+    text = _text(state_guide.state_guide_pdf(empty, "Riley Reviewer"))
     assert "No rules are configured for this state yet." in text and "NCC-RH-01" in text
 
 

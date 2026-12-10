@@ -1,5 +1,546 @@
-{"library": {"id": "TAS", "name": "Tasmania - Tasmanian Planning Scheme State Planning Provisions candidate rules", "layer": "state",
- "version": "0.1-draft", "status": "draft",
- "source": "No rules yet: the official State Planning Provisions PDF could not be downloaded (official sites blocked automated download, see docs/tas/RULES_REPORT.md). Draft until a qualified reviewer validates each rule."},
- "rules": []
+{
+ "library": {
+  "id": "TAS",
+  "name": "Tasmania - Tasmanian Planning Scheme State Planning Provisions (dwelling standards) candidate rules",
+  "layer": "state",
+  "version": "0.1-draft",
+  "status": "draft",
+  "source": "Written from the Tasmanian Planning Scheme State Planning Provisions, version 19.1 effective 27 November 2026 (docs/tas): development standards for dwellings in the General Residential (8.4), Inner Residential (9.4), Low Density Residential (10.4) and Rural Living (11.4) zones. Draft until a qualified reviewer validates each rule."
+ },
+ "rules": [
+  {
+   "id": "TAS-GRZ-FRONT-SETBACK",
+   "title": "Primary frontage setback (acceptable solution minimum) (General Residential Zone)",
+   "type": "min",
+   "measure": "front_setback_m",
+   "value": 4.5,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "GENERAL RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 8.4.2 A1(a) (performance criterion P1)",
+   "explanation": "Dwelling setback from a primary frontage: not less than 4.5 m, or the setback of an existing dwelling on the site if that is less. For a vacant site with dwellings on adjoining properties the neighbours' setbacks apply instead (A1(c)); garages, carports and protrusions up to 0.9 m are excluded. DesignGuard reads one front setback, so a person confirms which paragraph applies. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the dwelling back to the required frontage setback, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-GRZ-SIDE-SETBACK",
+   "title": "Side setback (acceptable solution) (General Residential Zone)",
+   "type": "min",
+   "measure": "side_setback_m",
+   "value": 1.5,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "GENERAL RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 8.4.2 A3(b) (performance criterion P3)",
+   "explanation": "The acceptable solution is a building envelope (A3(a)), and a dwelling may be within 1.5 m of a side or rear boundary only if it does not extend beyond an existing building on or within 0.2 m of the adjoining boundary, or its total length is not more than 9 m or one third of the side boundary (whichever is less). The drawing cannot show every exception, so both a shortfall and a pass need a person to confirm. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Confirm the A3(b) exceptions or the P3 case, or increase the setback to 1.5 m."
+  },
+  {
+   "id": "TAS-GRZ-REAR-SETBACK",
+   "title": "Rear setback (acceptable solution) (General Residential Zone)",
+   "type": "min",
+   "measure": "rear_setback_m",
+   "value": 1.5,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "GENERAL RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 8.4.2 A3(b) (performance criterion P3)",
+   "explanation": "Same test as the side setback: within 1.5 m of a rear boundary only under the A3(b) exceptions. The building envelope (A3(a)) also limits height near the boundary, which the engine cannot check. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Confirm the A3(b) exceptions or the P3 case, or increase the setback to 1.5 m."
+  },
+  {
+   "id": "TAS-GRZ-HEIGHT",
+   "title": "Building height (envelope maximum) (General Residential Zone)",
+   "type": "max",
+   "measure": "building_height_m",
+   "value": 8.5,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "GENERAL RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 8.4.2 A3(a)(ii) (performance criterion P3)",
+   "explanation": "The building envelope rises at 45 degrees from 3 m above existing ground level at the side and rear boundaries up to a building height of not more than 8.5 m above existing ground level. Being at or under 8.5 m does not show the dwelling sits inside the sloping envelope, so a pass also needs a person to check. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce the building height to 8.5 m or less, or document the performance criterion P3 case."
+  },
+  {
+   "id": "TAS-GRZ-COVERAGE",
+   "title": "Site coverage (acceptable solution maximum) (General Residential Zone)",
+   "type": "max",
+   "measure": "site_coverage_pct",
+   "value": 50,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "GENERAL RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 8.4.3 A1(a) (performance criterion P1)",
+   "explanation": "Site coverage of not more than 50%, excluding eaves up to 0.6 m wide. The footprint read from the drawing may include eaves; check that eaves up to 0.6 m are excluded. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce site coverage to 50% or less, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-GRZ-POS",
+   "title": "Private open space (acceptable solution minimum) (General Residential Zone)",
+   "type": "min",
+   "measure": "private_open_space_m2",
+   "value": 24,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "GENERAL RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 8.4.3 A2(a)(i) (performance criterion P2)",
+   "explanation": "A dwelling needs private open space in one location of not less than 24 m2, with a minimum horizontal dimension of 4 m, a gradient not steeper than 1 in 10, and located in front of the dwelling only if the frontage faces within 30 degrees of true north (A2(b)-(d)). The 12 m2 / 2 m figures for upper-level multiple dwellings do not apply to a single dwelling. DesignGuard checks the area only. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Provide at least 24 m2 of private open space in one location, or document the performance criterion P2 case."
+  },
+  {
+   "id": "TAS-GRZ-GARAGE-WIDTH",
+   "title": "Garage or carport openings facing the primary frontage (maximum) (General Residential Zone)",
+   "type": "max",
+   "measure": "garage_width_m",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "frontage_m": {
+        "from": 0
+       }
+      },
+      "value": "min(6, frontage_m / 2)"
+     }
+    ]
+   },
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "GENERAL RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 8.4.5 A1 (performance criterion P1)",
+   "explanation": "For a garage or carport within 12 m of a primary frontage (free-standing or part of the dwelling): total width of openings facing the primary frontage not more than 6 m or half the width of the frontage, whichever is less. The garage width read from the drawing may not be the opening width, and a garage more than 12 m back is not covered. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce the width of garage or carport openings facing the street, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-IRZ-FRONT-SETBACK",
+   "title": "Primary frontage setback (acceptable solution minimum) (Inner Residential Zone)",
+   "type": "min",
+   "measure": "front_setback_m",
+   "value": 3,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "INNER RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 9.4.2 A1(a) (performance criterion P1)",
+   "explanation": "Dwelling setback from a primary frontage: not less than 3 m, or the setback of an existing dwelling on the site if that is less. For a vacant site with dwellings on adjoining properties the neighbours' setbacks apply instead (A1(c)); garages, carports and protrusions up to 0.9 m are excluded. DesignGuard reads one front setback, so a person confirms which paragraph applies. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the dwelling back to the required frontage setback, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-IRZ-SIDE-SETBACK",
+   "title": "Side setback (acceptable solution) (Inner Residential Zone)",
+   "type": "min",
+   "measure": "side_setback_m",
+   "value": 1.5,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "INNER RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 9.4.2 A3(b) (performance criterion P3)",
+   "explanation": "The acceptable solution is a building envelope (A3(a)), and a dwelling may be within 1.5 m of a side or rear boundary only if it does not extend beyond an existing building on or within 0.2 m of the adjoining boundary, or its total length is not more than 9 m or one third of the side boundary (whichever is less). The drawing cannot show every exception, so both a shortfall and a pass need a person to confirm. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Confirm the A3(b) exceptions or the P3 case, or increase the setback to 1.5 m."
+  },
+  {
+   "id": "TAS-IRZ-REAR-SETBACK",
+   "title": "Rear setback (acceptable solution) (Inner Residential Zone)",
+   "type": "min",
+   "measure": "rear_setback_m",
+   "value": 1.5,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "INNER RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 9.4.2 A3(b) (performance criterion P3)",
+   "explanation": "Same test as the side setback: within 1.5 m of a rear boundary only under the A3(b) exceptions. The building envelope (A3(a)) also limits height near the boundary, which the engine cannot check. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Confirm the A3(b) exceptions or the P3 case, or increase the setback to 1.5 m."
+  },
+  {
+   "id": "TAS-IRZ-HEIGHT",
+   "title": "Building height (envelope maximum) (Inner Residential Zone)",
+   "type": "max",
+   "measure": "building_height_m",
+   "value": 9.5,
+   "on_breach": "VERIFY",
+   "on_pass": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "INNER RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 9.4.2 A3(a)(ii) (performance criterion P3)",
+   "explanation": "The building envelope rises at 45 degrees from 3 m above existing ground level at the side and rear boundaries up to a building height of not more than 9.5 m above existing ground level. Being at or under 9.5 m does not show the dwelling sits inside the sloping envelope, so a pass also needs a person to check. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce the building height to 9.5 m or less, or document the performance criterion P3 case."
+  },
+  {
+   "id": "TAS-IRZ-COVERAGE",
+   "title": "Site coverage (acceptable solution maximum) (Inner Residential Zone)",
+   "type": "max",
+   "measure": "site_coverage_pct",
+   "value": 65,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "INNER RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 9.4.3 A1(a) (performance criterion P1)",
+   "explanation": "Site coverage of not more than 65%, excluding eaves up to 0.6 m wide. The footprint read from the drawing may include eaves; check that eaves up to 0.6 m are excluded. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce site coverage to 65% or less, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-IRZ-POS",
+   "title": "Private open space (acceptable solution minimum) (Inner Residential Zone)",
+   "type": "min",
+   "measure": "private_open_space_m2",
+   "value": 24,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "INNER RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 9.4.3 A2(a)(i) (performance criterion P2)",
+   "explanation": "A dwelling needs private open space in one location of not less than 24 m2, with a minimum horizontal dimension of 4 m, a gradient not steeper than 1 in 10, and located in front of the dwelling only if the frontage faces within 30 degrees of true north (A2(b)-(d)). The 12 m2 / 2 m figures for upper-level multiple dwellings do not apply to a single dwelling. DesignGuard checks the area only. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Provide at least 24 m2 of private open space in one location, or document the performance criterion P2 case."
+  },
+  {
+   "id": "TAS-IRZ-GARAGE-WIDTH",
+   "title": "Garage or carport openings facing the primary frontage (maximum) (Inner Residential Zone)",
+   "type": "max",
+   "measure": "garage_width_m",
+   "value_table": {
+    "rows": [
+     {
+      "when": {
+       "frontage_m": {
+        "from": 0
+       }
+      },
+      "value": "min(6, frontage_m / 2)"
+     }
+    ]
+   },
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "INNER RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 9.4.5 A1 (performance criterion P1)",
+   "explanation": "For a garage or carport within 12 m of a primary frontage (free-standing or part of the dwelling): total width of openings facing the primary frontage not more than 6 m or half the width of the frontage, whichever is less. The garage width read from the drawing may not be the opening width, and a garage more than 12 m back is not covered. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce the width of garage or carport openings facing the street, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-LDR-FRONT-SETBACK",
+   "title": "Frontage setback (acceptable solution minimum) (Low Density Residential Zone)",
+   "type": "min",
+   "measure": "front_setback_m",
+   "value": 8,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "LOW DENSITY RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 10.4.3 A1 (performance criterion P1)",
+   "explanation": "Dwellings, excluding protrusions that extend not more than 0.9 m into the frontage setback, not less than 8 m from a frontage. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the dwelling back at least 8 m from the frontage, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-LDR-SIDE-SETBACK",
+   "title": "Side setback (acceptable solution minimum) (Low Density Residential Zone)",
+   "type": "min",
+   "measure": "side_setback_m",
+   "value": 5,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "LOW DENSITY RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 10.4.3 A2 (performance criterion P2)",
+   "explanation": "Setback from side and rear boundaries not less than 5 m, excluding outbuildings with a building height of not more than 2.4 m and protrusions that extend not more than 0.9 m horizontally. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the dwelling back at least 5 m from side boundaries, or document the performance criterion P2 case."
+  },
+  {
+   "id": "TAS-LDR-REAR-SETBACK",
+   "title": "Rear setback (acceptable solution minimum) (Low Density Residential Zone)",
+   "type": "min",
+   "measure": "rear_setback_m",
+   "value": 5,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "LOW DENSITY RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 10.4.3 A2 (performance criterion P2)",
+   "explanation": "Setback from side and rear boundaries not less than 5 m, excluding outbuildings with a building height of not more than 2.4 m and protrusions that extend not more than 0.9 m horizontally. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the dwelling back at least 5 m from the rear boundary, or document the performance criterion P2 case."
+  },
+  {
+   "id": "TAS-LDR-HEIGHT",
+   "title": "Building height (acceptable solution maximum) (Low Density Residential Zone)",
+   "type": "max",
+   "measure": "building_height_m",
+   "value": 8.5,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "LOW DENSITY RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 10.4.2 A1 (performance criterion P1)",
+   "explanation": "A dwelling must have a building height not more than 8.5 m. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce the building height to 8.5 m or less, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-LDR-COVERAGE",
+   "title": "Site coverage (acceptable solution maximum) (Low Density Residential Zone)",
+   "type": "max",
+   "measure": "site_coverage_pct",
+   "value": 30,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "LOW DENSITY RESIDENTIAL*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 10.4.4 A1 (performance criterion P1)",
+   "explanation": "Dwellings must have a site coverage of not more than 30%. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce site coverage to 30% or less, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-RLZ-FRONT-SETBACK",
+   "title": "Frontage setback (acceptable solution minimum) (Rural Living Zone)",
+   "type": "min",
+   "measure": "front_setback_m",
+   "value": 20,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "RURAL LIVING*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 11.4.2 A2 (performance criterion P2)",
+   "explanation": "Buildings must have a setback from a frontage of not less than 20 m. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the building back at least 20 m from the frontage, or document the performance criterion P2 case."
+  },
+  {
+   "id": "TAS-RLZ-SIDE-SETBACK",
+   "title": "Side setback (acceptable solution minimum) (Rural Living Zone)",
+   "type": "min",
+   "measure": "side_setback_m",
+   "value": 10,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "RURAL LIVING*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 11.4.2 A3 (performance criterion P3)",
+   "explanation": "Buildings must have a setback from side and rear boundaries of not less than 10 m. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the building back at least 10 m from side boundaries, or document the performance criterion P3 case."
+  },
+  {
+   "id": "TAS-RLZ-REAR-SETBACK",
+   "title": "Rear setback (acceptable solution minimum) (Rural Living Zone)",
+   "type": "min",
+   "measure": "rear_setback_m",
+   "value": 10,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "RURAL LIVING*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 11.4.2 A3 (performance criterion P3)",
+   "explanation": "Buildings must have a setback from side and rear boundaries of not less than 10 m. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Set the building back at least 10 m from the rear boundary, or document the performance criterion P3 case."
+  },
+  {
+   "id": "TAS-RLZ-HEIGHT",
+   "title": "Building height (acceptable solution maximum) (Rural Living Zone)",
+   "type": "max",
+   "measure": "building_height_m",
+   "value": 8.5,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "RURAL LIVING*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 11.4.2 A1 (performance criterion P1)",
+   "explanation": "Building height must be not more than 8.5 m. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce the building height to 8.5 m or less, or document the performance criterion P1 case."
+  },
+  {
+   "id": "TAS-RLZ-COVERAGE",
+   "title": "Site coverage in m2 (acceptable solution maximum) (Rural Living Zone)",
+   "type": "max",
+   "measure": "building_footprint_m2",
+   "value": 400,
+   "on_breach": "VERIFY",
+   "applies_when": {
+    "building_type": [
+     "single-dwelling"
+    ],
+    "zone": [
+     "RURAL LIVING*"
+    ]
+   },
+   "severity": "medium",
+   "source_id": "tas-spp-2026-11-27",
+   "clause": "Tasmanian Planning Scheme SPPs cl 11.4.1 A1 (performance criterion P1)",
+   "explanation": "The site coverage must be not more than 400 m2 (a fixed area, not a percentage). DesignGuard compares the building footprint read from the drawing. Not meeting it is not a breach: the performance criterion may still be met on merit, so a person assesses it. A Local Provisions Schedule (specific area plan, site-specific qualification or particular purpose zone) can change this figure.",
+   "corrective_action": "Reduce the site coverage to 400 m2 or less, or document the performance criterion P1 case."
+  }
+ ]
 }

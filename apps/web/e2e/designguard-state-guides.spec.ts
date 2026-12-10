@@ -9,7 +9,9 @@ test("reviewer opens the WA state guide, follows a rule to its page and download
   await expect(page).toHaveURL(/\/designguard\/state-guides$/);
   const main = page.getByRole("main");
   await expect(main.locator("tr[data-state]")).toHaveCount(8);
-  await expect(main.locator('tr[data-state="SA"]')).toContainText("No rules yet");
+  await expect(main.locator('tr[data-state="SA"]')).toContainText("19 rules");
+  await expect(main.locator('tr[data-state="TAS"]')).toContainText("24 rules");
+  await expect(main.locator('tr[data-state="ACT"]')).toContainText("2 rules");
   await expect(main.locator('tr[data-state="QLD"]')).toContainText("7 rules");
   await expect(main.locator('tr[data-state="NT"]')).toContainText("9 rules");
   await expect(main.locator('tr[data-state="NSW"]')).toContainText("10 rules");

@@ -1,4 +1,20 @@
-{"library": {"id": "ACT", "name": "Australian Capital Territory - Territory Plan 2023 candidate rules", "layer": "state",
+{"library": {"id": "ACT", "name": "Australian Capital Territory - Territory Plan 2023 Residential Zones Policy (E01) candidate rules", "layer": "state",
  "version": "0.1-draft", "status": "draft",
- "source": "No rules yet: the ACT legislation and planning sites blocked automated download on 2026-12-10, so no ACT document could be read (docs/act). Rules to be written from the Territory Plan 2023 Residential Zones Policy and the Planning (Exempt Development) Regulation 2023 once Paul downloads them; draft until a qualified reviewer validates each rule."},
- "rules": []}
+ "source": "Written from Territory Plan 2023 (NI2023-540) Part E, E01 Residential Zones Policy, effective 1 July 2026 (docs/act). Only the numeric requirements stated in E01; the technical specifications and the exempt development regulation were not available. Draft until a qualified reviewer validates each rule."},
+ "rules": [
+  {"id": "ACT-E01-STOREYS", "title": "Number of storeys, single dwelling housing (maximum, by zone)", "type": "max", "measure": "storeys",
+   "value_by": {"key": "zone", "values": {"RZ1*": 2, "RZ2*": 2, "RZ3*": 3, "RZ4*": 3, "RZ5*": 3}},
+   "applies_when": {"building_type": ["single-dwelling"], "zone": ["RZ1*", "RZ2*", "RZ3*", "RZ4*", "RZ5*"]},
+   "severity": "high", "source_id": "act-territory-plan-e01-2026-07-01",
+   "clause": "Territory Plan 2023 Part E01 Residential Zones Policy, Assessment Requirements, requirement 6 (Number of storeys); exception requirement 9 (Redevelopment)",
+   "explanation": "Maximum storeys for single dwelling housing: RZ1 2, RZ2 2, RZ3 3, RZ4 3, RZ5 3. Set the job zone to the zone code (RZ1 to RZ5). District policies prevail where they differ (E01 assessment requirements preamble). Where a lawfully constructed building already exceeds a maximum, a new building or additions may be permitted up to the existing building's maximum (requirement 9); the drawings do not show that. The zone-specific figures for secondary residences and multi-unit housing are not used.",
+   "corrective_action": "Reduce the dwelling to the maximum storeys for the zone, or check the district policy and the redevelopment provision (requirement 9)."},
+  {"id": "ACT-E01-SITE-COVERAGE", "title": "Site coverage, single dwellings (upper limit of 70% of block area)", "type": "max", "measure": "site_coverage_pct", "value": 70,
+   "on_pass": "VERIFY",
+   "applies_when": {"building_type": ["single-dwelling"], "zone": ["RZ1*", "RZ2*", "RZ3*", "RZ4*", "RZ5*"]},
+   "severity": "high", "source_id": "act-territory-plan-e01-2026-07-01",
+   "clause": "Territory Plan 2023 Part E01 Residential Zones Policy, Assessment Requirements, requirement 7 (Site coverage - single dwellings); exception requirement 9",
+   "explanation": "The maximum is 40% of the block area for large blocks, 60% for mid-sized blocks and 70% for compact blocks. E01 does not define the block size categories (mid-sized blocks include those named in a district technical specification). For a single dwelling on a block created by subdividing an original residential block it is 45% in RZ1 and RZ2 and 50% in RZ3, RZ4 and RZ5. Site coverage includes secondary residences and associated roofed Class 10 buildings. This rule only checks the highest figure, 70%: above it is a shortfall for every block type; at or below it a person confirms the block's category and whether it is a subdivided block. Requirement 9 may permit an existing over-limit building to be matched.",
+   "verify_action": "Confirm the block category (large, mid-sized, compact, or subdivided from an original block) and check site coverage, including roofed Class 10 buildings, against its figure: 40%, 60%, 70%, or 45% (RZ1, RZ2) / 50% (RZ3-RZ5) for a subdivided block.",
+   "corrective_action": "Reduce site coverage (roofed area of the dwelling and associated roofed Class 10 buildings) to the limit for the block."}
+ ]}

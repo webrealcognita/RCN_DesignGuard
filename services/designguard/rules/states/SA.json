@@ -5,7 +5,550 @@
     "layer": "state",
     "version": "0.1-draft",
     "status": "draft",
-    "source": "No rules yet: the PlanSA site (plan.sa.gov.au, code.plan.sa.gov.au) blocks automated downloads, so the Planning and Design Code could not be read (docs/sa). Draft until the Code PDFs are downloaded and a qualified reviewer validates each rule."
+    "source": "Written from the Planning and Design Code Version 2026.23 (adopted 3 December 2026), docs/sa: General, Suburban, Housing Diversity, Master Planned, Established Neighbourhood and Neighbourhood zones plus Design in Urban Areas (low-rise residential) deemed-to-satisfy criteria for a detached house. Draft until a qualified reviewer validates each rule."
   },
-  "rules": []
+  "rules": [
+    {
+      "id": "SA-PDC-SITE-COVERAGE",
+      "title": "Site coverage (maximum)",
+      "type": "max",
+      "measure": "site_coverage_pct",
+      "value_by": {
+        "key": "zone",
+        "values": {
+          "GENERAL NEIGHBOURHOOD*": 60,
+          "SUBURBAN NEIGHBOURHOOD*": 50,
+          "NEIGHBOURHOOD*": 60
+        }
+      },
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "GENERAL NEIGHBOURHOOD*",
+          "SUBURBAN NEIGHBOURHOOD*",
+          "NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: General Neighbourhood Zone DTS/DPF 3.1; Suburban Neighbourhood Zone DTS/DPF 3.1; Neighbourhood Zone DTS/DPF 3.1",
+      "explanation": "General Neighbourhood 60%, Suburban Neighbourhood 50%, Neighbourhood 60% of the site area. Site coverage is the building footprint as a share of the site. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Reduce the building footprint."
+    },
+    {
+      "id": "SA-PDC-EST-SITE-COVERAGE",
+      "title": "Established Neighbourhood site coverage (maximum, DTS default)",
+      "type": "max",
+      "measure": "site_coverage_pct",
+      "value": 50,
+      "on_breach": "VERIFY",
+      "on_pass": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "ESTABLISHED NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Established Neighbourhood Zone DTS/DPF 3.1 (Site Coverage TNV, default 50%)",
+      "explanation": "A maximum of 50% applies where the Site Coverage Technical and Numeric Variation (TNV) layer has no value for the site. The TNV can set 33.5%, 40%, 45%, 50%, 60%, 65% or 70% for an area, so neither a pass nor a shortfall is confirmed from the drawing alone. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Check the Site Coverage TNV value for the site in the SA planning database, then keep within it."
+    },
+    {
+      "id": "SA-PDC-GN-HEIGHT",
+      "title": "General Neighbourhood building height (maximum)",
+      "type": "max",
+      "measure": "building_height_m",
+      "value": 9,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "GENERAL NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "high",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: General Neighbourhood Zone DTS/DPF 4.1",
+      "explanation": "No greater than 2 building levels and 9 m (excluding garages, carports and outbuildings). The Code states no TNV for this zone. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Lower the building to 9 m or less."
+    },
+    {
+      "id": "SA-PDC-GN-WALL-HEIGHT",
+      "title": "General Neighbourhood wall height (maximum)",
+      "type": "max",
+      "measure": "wall_height_m",
+      "value": 7,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "GENERAL NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: General Neighbourhood Zone DTS/DPF 4.1",
+      "explanation": "Wall height no greater than 7 m, not including a gable end. DesignGuard reads the highest wall shown, so a taller gable end may be counted by mistake. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Lower the walls to 7 m or less (a gable end is excluded)."
+    },
+    {
+      "id": "SA-PDC-GN-LEVELS",
+      "title": "General Neighbourhood building levels (maximum)",
+      "type": "max",
+      "measure": "storeys",
+      "value": 2,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "GENERAL NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: General Neighbourhood Zone DTS/DPF 4.1",
+      "explanation": "No greater than 2 building levels (the Code term is building levels; DesignGuard reads storeys). A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Reduce to 2 building levels or less."
+    },
+    {
+      "id": "SA-PDC-HEIGHT-DEFAULT",
+      "title": "Building height (maximum, DTS default, TNV zones)",
+      "type": "max",
+      "measure": "building_height_m",
+      "value": 9,
+      "on_breach": "VERIFY",
+      "on_pass": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "SUBURBAN NEIGHBOURHOOD*",
+          "HOUSING DIVERSITY NEIGHBOURHOOD*",
+          "NEIGHBOURHOOD*",
+          "ESTABLISHED NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "high",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Suburban Neighbourhood Zone DTS/DPF 4.1; Housing Diversity Neighbourhood Zone DTS/DPF 3.1; Neighbourhood Zone DTS/DPF 4.1; Established Neighbourhood Zone DTS/DPF 4.1",
+      "explanation": "The maximum height comes from the Maximum Building Height (Metres) and (Levels) TNV layers for the site. Only where both are blank does the Code default apply: 2 building levels up to a height of 9 m. This rule uses 9 m. A site with a TNV can have a lower or higher limit (e.g. 6 m, 8 m, 12 m), so neither a pass nor a shortfall is confirmed from the drawing. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Check the TNV values for the site in the SA planning database, then keep within them (or 9 m where blank)."
+    },
+    {
+      "id": "SA-PDC-MPN-HEIGHT",
+      "title": "Master Planned Neighbourhood building height (maximum)",
+      "type": "max",
+      "measure": "building_height_m",
+      "value": 12,
+      "on_breach": "VERIFY",
+      "on_pass": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "MASTER PLANNED NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "high",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Master Planned Neighbourhood Zone DTS/DPF 5.1",
+      "explanation": "Where there is no Building Envelope Plan: 3 building levels or 12 m, and wall height 10 m (except a gable end). A Building Envelope Plan, where one exists, sets the limit instead and is not on the drawings. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Confirm whether a Building Envelope Plan applies, then keep within it (or 12 m where none exists)."
+    },
+    {
+      "id": "SA-PDC-PRIM-SETBACK-HDN",
+      "title": "Housing Diversity Neighbourhood primary street setback (minimum)",
+      "type": "min",
+      "measure": "front_setback_m",
+      "value": 3,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "HOUSING DIVERSITY NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "high",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Housing Diversity Neighbourhood Zone DTS/DPF 4.1 (table)",
+      "explanation": "3 m in all cases, measured to the building wall; a verandah, porch, balcony, awning or bay window may encroach up to 1.5 m into the minimum. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Set the building wall back at least 3 m from the primary street boundary."
+    },
+    {
+      "id": "SA-PDC-PRIM-SETBACK-MPN",
+      "title": "Master Planned Neighbourhood primary street setback (minimum)",
+      "type": "min",
+      "measure": "front_setback_m",
+      "value": 3,
+      "on_breach": "VERIFY",
+      "on_pass": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "MASTER PLANNED NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "high",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Master Planned Neighbourhood Zone DTS/DPF 6.1 (table)",
+      "explanation": "3 m in all other cases. Where a Building Envelope Plan exists the setback is whatever that plan shows, and where the allotment adjoins a public reserve over 2000 m2 (dwelling facing the reserve, access to the rear) a different row applies. Neither is on the drawings, so a pass is not confirmed. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Check for a Building Envelope Plan or adjoining reserve, then set the setback to match."
+    },
+    {
+      "id": "SA-PDC-PRIM-SETBACK-NEIGH",
+      "title": "Primary street setback with no neighbours (minimum)",
+      "type": "min",
+      "measure": "front_setback_m",
+      "value_by": {
+        "key": "zone",
+        "values": {
+          "GENERAL NEIGHBOURHOOD*": 5,
+          "SUBURBAN NEIGHBOURHOOD*": 8,
+          "NEIGHBOURHOOD*": 5
+        }
+      },
+      "on_breach": "VERIFY",
+      "on_pass": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "GENERAL NEIGHBOURHOOD*",
+          "SUBURBAN NEIGHBOURHOOD*",
+          "NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "high",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: General Neighbourhood Zone DTS/DPF 5.1; Suburban Neighbourhood Zone DTS/DPF 5.1; Neighbourhood Zone DTS/DPF 5.1 (tables)",
+      "explanation": "The figure depends on the existing buildings on the abutting sites. With a building on both sides: General Neighbourhood average setback minus 1 m, Suburban Neighbourhood and Neighbourhood the average setback. With one neighbour: that building's setback (General Neighbourhood minus 1 m); a corner-site neighbour on a different street frontage: 5 m (Suburban Neighbourhood 8 m). With no existing building on either abutting site: 5 m (General Neighbourhood, Neighbourhood) or 8 m (Suburban Neighbourhood), the figure used here. The neighbours are not on the drawings, so a pass is not confirmed. Verandahs, porches, balconies, awnings and bay windows may encroach up to 1.5 m.",
+      "corrective_action": "Confirm the setbacks of the abutting buildings, then set the primary street setback to the figure the table gives."
+    },
+    {
+      "id": "SA-PDC-SIDE-SETBACK",
+      "title": "Side boundary setback (minimum, wall by height)",
+      "type": "min",
+      "measure": "side_setback_m",
+      "value_table": {
+        "rows": [
+          {
+            "when": {
+              "wall_height_m": {
+                "upto": 3
+              }
+            },
+            "value": 0.9
+          },
+          {
+            "when": {
+              "wall_height_m": {
+                "over": 3
+              }
+            },
+            "value": "0.9 + (wall_height_m - 3) / 3"
+          }
+        ]
+      },
+      "on_breach": "VERIFY",
+      "on_pass": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "GENERAL NEIGHBOURHOOD*",
+          "SUBURBAN NEIGHBOURHOOD*",
+          "HOUSING DIVERSITY NEIGHBOURHOOD*",
+          "MASTER PLANNED NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: General Neighbourhood Zone DTS/DPF 8.1; Suburban Neighbourhood Zone DTS/DPF 8.1; Housing Diversity Neighbourhood Zone DTS/DPF 7.1; Master Planned Neighbourhood Zone DTS/DPF 9.1",
+      "explanation": "Walls not on a side boundary: 900 mm where the wall height is 3 m or less; above 3 m, 900 mm plus 1/3 of the height over 3 m (measured from the top of the footings). In General and Suburban Neighbourhood a south-facing wall over 3 m needs 1.9 m plus 1/3 of the height over 3 m. The orientation of the wall is not read from the drawing, and Master Planned Neighbourhood may follow a Building Envelope Plan, so a pass is not confirmed. The drawing's smallest side setback is checked against the highest wall. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Increase the side setback to the distance the wall height requires (add the south-facing allowance where it applies)."
+    },
+    {
+      "id": "SA-PDC-NB-SIDE-SETBACK",
+      "title": "Neighbourhood Zone side boundary setback (minimum)",
+      "type": "min",
+      "measure": "side_setback_m",
+      "value_table": {
+        "rows": [
+          {
+            "when": {
+              "site_area_m2": {
+                "over": 800
+              }
+            },
+            "value": 1.9
+          },
+          {
+            "when": {
+              "wall_height_m": {
+                "upto": 3
+              }
+            },
+            "value": 0.9
+          },
+          {
+            "when": {
+              "wall_height_m": {
+                "over": 3
+              }
+            },
+            "value": "0.9 + (wall_height_m - 3) / 3"
+          }
+        ]
+      },
+      "on_breach": "VERIFY",
+      "on_pass": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Neighbourhood Zone DTS/DPF 8.1",
+      "explanation": "Sites over 800 m2: at least 1.9 m (a south-facing wall over 3 m adds 1/3 of the height over 3 m). Sites 800 m2 or less: 900 mm for a wall of 3 m or less; above 3 m, 900 mm plus 1/3 of the height over 3 m (south-facing: 1.9 m plus the same). Wall orientation is not on the drawings, so a pass is not confirmed. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Increase the side setback to the figure for the site area and wall height."
+    },
+    {
+      "id": "SA-PDC-REAR-SETBACK-AREA",
+      "title": "Rear boundary setback, ground floor (minimum, by site area)",
+      "type": "min",
+      "measure": "rear_setback_m",
+      "value_table": {
+        "rows": [
+          {
+            "when": {
+              "site_area_m2": {
+                "from": 301
+              }
+            },
+            "value": 4
+          },
+          {
+            "when": {
+              "site_area_m2": {
+                "from": 0
+              }
+            },
+            "value": 3
+          }
+        ]
+      },
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "GENERAL NEIGHBOURHOOD*",
+          "SUBURBAN NEIGHBOURHOOD*",
+          "NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: General Neighbourhood Zone DTS/DPF 9.1; Suburban Neighbourhood Zone DTS/DPF 9.1; Neighbourhood Zone DTS/DPF 9.1",
+      "explanation": "Site under 301 m2: 3 m at the ground floor, 5 m at any other building level. Site 301 m2 or more: 4 m at the ground floor, 6 m at any other level (Neighbourhood adds, under 301 m2, 5 m plus 1 m for every 1 m of wall height over 7 m). Only the ground-floor figure is checked; upper levels are not. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Increase the rear setback (and check the upper-level setbacks by hand)."
+    },
+    {
+      "id": "SA-PDC-REAR-SETBACK-3M",
+      "title": "Rear boundary setback, first level (minimum)",
+      "type": "min",
+      "measure": "rear_setback_m",
+      "value": 3,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "HOUSING DIVERSITY NEIGHBOURHOOD*",
+          "MASTER PLANNED NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Housing Diversity Neighbourhood Zone DTS/DPF 8.1; Master Planned Neighbourhood Zone DTS/DPF 10.1",
+      "explanation": "3 m for the first building level (0 m where the rear boundary abuts a laneway); 5 m for any second building level. Master Planned Neighbourhood may follow a Building Envelope Plan instead. Only the first-level figure is checked. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Increase the rear setback to at least 3 m (and check the second level against 5 m)."
+    },
+    {
+      "id": "SA-PDC-EST-REAR-SETBACK",
+      "title": "Established Neighbourhood rear boundary setback (minimum)",
+      "type": "min",
+      "measure": "rear_setback_m",
+      "value": 4,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ],
+        "zone": [
+          "ESTABLISHED NEIGHBOURHOOD*"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Established Neighbourhood Zone DTS/DPF 9.1",
+      "explanation": "At least 4 m for the first building level and 6 m for any second building level (other than to an access lane way). Only the first-level figure is checked. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Increase the rear setback to at least 4 m (and check the second level against 6 m)."
+    },
+    {
+      "id": "SA-PDC-LANDSCAPING",
+      "title": "Soft landscaping (minimum % of site)",
+      "type": "min",
+      "measure": "landscaped_area_m2",
+      "value_table": {
+        "rows": [
+          {
+            "when": {
+              "site_area_m2": {
+                "over": 450
+              }
+            },
+            "value": "0.25 * site_area_m2"
+          },
+          {
+            "when": {
+              "site_area_m2": {
+                "over": 200,
+                "upto": 450
+              }
+            },
+            "value": "0.20 * site_area_m2"
+          },
+          {
+            "when": {
+              "site_area_m2": {
+                "from": 150,
+                "upto": 200
+              }
+            },
+            "value": "0.15 * site_area_m2"
+          },
+          {
+            "when": {
+              "site_area_m2": {
+                "from": 0
+              }
+            },
+            "value": "0.10 * site_area_m2"
+          }
+        ]
+      },
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Design in Urban Areas, Residential Development - Low Rise, DTS/DPF 22.1(a) (table)",
+      "explanation": "Soft landscaping with a minimum dimension of 700 mm, as a share of the site: under 150 m2 10%; 150 to 200 m2 15%; over 200 to 450 m2 20%; over 450 m2 25%. DesignGuard reads the landscaped area shown, which may include areas narrower than 700 mm. Applies to all zones. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Increase the soft landscaping area to the percentage for the site area."
+    },
+    {
+      "id": "SA-PDC-POS",
+      "title": "Private open space (minimum, ground-level dwelling)",
+      "type": "min",
+      "measure": "private_open_space_m2",
+      "value_table": {
+        "rows": [
+          {
+            "when": {
+              "site_area_m2": {
+                "from": 301
+              }
+            },
+            "value": 60
+          },
+          {
+            "when": {
+              "site_area_m2": {
+                "from": 0
+              }
+            },
+            "value": 24
+          }
+        ]
+      },
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Design in Urban Areas, Residential Development - Low Rise, DTS/DPF 21.1 and Table 1 - Private Open Space",
+      "explanation": "Ground-level dwelling: site under 301 m2, 24 m2 behind the building line; site 301 m2 or more, 60 m2 behind the building line. At least 16 m2 must be directly accessible from a living room, with a minimum dimension of 3 m; the accessibility and minimum dimension are not checked. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Provide private open space of the required area behind the building line."
+    },
+    {
+      "id": "SA-PDC-GARAGE-WIDTH",
+      "title": "Garage door or opening width (maximum)",
+      "type": "max",
+      "measure": "garage_width_m",
+      "value": 7,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ]
+      },
+      "severity": "medium",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Design in Urban Areas, Residential Development - Low Rise, DTS/DPF 20.1(c)",
+      "explanation": "A garage or carport facing a street has a door or opening width not exceeding 7 m. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Reduce the garage door or opening to 7 m or less."
+    },
+    {
+      "id": "SA-PDC-GARAGE-FRONTAGE",
+      "title": "Garage door share of site frontage (maximum)",
+      "type": "max",
+      "measure": "garage_frontage_pct",
+      "value": 50,
+      "on_breach": "VERIFY",
+      "applies_when": {
+        "building_type": [
+          "single-dwelling"
+        ]
+      },
+      "severity": "low",
+      "source_id": "sa-pdc-2026-12-03",
+      "clause": "Planning and Design Code v2026.23: Design in Urban Areas, Residential Development - Low Rise, DTS/DPF 20.1(d)",
+      "explanation": "The garage door or opening is not more than 50% of the site frontage, unless the dwelling has two or more building levels at the building line fronting the same public street (then only the 7 m width limit applies). Established Neighbourhood sets 30% instead (DTS/DPF 10.1(c)), which is not automated. A shortfall is not a confirmed breach: development that does not meet a DTS/DPF is assessed against the Performance Outcome (merit assessment), so a shortfall is VERIFY.",
+      "corrective_action": "Reduce the garage door width to 50% of the frontage or less (not required for a two-level front elevation)."
+    }
+  ]
 }

@@ -5,7 +5,7 @@
   "layer": "state",
   "version": "0.1-draft",
   "status": "draft",
-  "source": "Written from the NT Planning Scheme 2020 Part 5 Development Requirements and Part 4 Zones as at Amendment 160 (docs/nt). Single dwelling (dwelling-single) in zones LR, LMR, MR and HR. Draft until a qualified reviewer validates each rule."
+  "source": "Written from the NT Planning Scheme 2020 Part 5 Development Requirements and Part 4 Zones as at Amendment 194, 20 November 2026 (docs/nt). Single dwelling (dwelling-single) in zones LR, LMR, MR and HR. Draft until a qualified reviewer validates each rule."
  },
  "rules": [
   {
@@ -29,7 +29,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.2.1(6)(b) (Table B has no entry for these zones); consent authority discretion cl 5.2.1(4); location-specific alternatives cl 5.9",
    "explanation": "Outside Alice Springs the building height must not exceed two storeys to a maximum of 8.5 m where the zone and use are not in Table B. Inside the Municipality of Alice Springs cl 5.2.1(5)(b) gives the same two storeys / 8.5 m for these zones. A basement that protrudes less than 1 m from ground level is not a storey (Editor's Note 2). Cl 5.2.1(4) lets the consent authority consent to more outside Alice Springs if consistent with the character and amenity of the area; cl 5.9 area plans can set a different height. The job's zone field must hold the zone code, for example LR.",
    "corrective_action": "Reduce the dwelling to two storeys, or seek the consent authority's variation under cl 5.2.1(4) (not available in Alice Springs)."
@@ -55,7 +55,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.2.1(6)(b) and 5.2.1(5)(b); discretion cl 5.2.1(4); location-specific alternatives cl 5.9",
    "explanation": "Two storeys to a maximum of 8.5 m above ground level. A location-specific height in cl 5.9 replaces this (cl 5.2.1(1)(b)). The consent authority may consent to a greater height outside Alice Springs (cl 5.2.1(4)); in Alice Springs it must not. Chimneys, flag poles, aerials and lift housings are excluded (cl 5.2.1(1)(a)). DesignGuard reads the overall height shown on the drawings.",
    "corrective_action": "Reduce the building height to 8.5 m above ground level, or check the cl 5.9 area plan or the cl 5.2.1(4) variation."
@@ -97,7 +97,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.4.3(6) and Table A to cl 5.4.3 (primary street frontage); reduced setbacks cl 5.4.3.3(5), (6); discretion cl 5.4.3(3); Schedule 9 setback plans",
    "explanation": "6 m for residential buildings with external walls on 1 or 2 storey buildings, 7.5 m over 2 storeys. Ancillary structures without external walls (for example a carport) need 4.5 m; DesignGuard reads one front setback, the nearest building element is what counts. A shortfall is VERIFY, never a breach, because: cl 5.4.3.3 allows 3 m (lots 300 to under 600 m2, habitable rooms only, garage or carport at least 6 m back) or 4.5 m (lots 600 m2 or more, habitable rooms only, with an equal area set back further); a Schedule 9 building setback plan replaces the table; and the consent authority may accept a reduced setback (cl 5.4.3(3)). Secondary street setbacks (2.5 m) are not checked.",
    "verify_action": "Confirm no Schedule 9 setback plan applies and whether the cl 5.4.3.3 reduced front setback is used (and its conditions are met), then check the setback.",
@@ -120,7 +120,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.4.3(6) and Table B to cl 5.4.3 (primary street frontage, first four storeys); reduced setbacks cl 5.4.3.3; discretion cl 5.4.3(3)",
    "explanation": "6 m for residential buildings in the first four storeys above ground level (9 m above the fourth storey; 3 m for balconies). The reduced front setbacks of cl 5.4.3.3 for dwellings-single on lots 300 m2 or more, Schedule 9 setback plans and cl 5.4.3(3) can lower the figure, so a shortfall is VERIFY.",
    "verify_action": "Confirm no Schedule 9 setback plan applies and whether cl 5.4.3.3 is used, then check the setback.",
@@ -178,7 +178,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.4.3(6) and Table A to cl 5.4.3 (side and rear lot boundaries); zero side setback cl 5.4.3.3(4); discretion cl 5.4.3(3)",
    "explanation": "1 or 2 storey buildings: 1.5 m, or 1 m where the wall has only opaque fixed glazing or sills 1.6 m or higher, is no higher than 3.5 m and no longer than 9 m. Over 2 storeys: 3 m where the wall has habitable rooms with windows or doors, verandahs or balconies facing the boundary, or 1.5 m where it has only non-habitable rooms or habitable rooms without windows or doors. DesignGuard reads the smallest side setback only, so between the two figures is VERIFY and below the lower figure is a breach. Lots 300 to under 600 m2 may have a zero side setback to a subdivision-internal boundary (cl 5.4.3.3(4); 450 to under 600 m2 needs 3 m on the other side), so any shortfall there is VERIFY. Roof eaves may encroach 0.9 m (cl 5.4.3(8)).",
    "verify_action": "Check the wall against the 1 m conditions (openings, height, length) or the cl 5.4.3.3 zero-setback conditions; for over 2 storeys check which wall type faces the boundary.",
@@ -223,7 +223,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.4.3(6) and Table A to cl 5.4.3 (side and rear lot boundaries); discretion cl 5.4.3(3)",
    "explanation": "Same figures as the side setback: 1.5 m for 1 or 2 storey buildings, or 1 m where the wall only has opaque fixed glazing or sills 1.6 m or higher, is no higher than 3.5 m and no longer than 9 m; over 2 storeys 3 m (or 1.5 m where the wall has only non-habitable rooms or habitable rooms without windows or doors). Between the two figures is VERIFY. A boundary to a public street from which vehicle access is restricted counts as a side or rear boundary (cl 5.4.3(2)(b)).",
    "verify_action": "Check the wall against the 1 m conditions (openings, height, length).",
@@ -246,7 +246,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.4.3(6) and Table B to cl 5.4.3 (side and rear lot boundaries, first four storeys); zero side setback cl 5.4.3.3(4); discretion cl 5.4.3(3)",
    "explanation": "3 m for residential buildings, ancillary structures and balconies in the first four storeys above ground level (6 m above the fourth storey). A dwelling-single on a lot of 300 to under 600 m2 may have a zero side setback to a subdivision-internal boundary (cl 5.4.3.3(4)), so a shortfall is VERIFY.",
    "verify_action": "Check whether cl 5.4.3.3 or a Schedule 9 setback plan applies.",
@@ -268,7 +268,7 @@
     ]
    },
    "severity": "high",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.4.3(6) and Table B to cl 5.4.3 (side and rear lot boundaries, first four storeys); discretion cl 5.4.3(3)",
    "explanation": "3 m for residential buildings, ancillary structures and balconies in the first four storeys above ground level (6 m above the fourth storey). The consent authority may accept a reduced setback if it is consistent with the purpose of the clause (cl 5.4.3(3)).",
    "corrective_action": "Increase the rear setback to 3 m."
@@ -312,7 +312,7 @@
     ]
    },
    "severity": "medium",
-   "source_id": "nt-ntps2020-part5-amend160-2026-02-06",
+   "source_id": "nt-ntps2020-part5-amend194-2026-11-20",
    "clause": "Northern Territory Planning Scheme 2020 Part 5, cl 5.4.6.1(2) and Table to cl 5.4.6.1 (Area A and Area B); discretion cl 5.4.6.1(1)",
    "explanation": "Dwelling-single on a lot under 450 m2: Area A 45 m2 open vertically to the sky, no dimension under 1.5 m, plus Area B 24 m2 (may be covered, no dimension under 4 m). Lot 450 m2 or more: Area A 50 m2 plus Area B 36 m2 (no dimension under 6 m). Any open part of Area B counts toward Area A. At least half of the private open space must be permeable and one area of 5 m2 (no dimension under 1.5 m) is needed for deep soil planting (cl 5.4.6.1(2)(d), (e)). DesignGuard compares the private open space figure read from the drawings with Area A only; Area B, the 1.5 m dimension, permeability and deep-soil area are not checked. The requirement is 'should', and the consent authority may consent to less (cl 5.4.6.1(1)), so a shortfall is VERIFY.",
    "verify_action": "Check Area A (open to the sky) and Area B (dimensions), the permeable half and the deep-soil area against the table.",
