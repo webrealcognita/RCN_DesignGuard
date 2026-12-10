@@ -45,7 +45,7 @@ test("drafter runs the full flow on the clean demo job and gets 'Review required
   await main.getByRole("button", { name: "Run assessment" }).click();
   await expect(main.getByRole("status").filter({ hasText: /rules checked/ })).toBeVisible();
   // VIC-A2-1 is always VERIFY: a zone schedule can set a larger street setback and DesignGuard has no schedule data.
-  await expect(main.getByText(/^Review required/).first()).toBeVisible();
+  await expect(main.getByText(/^Review required - /).first()).toBeVisible();
   await expect(main.getByRole("article", { name: /: (FAIL|REVIEW)$/ })).toHaveCount(0);
   await expect(main.getByRole("article", { name: /: VERIFY$/ })).toHaveCount(1);
   await expect(main.getByRole("article", { name: /Minimum front street setback: VERIFY$/ })).toHaveCount(1);
