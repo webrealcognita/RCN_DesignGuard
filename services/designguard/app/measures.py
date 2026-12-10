@@ -7,8 +7,13 @@ NUM = r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
 SEP = r"\s*[:=\-]?\s*"
 
 
+# A second figure on the same line ("FRONT SETBACK 2.0m MIN 3.54m"): in a REQ / ACHIEVED table it is the design value
+# (extraction.py decides; without that header both figures are kept).
+_SECOND = rf"(?:[ \t]*\(?[ \t]*(?:MIN|MAX|ACHIEVED|ACH|PROVIDED|PROPOSED|ACTUAL)?\.?[ \t]*{NUM}[ \t]*(mm|m)(?![²2a-z]))?"
+
+
 def _length(labels: str) -> str:
-    return rf"(?:{labels}){SEP}{NUM}\s*(mm|m)(?![²2a-z])"
+    return rf"(?:{labels}){SEP}{NUM}\s*(mm|m)(?![²2a-z]){_SECOND}"
 
 
 def _area(labels: str) -> str:

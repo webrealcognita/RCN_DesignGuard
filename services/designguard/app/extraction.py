@@ -6,7 +6,14 @@ so findings can be traced back to the drawing and marked up.
 import re
 from pathlib import Path
 
-from .measures import MEASURES
+from .measures import MEASURES, NUM, SEP
+
+# "SETBACK: REQ. ACHIEVED" style header: the second figure on a line is what the design achieves.
+_REQ_ACHIEVED = re.compile(r"\bREQ(?:UIRED|D)?\.?\s+(?:ACHIEVED|PROVIDED|ACTUAL|PROPOSED)\b", re.I)
+_SCHEDULE = re.compile(r"FLOOR\s+AREA\s+SCHEDULE", re.I)
+_GROUND = re.compile(r"GROUND\s+FLOOR", re.I)
+_UPPER = re.compile(r"\b(?:FIRST|SECOND|UPPER|MEZZANINE)\s+FLOOR\b|\bLEVEL\s+[1-9]\b", re.I)
+_SCHEDULE_TOTAL = rf"TOTAL{SEP}{NUM}\s*(?:m²|m2|sq\.?\s?m|sqm)"
 
 
 def _value(groups) -> float:
@@ -16,6 +23,28 @@ def _value(groups) -> float:
     return round(num, 4)
 
 
+def _values(groups, req_achieved: bool) -> list[float]:
+    """One figure -> it. Two figures on the line -> the achieved one under a REQ / ACHIEVED header, else both
+    (a single-value measure then shows a conflict -> VERIFY; a min/max measure takes the governing figure)."""
+    first = _value(groups)
+    if len(groups) < 4 or not groups[2]:
+        return [first]
+    second = _value(groups[2:4])
+    return [second] if req_achieved else [first, second]
+
+
+def _footprint_from_schedule(text: str) -> bool:
+    """A floor area schedule's total is the footprint only for a single-storey schedule. Only the schedule's own
+    lines (heading to TOTAL) count, so a title-block address such as "Level 5" is not read as a storey."""
+    m = _SCHEDULE.search(text)
+    if not m:
+        return False
+    block = text[m.end():]
+    end = re.search(r"\bTOTAL\b", block, re.I)
+    block = block[: end.start()] if end else block[:600]
+    return bool(_GROUND.search(block) and not _UPPER.search(block))
+
+
 def extract_pdf(path: Path) -> dict:
     import pdfplumber
 
@@ -23,20 +52,26 @@ def extract_pdf(path: Path) -> dict:
     with pdfplumber.open(str(path)) as pdf:
         for i, page in enumerate(pdf.pages, start=1):
             sizes.append([float(page.width), float(page.height)])
-            page_text.append(page.extract_text() or "")
+            text = page.extract_text() or ""
+            page_text.append(text)
+            req_achieved = bool(_REQ_ACHIEVED.search(text))
             seen = set()
-            for key, m in MEASURES.items():
-                for hit in page.search(m["pattern"], regex=True, case=False, return_chars=False):
+            searches = [(key, m["pattern"]) for key, m in MEASURES.items()]
+            if _footprint_from_schedule(text):
+                searches.append(("building_footprint_m2", _SCHEDULE_TOTAL))
+            for key, pattern in searches:
+                for hit in page.search(pattern, regex=True, case=False, return_chars=False):
                     try:
-                        val = _value(hit["groups"])
+                        vals = _values(hit["groups"], req_achieved)
                     except (ValueError, TypeError, IndexError):
                         continue
                     sig = (key, round(hit["x1"]), round(hit["bottom"]))
                     if sig in seen:
                         continue
                     seen.add(sig)
-                    found[key].append({"value": val, "page": i, "text": hit["text"],
-                                       "bbox": [hit["x0"], hit["top"], hit["x1"], hit["bottom"]]})
+                    for val in vals:
+                        found[key].append({"value": val, "page": i, "text": hit["text"],
+                                           "bbox": [hit["x0"], hit["top"], hit["x1"], hit["bottom"]]})
     if not any(t.strip() for t in page_text):
         warnings.append("No extractable text found - this may be a scanned drawing. OCR is not supported in v0.1; "
                         "enter measurements manually.")
@@ -49,19 +84,23 @@ def extract_dxf(path: Path) -> dict:
 
     doc = ezdxf.readfile(str(path))
     found, texts, warnings = {k: [] for k in MEASURES}, [], []
+    entities = []
     for e in doc.modelspace().query("TEXT MTEXT"):
         txt = e.plain_text() if e.dxftype() == "MTEXT" else e.dxf.text
-        if not txt:
-            continue
-        texts.append(txt)
-        pt = e.dxf.insert
+        if txt:
+            texts.append(txt)
+            entities.append((txt, e.dxf.insert))
+    req_achieved = bool(_REQ_ACHIEVED.search("\n".join(texts)))
+    for txt, pt in entities:
         for key, m in MEASURES.items():
             for mt in re.finditer(m["pattern"], txt, re.I):
                 try:
-                    found[key].append({"value": _value(mt.groups()), "page": 1, "text": mt.group(0),
-                                       "point": [float(pt[0]), float(pt[1])]})
+                    vals = _values(mt.groups(), req_achieved)
                 except (ValueError, TypeError):
                     continue
+                for val in vals:
+                    found[key].append({"value": val, "page": 1, "text": mt.group(0),
+                                       "point": [float(pt[0]), float(pt[1])]})
     if not texts:
         warnings.append("No TEXT/MTEXT entities found in model space.")
     warnings.append("DXF: dimension entities and paper-space layouts are not read in v0.1; mark-up output is PDF only.")
