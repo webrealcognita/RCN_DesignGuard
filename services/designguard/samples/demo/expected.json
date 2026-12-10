@@ -1,13 +1,13 @@
 [
   {"name": "A1-0101-26 Front setback below estate minimum", "pdf": "A1-0101-26.pdf",
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate", "client": "demo-builder"},
-   "expect": {"RB-3.1": "FAIL", "SCC-S-01": "PASS"}},
+   "expect": {"RB-3.1": "FAIL", "SCC-S-01": "PASS", "VIC-A2-1": "VERIFY"}},
   {"name": "A1-0102-26 Building height above council maximum", "pdf": "A1-0102-26.pdf",
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate", "client": "demo-builder"},
    "expect": {"SCC-H-01": "FAIL"}},
-  {"name": "A1-0103-26 Site coverage over estate and state limits", "pdf": "A1-0103-26.pdf",
+  {"name": "A1-0103-26 Site coverage over the estate limit (within the GRZ state limit of 65%)", "pdf": "A1-0103-26.pdf",
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate", "client": "demo-builder"},
-   "expect": {"RB-2.4": "FAIL", "VIC-A5": "REVIEW"}},
+   "expect": {"RB-2.4": "FAIL", "VIC-A5": "PASS"}},
   {"name": "A1-0104-26 Building and wall height missing", "pdf": "A1-0104-26.pdf",
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate", "client": "demo-builder"},
    "expect": {"SCC-H-01": "VERIFY", "VIC-GRZ-H": "VERIFY"}},
@@ -19,6 +19,6 @@
    "expect": {"DB-02": "FAIL", "DB-04": "VERIFY"}},
   {"name": "A1-0107-26 Clean package", "pdf": "A1-0107-26.pdf",
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate", "client": "demo-builder"},
-   "expect": {"RB-3.1": "PASS", "SCC-H-01": "PASS", "RB-2.4": "PASS", "DB-02": "PASS"},
+   "expect": {"RB-3.1": "PASS", "SCC-H-01": "PASS", "RB-2.4": "PASS", "DB-02": "PASS", "VIC-A5": "PASS", "VIC-A2-1": "VERIFY"},
    "expect_no_fail": true}
 ]

@@ -34,13 +34,13 @@ def published(gid):
 
 
 def test_publish_only_decided_mapped_cells(g):
-    guides.decide(g, rid(g, "primary_street_setback_m"), "R40", "correct", "Reviewer", value="3m")
+    guides.decide(g, rid(g, "primary_street_setback_m"), "R60", "correct", "Reviewer", value="3m")
     lib = published(g)
     assert lib["library"]["id"] == "wanneroo" and lib["library"]["status"] == "validated"
     (r,) = lib["rules"]
-    assert r["id"] == "WANNEROO-primary_street_setback_m-R40" and r["measure"] == "front_setback_m"
+    assert r["id"] == "WANNEROO-primary_street_setback_m-R60" and r["measure"] == "front_setback_m"
     assert r["type"] == "min" and r["value"] == 3 and r["validated"] is True and r["validated_by"] == "Reviewer"
-    assert r["applies_when"] == {"density_code": ["R40"]} and "Table 3.3a" in r["clause"]
+    assert r["applies_when"] == {"density_code": ["R60"]} and "Table 3.3a" in r["clause"]
 
 
 def test_publish_open_space_becomes_site_cover(g):

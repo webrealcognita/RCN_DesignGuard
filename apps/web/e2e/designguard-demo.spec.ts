@@ -11,7 +11,7 @@ const DRAWING = `../../services/designguard/samples/demo/${REF}.pdf`;
 const DRAWING_NAME = `${REF}.pdf`;
 const workspace = (step?: string) => `/jobs/${REF}/designguard${step ? `?step=${step}` : ""}`;
 
-test("drafter runs the full flow on the clean demo job and gets 'No breaches found'", async ({ page }) => {
+test("drafter runs the full flow on the clean demo job and gets 'Review required' for the street setback only", async ({ page }) => {
   await signInAs(page, "drafter@rcn.test");
 
   // Details
@@ -44,8 +44,11 @@ test("drafter runs the full flow on the clean demo job and gets 'No breaches fou
   await main.getByRole("link", { name: /^Results/ }).click();
   await main.getByRole("button", { name: "Run assessment" }).click();
   await expect(main.getByRole("status").filter({ hasText: /rules checked/ })).toBeVisible();
-  await expect(main.getByText("No breaches found against the configured rules").first()).toBeVisible();
-  await expect(main.getByRole("article", { name: /: (FAIL|REVIEW|VERIFY)$/ })).toHaveCount(0);
+  // VIC-A2-1 is always VERIFY: a zone schedule can set a larger street setback and DesignGuard has no schedule data.
+  await expect(main.getByText(/^Review required - /).first()).toBeVisible();
+  await expect(main.getByRole("article", { name: /: (FAIL|REVIEW)$/ })).toHaveCount(0);
+  await expect(main.getByRole("article", { name: /: VERIFY$/ })).toHaveCount(1);
+  await expect(main.getByRole("article", { name: /Minimum front street setback: VERIFY$/ })).toHaveCount(1);
   await expect(page.getByText(/compliant/i)).toHaveCount(0);
 
   // Report

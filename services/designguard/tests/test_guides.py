@@ -12,7 +12,7 @@ def test_extract_table_rows(tmp_path):
     g = guides.extract(make_table_pdf(tmp_path))
     assert g["readable"] and g["codes"] == ["R20", "R40", "R60"]
     row = next(r for r in g["rows"] if r["key"] == "primary_street_setback_m")
-    assert row["values"] == {"R20": "6.0m", "R40": "4.0m", "R60": "2.0m"}
+    assert row["values"] == {"R20": "6.0m", "R40": "4.0m", "R60": "3.0m"}
     assert row["reference"] == "WA R-Codes Vol 1 / LPP 4.19" and row["page"] == 1
     sec = next(r for r in g["rows"] if r["key"] == "secondary_street_setback_m")
     assert sec["item"] == "Street Setbacks" and sec["reference"] == "WA R-Codes Vol 1 / LPP 4.19"   # carried down

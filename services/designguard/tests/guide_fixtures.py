@@ -7,7 +7,7 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle
 
 HEADER = [["Compliance Item", "", "Deemed-to-Comply", "", "", "Design Principles", "Reference", "Review Status"],
           ["", "", "R20 (Standard)", "R40 (Infill)", "R60 / R-MD60", "", "", ""]]
-ROWS = [["Street Setbacks", "Primary Street", "6.0m", "4.0m", "2.0m", "Consistent streetscape.",
+ROWS = [["Street Setbacks", "Primary Street", "6.0m", "4.0m", "3.0m", "Consistent streetscape.",
          "WA R-Codes Vol 1 / LPP 4.19", "Meets requirement Needs review N/A"],
         ["", "Secondary Street", "1.5m", "1.0m", "1.0m", "", "", "Meets requirement Needs review N/A"]]
 

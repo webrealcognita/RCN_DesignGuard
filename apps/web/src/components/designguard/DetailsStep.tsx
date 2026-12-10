@@ -20,6 +20,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { firstOnPhone, phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { useToast } from "@/components/ui/Toast";
 import { librariesFor, libraryName, libraryStatusNote, type LibraryKind } from "@/lib/dgFormat";
+import { buildingClassLabel, buildingTypeLabel } from "@/lib/dgRules";
 import type { DgDetails, DgLibrary, DgMeta, DgProject, DgRuleRow } from "@/lib/dgTypes";
 import { Tag } from "./StatusTag";
 
@@ -30,13 +31,16 @@ const DENSITY_CODES = [
   "R-MD25", "R-MD30", "R-MD35", "R-MD40", "R-MD50", "R-MD60",
 ];
 
-const EMPTY: DgDetails = { council: "", estate: "", client: "", zone: "", overlays: [], density_code: "", drafter: "", revision: "" };
+const EMPTY: DgDetails = {
+  council: "", estate: "", client: "", zone: "", overlays: [], density_code: "", drafter: "", revision: "", building_class: "", building_type: "",
+};
 
 const pick = (p: DgProject | null): DgDetails =>
   p
     ? {
         council: p.council ?? "", estate: p.estate ?? "", client: p.client ?? "", zone: p.zone ?? "",
         overlays: p.overlays ?? [], density_code: p.density_code ?? "", drafter: p.drafter ?? "", revision: p.revision ?? "",
+        building_class: p.building_class ?? "", building_type: p.building_type ?? "",
       }
     : EMPTY;
 
@@ -212,6 +216,8 @@ function ReadOnlyDetails({ d, meta, state }: { d: DgDetails; meta: DgMeta; state
           { label: "Estate", value: lib("estates", d.estate) },
           { label: "Client", value: lib("clients", d.client) },
           { label: "Zone", value: d.zone || "Not set" },
+          { label: "Building class", value: buildingClassLabel(d.building_class) },
+          { label: "Building type", value: buildingTypeLabel(d.building_type) },
           { label: "Overlays", value: d.overlays.length ? d.overlays.join(", ") : "None" },
           ...(state === "WA" ? [{ label: "Density code", value: d.density_code || "Not set" }] : []),
           { label: "Drafter", value: d.drafter || "Not set" },
@@ -341,6 +347,14 @@ export default function DetailsStep({
               <SelectField
                 id="dg-zone" label="Zone" value={d.zone} onChange={(v) => set("zone", v)}
                 options={(meta.zones ?? []).map((z) => ({ value: z, label: z }))} empty="Unknown"
+              />
+              <SelectField
+                id="dg-building-class" label="Building class (NCC)" value={d.building_class} onChange={(v) => set("building_class", v)}
+                options={(meta.building_classes ?? []).map((c) => ({ value: c, label: buildingClassLabel(c) }))} empty="Not set"
+              />
+              <SelectField
+                id="dg-building-type" label="Building type" value={d.building_type} onChange={(v) => set("building_type", v)}
+                options={(meta.building_types ?? []).map((t) => ({ value: t, label: buildingTypeLabel(t) }))} empty="Not set"
               />
               {state === "WA" && (
                 <SelectField

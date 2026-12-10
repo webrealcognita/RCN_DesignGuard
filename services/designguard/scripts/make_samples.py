@@ -91,7 +91,7 @@ def elevations(c):
 
 GOOD = {  # values that meet every configured VIC/council/estate/client rule (zone GRZ1, no overlays)
     "SITE AREA": "500 m²", "BUILDING FOOTPRINT": "240 m²", "PERMEABLE AREA": "110 m²", "FRONTAGE": "15.0 m",
-    "FRONT SETBACK": "5.0 m", "SIDE SETBACK": "1.2 m", "REAR SETBACK": "4.0 m", "GARAGE WIDTH": "5.0 m",
+    "FRONT SETBACK": "6.0 m", "SIDE SETBACK": "1.2 m", "REAR SETBACK": "4.0 m", "GARAGE WIDTH": "5.0 m",
     "BUILDING HEIGHT": "6.2 m", "WALL HEIGHT": "3.4 m", "CEILING HEIGHT": "2550 mm", "STOREYS": "1",
 }
 # ref -> (case title, lot, changes to GOOD (None removes the line), extras). One per Bill 4B case, plus a clean job.

@@ -37,13 +37,14 @@ def test_guide_api_flow(tmp_path):
     assert c.post("/api/reference/wa-rcodes/verify", json={"by": "Ref Reviewer"}).json()["verified"] is True
     g = c.post(f"/api/guides/{gid}/compare").json()
     row = next(r for r in g["rows"] if r["key"] == "primary_street_setback_m")
-    assert row["results"]["R40"]["status"] == "source_needed"
-    r = c.put(f"/api/guides/{gid}/review", json={"row_id": row["id"], "code": "R40", "decision": "correct",
-                                                 "by": "Reviewer", "value": "3m"})
+    assert row["results"]["R60"]["status"] == "source_needed"   # 3.0m vs Table 3.3a 2 m; cites LPP 4.19
+    assert row["results"]["R40"]["status"] == "needs_judgement"  # single house (Part B) vs grouped (Part C)
+    r = c.put(f"/api/guides/{gid}/review", json={"row_id": row["id"], "code": "R60", "decision": "correct",
+                                                 "by": "Reviewer", "value": "2m"})
     assert r.status_code == 200
     assert c.post(f"/api/guides/{gid}/publish", json={"by": "Publisher"}).status_code == 200
-    loaded = rules.load_for_project({"state": "WA", "council": "apitown", "density_code": "R40"})
-    assert any(x["id"] == "APITOWN-primary_street_setback_m-R40" for x in loaded)
+    loaded = rules.load_for_project({"state": "WA", "council": "apitown", "density_code": "R60"})
+    assert any(x["id"] == "APITOWN-primary_street_setback_m-R60" for x in loaded)
     summary = next(s for s in c.get("/api/guides").json() if s["id"] == gid)
     assert summary["decided"] == 1 and summary["published_on"]
     kinds = {a["kind"] for a in c.get("/api/activity").json()}
@@ -65,7 +66,7 @@ def test_accept_mismatch_without_citation_422(tmp_path):
     c.post("/api/reference/wa-rcodes/verify", json={"by": "Ref Reviewer"})
     g = c.post(f"/api/guides/{g['id']}/compare").json()
     row = next(r for r in g["rows"] if r["key"] == "primary_street_setback_m")
-    r = c.put(f"/api/guides/{g['id']}/review", json={"row_id": row["id"], "code": "R40", "decision": "accept",
+    r = c.put(f"/api/guides/{g['id']}/review", json={"row_id": row["id"], "code": "R60", "decision": "accept",
                                                     "by": "Reviewer"})
     assert r.status_code == 422 and "citation" in r.json()["detail"]
 

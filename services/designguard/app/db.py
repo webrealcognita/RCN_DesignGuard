@@ -62,7 +62,31 @@ rule_versions = sa.Table(
     sa.Column("validated_by", sa.Text, nullable=True),
     sa.Column("validated_by_id", sa.Text, nullable=True),
     sa.Column("validated_on", sa.Date, nullable=True),
+    sa.Column("verified_on", sa.Date, nullable=True),
+    sa.Column("verified_by", sa.Text, nullable=True),
+    sa.Column("verified_by_id", sa.Text, nullable=True),
     sa.UniqueConstraint("library_id", "rule_id", "version", name="rule_versions_rule_version_key"),
+)
+
+sources = sa.Table(
+    "sources", metadata,
+    sa.Column("id", sa.Text, primary_key=True),
+    sa.Column("title", sa.Text, nullable=False),
+    sa.Column("issuer", sa.Text, nullable=False),
+    sa.Column("jurisdiction", sa.Text, nullable=False),
+    sa.Column("edition", sa.Text, nullable=False),
+    sa.Column("published_on", sa.Date, nullable=True),
+    sa.Column("in_force_from", sa.Date, nullable=True),
+    sa.Column("url", sa.Text, nullable=True),
+    sa.Column("status", sa.Text, nullable=False),
+    sa.Column("superseded_by", sa.Text, nullable=True),
+    sa.Column("notes", sa.Text, nullable=False, server_default=""),
+    sa.Column("checked_on", sa.Date, nullable=True),
+    sa.Column("checked_by", sa.Text, nullable=True),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("created_by", sa.Text, nullable=False),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+    sa.Column("updated_by", sa.Text, nullable=True),
 )
 
 accuracy_runs = sa.Table(
@@ -120,4 +144,4 @@ def truncate_all() -> None:
     with get_engine().begin() as conn:
         conn.execute(sa.text(
             f"TRUNCATE {SCHEMA}.activity, {SCHEMA}.file_texts, {SCHEMA}.projects, "
-            f"{SCHEMA}.rule_versions, {SCHEMA}.accuracy_runs RESTART IDENTITY CASCADE"))
+            f"{SCHEMA}.rule_versions, {SCHEMA}.accuracy_runs, {SCHEMA}.sources RESTART IDENTITY CASCADE"))

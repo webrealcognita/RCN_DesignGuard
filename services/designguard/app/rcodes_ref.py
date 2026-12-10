@@ -1,6 +1,8 @@
 """R-Codes Volume 1 (WA) reference library: table values by density code, with source table and page.
 
-Items carry either "code" (e.g. "R40") or "part" ("B" = R25 and below, "C" = R30 and above).
+Items carry "code" (e.g. "R40"), "part" ("B" or "C", applies to every code that part governs), or both (an R30-R40
+row from a Part B or a Part C table). Since the April 2026 edition, R30-R40 is Part B for single houses and Part C for
+grouped/multiple dwellings, so a lookup there without the dwelling type gives a value only when both parts agree.
 Verification is valid only while the items are unchanged (sha256 of the items at verification time).
 """
 import hashlib
@@ -25,21 +27,28 @@ def base_code(code: str) -> str:
     return re.sub(r"^R-?MD", "R", c)
 
 
-def part_for(code: str) -> str:
+SINGLE = "single house"
+
+
+def parts_for(code: str, dwelling: str | None = None) -> set[str]:
+    """Parts that govern a density code (April 2026 edition): Part B for R25 and below, Part C for R50 and above;
+    R30-R40 is Part B for a single house and Part C for grouped/multiple dwellings, so both when the type is unknown."""
     m = re.match(r"R(\d+(?:\.\d+)?)", base_code(code))
-    return "B" if m and float(m.group(1)) <= 25 else "C"
+    n = float(m.group(1)) if m else 999
+    if n <= 25:
+        return {"B"}
+    if n > 40:
+        return {"C"}
+    if not dwelling:
+        return {"B", "C"}
+    return {"B"} if dwelling.strip().lower() == SINGLE else {"C"}
 
 
-def lookup(key: str, code: str, wall_height: float | None = None, wall_length: float | None = None,
-           data: dict | None = None) -> dict | None:
-    """Value for a key and density code. Table-driven keys (2a/2b, 3.4a) take the nearest higher row/column;
-    returns None when a condition the table needs is not given."""
-    c = base_code(code)
-    cands = [i for i in (data or load())["items"]
-             if i["key"] == key and (i.get("code") == c or (i.get("part") and i["part"] == part_for(c)))]
+def _lookup_part(items: list, key: str, c: str, part: str, given: dict) -> dict | None:
+    cands = [i for i in items if i["key"] == key and (
+        (i.get("code") == c and i.get("part", part) == part) or (not i.get("code") and i.get("part") == part))]
     if not cands:
         return None
-    given = {"wall_height": wall_height, "wall_length": wall_length}
     for cond in ("wall_height", "wall_length"):
         if any(cond in i.get("conditions", {}) for i in cands):
             if given[cond] is None:
@@ -51,6 +60,32 @@ def lookup(key: str, code: str, wall_height: float | None = None, wall_length: f
     if any("site_area_max" in i.get("conditions", {}) for i in cands):
         return None   # banded by site area, not by code (Table 1.1a)
     return cands[0]
+
+
+def by_part(key: str, code: str, wall_height: float | None = None, wall_length: float | None = None,
+            data: dict | None = None, dwelling: str | None = None) -> dict:
+    """{part: item or None} for every part that may govern the code."""
+    items, given = (data or load())["items"], {"wall_height": wall_height, "wall_length": wall_length}
+    return {p: _lookup_part(items, key, base_code(code), p, given) for p in sorted(parts_for(code, dwelling))}
+
+
+def lookup(key: str, code: str, wall_height: float | None = None, wall_length: float | None = None,
+           data: dict | None = None, dwelling: str | None = None) -> dict | None:
+    """Value for a key and density code. Table-driven keys (2a/2b, 3.4a) take the nearest higher row/column;
+    returns None when a condition the table needs is not given, or when the value depends on the dwelling type
+    (R30-R40 without a dwelling type, and Part B and Part C differ)."""
+    found = list(by_part(key, code, wall_height, wall_length, data, dwelling).values())
+    if any(i is None for i in found) or len({i["value"] for i in found}) != 1:
+        return None
+    return found[0]
+
+
+def dwelling_dependent(key: str, code: str, wall_height: float | None = None, wall_length: float | None = None,
+                       data: dict | None = None) -> bool:
+    """True when a single house and a grouped dwelling at this code get different answers (one may have none)."""
+    found = list(by_part(key, code, wall_height, wall_length, data).values())
+    return len(found) > 1 and any(i is not None for i in found) and (
+        any(i is None for i in found) or len({i["value"] for i in found}) > 1)
 
 
 def _hash(items: list) -> str:

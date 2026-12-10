@@ -131,7 +131,10 @@ ROUTES = [
     ("POST", "/api/guides/g1/publish", GP),
     ("GET", "/api/rules/l1/r1", V), ("POST", "/api/rules/l1/r1/versions", RE),
     ("POST", "/api/rules/l1/r1/versions/n1/submit", RE), ("POST", "/api/rules/l1/r1/versions/n1/validate", RV),
-    ("POST", "/api/rules/l1/r1/versions/n1/reject", RV),
+    ("POST", "/api/rules/l1/r1/versions/n1/reject", RV), ("POST", "/api/rules/l1", RE),
+    ("POST", "/api/rules/l1/r1/verify", RV), ("GET", "/api/sources", V), ("POST", "/api/sources", RE),
+    ("GET", "/api/sources/s1", V), ("PATCH", "/api/sources/s1", RE), ("POST", "/api/sources/s1/checked", RE),
+    ("POST", "/api/sources/s1/supersede", RV),
 ]
 
 
@@ -148,5 +151,5 @@ def test_every_api_route_is_in_the_table():
         return re.sub(r"\{\w+\}", "X", path).replace("A1-0001-26", "X")
     actual = {(m, norm(r.path)) for r in app.routes if getattr(r, "methods", None) and r.path.startswith("/api/")
               for m in r.methods if m not in ("HEAD", "OPTIONS")}
-    tbl = {(m, norm(re.sub(r"/(p1|f1|a1|g1|l1|r1|n1)(?=/|\.|$)", "/X", p)).replace("X.pdf", "X.pdf")) for m, p in declared}
+    tbl = {(m, norm(re.sub(r"/(p1|f1|a1|g1|l1|r1|n1|s1)(?=/|\.|$)", "/X", p)).replace("X.pdf", "X.pdf")) for m, p in declared}
     assert {(m, re.sub(r"/\w+\.pdf$", "/X.pdf", p)) for m, p in actual} == {(m, re.sub(r"/\w+\.pdf$", "/X.pdf", p)) for m, p in tbl}

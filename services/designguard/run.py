@@ -16,5 +16,7 @@ from app.config import HOST, PORT  # noqa: E402
 
 if __name__ == "__main__":
     db.migrate()
+    from app import sources  # noqa: E402
+    sources.seed()  # adds missing source ids from rules/sources.json; never overwrites edits made in the app
     print(f"\n  RCN DesignGuard running at http://{HOST}:{PORT}  (Ctrl+C to stop)\n")
     uvicorn.run("app.main:app", host=HOST, port=PORT, reload="--reload" in sys.argv)

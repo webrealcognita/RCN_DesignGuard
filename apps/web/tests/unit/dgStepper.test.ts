@@ -28,7 +28,7 @@ const results = (outcome: DgResults["outcome"]): DgResults => ({
 const project = (over: Partial<DgProject> = {}): DgProject => ({
   id: "20261204100000-abcdef", job_ref: "A1-0002-26", created: "2026-12-04T10:00:00",
   name: "Double storey home (training)", state: "VIC", suburb: "Demoville", address: "Lot 7 Training Avenue", lot: "7",
-  council: "", estate: "", client: "", zone: "", overlays: [], density_code: "", drafter: "", revision: "",
+  council: "", estate: "", client: "", zone: "", overlays: [], density_code: "", drafter: "", revision: "", building_class: "", building_type: "",
   files: [], manual: {}, results: null, actions: [],
   ...over,
 });

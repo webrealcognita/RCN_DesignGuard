@@ -128,13 +128,13 @@ export async function runAssessment(projectId: string, user: ActingUser): Promis
 /** Save the editable project details. Name, state, address, suburb and lot always come from the RDMS job. */
 export async function saveJobDetails(job: JobLike, details: DgDetails, user: ActingUser): Promise<DgProject> {
   const project = await ensureJobProject(job, user);
-  const { council, estate, client, zone, overlays, density_code, drafter, revision } = details;
+  const { council, estate, client, zone, overlays, density_code, drafter, revision, building_class, building_type } = details;
   return engineJson<DgProject>(`/api/projects/${encodeURIComponent(project.id)}`, user, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       name: job.title, state: job.state, address: job.address, suburb: job.suburb, lot: job.lot ?? "",
-      council, estate, client, zone, overlays, density_code, drafter, revision,
+      council, estate, client, zone, overlays, density_code, drafter, revision, building_class, building_type,
     }),
   });
 }
