@@ -19,6 +19,6 @@
    "expect": {"DB-02": "FAIL", "DB-04": "VERIFY"}},
   {"name": "A1-0107-26 Clean package", "pdf": "A1-0107-26.pdf",
    "project": {"state": "VIC", "council": "sample-city-council", "zone": "GRZ1", "overlays": [], "estate": "riverbend-estate", "client": "demo-builder"},
-   "expect": {"RB-3.1": "PASS", "SCC-H-01": "PASS", "RB-2.4": "PASS", "DB-02": "PASS", "VIC-A5": "PASS", "VIC-A2-1": "PASS"},
+   "expect": {"RB-3.1": "PASS", "SCC-H-01": "PASS", "RB-2.4": "PASS", "DB-02": "PASS", "VIC-A5": "PASS", "VIC-A2-1": "VERIFY"},
    "expect_no_fail": true}
 ]

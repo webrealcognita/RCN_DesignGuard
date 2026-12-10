@@ -7,7 +7,7 @@ Status meanings (core invariant - do not weaken):
   PASS    evidence meets the rule (indicative only when the rule is a draft)
 A stale validated rule (source superseded, or not re-verified in time) is evaluated as a draft, with the reason.
 A rule whose limit depends on a project value (`value_by`) is VERIFY while that value is unknown.
-A min/max rule with `on_breach: "VERIFY"` uses its limit as a safe bound: met -> PASS (with `pass_note`), not met ->
+A min/max rule with `on_pass: "VERIFY"` is never PASS (met or not, a person must confirm). One with `on_breach: "VERIFY"` uses its limit as a safe bound: met -> PASS (with `pass_note`), not met ->
 VERIFY with `verify_action` (never REVIEW/FAIL), because the real requirement depends on data the job lacks.
 The engine never declares a design "compliant".
 """
@@ -236,6 +236,10 @@ def _evaluate(rule: dict, M: dict, texts: dict, stale_reason: str | None = None)
             expl = f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, meeting the {base['requirement']} required by {clause}{limit_note}."
             if rule.get("pass_note"):
                 expl += " " + rule["pass_note"]
+            if rule.get("on_pass") == "VERIFY":   # meeting the limit is not enough: a rule input is not recorded
+                expl += f" Compliance with {clause} cannot be confirmed from the drawings. {rule.get('explanation', '')}"
+                return base | {"status": "VERIFY", "explanation": expl.rstrip(), "corrective_action": rule.get(
+                    "verify_action", "Confirm the information the requirement depends on, then re-run the assessment.")}
             if not rule["validated"]:
                 expl += draft_pass
             return base | {"status": "PASS", "explanation": expl, "corrective_action": ""}

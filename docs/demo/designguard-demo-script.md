@@ -17,12 +17,14 @@ After a rehearsal, make `A1-0107-26` clean again for the live upload:
 $env:DEMO_ARGS = "--reset"; docker compose --profile demo run --rm demo; Remove-Item Env:DEMO_ARGS
 ```
 
+To start all seven demo jobs over (clears A1-0101-26 .. A1-0107-26, reloads 0101 to 0106, leaves 0107 empty), use `--reset-all` instead of `--reset`.
+
 ## Walk-through
 
 1. **Workflow (brief section 1), 2 min.** Sign in as the drafter. Open `A1-0107-26` (clean package), then **Open DesignGuard**.
    Property & rules: choose Sample City Council, Riverbend Estate, Demo Builder, zone GRZ1, **Save details** and note the rules preview.
    Drawings: upload `services/designguard/samples/demo/A1-0107-26.pdf`. Measurements: values read from the drawing, each with its source.
-   Results: **Run assessment**. The outcome reads "No breaches found against the configured rules". It never says "compliant".
+   Results: **Run assessment**. The outcome reads "Review required": every VIC job shows **VERIFY** for VIC-A2-1, because a council zone schedule can require a street setback over 6 m (r 74(1)) and DesignGuard has no schedule data. Everything else on this package passes. It never says "compliant".
    Report: open the PDF report.
 2. **Layered, validated rules (section 2), 2 min.** On the Property & rules step show the layers (state, council, estate, client)
    and the validated/draft counts. The Victorian state rules are drafts: a breach of a draft rule is **REVIEW**, never FAIL.

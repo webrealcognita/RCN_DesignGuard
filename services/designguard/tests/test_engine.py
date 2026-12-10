@@ -102,7 +102,7 @@ DEMO_EXPECT = {
     "A1-0104-26": {"SCC-H-01": "VERIFY", "VIC-GRZ-H": "VERIFY"},
     "A1-0105-26": {"SYS-CONFLICT": "VERIFY", "RB-2.4": "VERIFY"},
     "A1-0106-26": {"DB-02": "FAIL", "DB-04": "VERIFY"},
-    "A1-0107-26": {"VIC-A5": "PASS", "VIC-A2-1": "PASS"},
+    "A1-0107-26": {"VIC-A5": "PASS", "VIC-A2-1": "VERIFY"},
 }
 
 
@@ -116,9 +116,10 @@ def test_demo_cases_produce_expected_statuses(ref):
     for rule_id, status in DEMO_EXPECT[ref].items():
         assert got.get(rule_id) == status, f"{ref} {rule_id}: expected {status}, got {got.get(rule_id)}"
     if ref == "A1-0107-26":
-        assert r["outcome"] == "NO_BREACHES"
-        assert r["outcome_text"].startswith("No breaches found against the configured rules")
-        assert r["summary"]["FAIL"] == r["summary"]["REVIEW"] == r["summary"]["VERIFY"] == 0
+        # VIC-A2-1 is always VERIFY (a zone schedule street setback is not recorded), so the clean package
+        # reads "Review required" while that rule applies; nothing else is open.
+        assert r["outcome"] == "REVIEW_REQUIRED"
+        assert r["summary"]["FAIL"] == r["summary"]["REVIEW"] == 0 and r["summary"]["VERIFY"] == 1
     else:
         assert r["outcome"] != "NO_BREACHES"
     assert "compliant" not in r["outcome_text"].lower()
@@ -147,3 +148,10 @@ def test_on_breach_verify_passes_at_limit_with_note_and_missing_is_verify():
     f = engine.evaluate_rule(_setback_rule(), _front(6.0), {})
     assert f["status"] == "PASS" and "6 m is the largest minimum." in f["explanation"]
     assert engine.evaluate_rule(_setback_rule(), _front(None), {})["status"] == "VERIFY"
+
+
+@pytest.mark.parametrize("v", [4.0, 6.0, 9.0])
+def test_on_pass_verify_is_never_pass(v):
+    f = engine.evaluate_rule(_setback_rule(on_pass="VERIFY"), _front(v), {})
+    assert f["status"] == "VERIFY" and f["corrective_action"] == "Confirm the abutting setbacks."
+    assert "cannot be confirmed" in f["explanation"] and "abutting buildings" in f["explanation"]

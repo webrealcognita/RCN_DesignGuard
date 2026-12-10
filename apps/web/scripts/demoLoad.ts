@@ -5,6 +5,8 @@
  * Docker stack: `docker compose --profile demo run --rm demo` (seeds, then loads). Host dev: `npm run demo:load`.
  * Safe to repeat: a job whose engine project already has results is skipped; a partial load is completed.
  * Reset the live-upload job (A1-0107-26) after a rehearsal: `--reset` (or DEMO_RESET=1); it then does nothing else.
+ * Start every demo job over: `--reset-all` (or DEMO_RESET=all) clears A1-0101-26 .. A1-0107-26 (engine project, file rows,
+ * stored files), then loads A1-0101 .. A1-0106 again and leaves A1-0107 empty. Docker: `DEMO_ARGS=--reset-all`.
  */
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
@@ -44,9 +46,10 @@ async function main(): Promise<void> {
   } as Parameters<typeof actingUser>[0]);
 
   if (process.argv.includes("--reset") || process.env.DEMO_RESET === "1") {
-    await resetLive(user);
+    await resetJobs([LIVE_REF], user);
     return;
   }
+  if (process.argv.includes("--reset-all") || process.env.DEMO_RESET === "all") await resetJobs([...LOAD_REFS, LIVE_REF], user);
   for (const ref of LOAD_REFS) {
     const job = await db.job.findUnique({ where: { jobRef: ref }, include: { files: true } });
     if (!job) throw new Error(`Job ${ref} not found: run \`npm run db:seed\` first.`);
@@ -76,15 +79,17 @@ async function main(): Promise<void> {
   }
 }
 
-/** Make the live-upload job empty again: engine project, core File rows and stored bytes. */
-async function resetLive(user: ReturnType<typeof actingUser>): Promise<void> {
-  const job = await db.job.findUnique({ where: { jobRef: LIVE_REF }, include: { files: true } });
-  if (!job) throw new Error(`Job ${LIVE_REF} not found: run \`npm run db:seed\` first.`);
-  const project = await getJobProject(LIVE_REF, user);
-  if (project) await deleteProject(project.id, user);
-  for (const f of job.files) await deleteStoredFile(f.key);
-  await db.file.deleteMany({ where: { jobId: job.id } });
-  console.log(`${LIVE_REF}: reset, ready for the live upload`);
+/** Make demo jobs empty again: engine project, core File rows and stored bytes. */
+async function resetJobs(refs: string[], user: ReturnType<typeof actingUser>): Promise<void> {
+  for (const ref of refs) {
+    const job = await db.job.findUnique({ where: { jobRef: ref }, include: { files: true } });
+    if (!job) throw new Error(`Job ${ref} not found: run \`npm run db:seed\` first.`);
+    const project = await getJobProject(ref, user);
+    if (project) await deleteProject(project.id, user);
+    for (const f of job.files) await deleteStoredFile(f.key);
+    await db.file.deleteMany({ where: { jobId: job.id } });
+    console.log(`${ref}: reset${ref === LIVE_REF ? ", ready for the live upload" : ""}`);
+  }
 }
 
 main()
