@@ -73,5 +73,7 @@
   {"name": "TC-18 Front street setback under 4 m is still VERIFY (abutting buildings may be closer)",
    "project": {"state": "VIC", "zone": "NRZ1", "overlays": []},
    "manual": {"front_setback_m": 3.0},
-   "expect": {"VIC-A2-1": "VERIFY"}}
+   "expect": {"VIC-A2-1": "VERIFY"}},
+ {"name": "TC-19 WA R20 single house: front setback under 6 m is REVIEW (draft R-Codes rule), lot area passes", "project": {"state": "WA", "density_code": "R20", "building_type": "single-dwelling", "overlays": []}, "manual": {"front_setback_m": 4.5, "site_area_m2": 450}, "expect": {"WA-RC-STREET-SETBACK": "REVIEW", "WA-RC-SITE-AREA": "PASS"}},
+ {"name": "TC-20 WA job without a density code: R-Codes limits are VERIFY, never PASS", "project": {"state": "WA", "overlays": []}, "manual": {"front_setback_m": 25.0}, "expect": {"WA-RC-STREET-SETBACK": "VERIFY"}}
 ]
