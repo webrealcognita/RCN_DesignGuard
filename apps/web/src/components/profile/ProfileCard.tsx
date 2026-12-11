@@ -59,10 +59,11 @@ export default function ProfileCard({
   }
 
   return (
-    <Box sx={{ display: "grid", gap: 3, maxWidth: 820, minWidth: 0 }}>
+    <Box sx={{ display: "grid", gap: 3, minWidth: 0, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) minmax(0, 1fr)" }, alignItems: "start" }}>
       {toast}
       <Box
         sx={{
+          gridColumn: "1 / -1",
           position: "relative", overflow: "hidden", borderRadius: "20px", p: { xs: 2.5, sm: 3.5 }, color: "#fff",
           background: "linear-gradient(135deg, #07171C 0%, #0B3B40 55%, #00A59E 140%)",
           boxShadow: "0 24px 48px rgba(7,23,28,.18)",
@@ -88,6 +89,18 @@ export default function ProfileCard({
             <Box sx={{ mt: 1.25, display: "inline-flex", px: 1.25, py: 0.4, borderRadius: "999px", fontSize: 12.5, fontWeight: 700, bgcolor: "rgba(255,255,255,.14)" }}>
               {roleName}
             </Box>
+          </Box>
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, auto))", gap: { xs: 1, sm: 2 }, flex: { xs: "1 1 100%", md: "none" } }}>
+            {[
+              { label: "Role", value: roleName },
+              { label: "Permissions", value: String(permissions.length) },
+              { label: "Account", value: "Active" },
+            ].map((f) => (
+              <Box key={f.label} sx={{ minWidth: { xs: 0, md: 110 }, px: { xs: 1.25, sm: 2 }, py: 1.5, borderRadius: "14px", bgcolor: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.12)" }}>
+                <Box sx={{ fontSize: { xs: 10, sm: 11.5 }, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", opacity: 0.7, overflowWrap: "anywhere" }}>{f.label}</Box>
+                <Box sx={{ mt: 0.5, fontSize: { xs: 15, sm: 18 }, fontWeight: 750, overflowWrap: "anywhere" }}>{f.value}</Box>
+              </Box>
+            ))}
           </Box>
         </Box>
       </Box>
