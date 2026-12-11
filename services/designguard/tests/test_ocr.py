@@ -77,7 +77,7 @@ def _file(name, value, ocr_read=True, key="front_setback_m"):
 @pytest.mark.parametrize("value", [4.1, 7.0])
 def test_ocr_reading_is_verify_never_pass_or_fail(value):
     M = engine.resolve({"files": [_file("scan.pdf", value)], "manual": {}})
-    assert M["front_setback_m"]["ocr"] is True
+    assert M["front_setback_m"]["unconfirmed"] == ["ocr"]
     f = engine.evaluate_rule(RULE, M, {})
     assert f["status"] == "VERIFY" and "OCR" in f["explanation"]
     assert "manual measurement" in f["corrective_action"] and f["evidence"][0]["ocr"] is True
@@ -85,20 +85,20 @@ def test_ocr_reading_is_verify_never_pass_or_fail(value):
 
 def test_text_layer_value_confirms_the_ocr_reading():
     M = engine.resolve({"files": [_file("scan.pdf", 4.1), _file("plan.pdf", 4.1, ocr_read=False)], "manual": {}})
-    assert M["front_setback_m"]["ocr"] is False
+    assert M["front_setback_m"]["unconfirmed"] == []
     assert engine.evaluate_rule(RULE, M, {})["status"] == "FAIL"
 
 
 def test_manual_measurement_replaces_the_ocr_reading():
     M = engine.resolve({"files": [_file("scan.pdf", 4.1)], "manual": {"front_setback_m": 4.1}})
-    assert not M["front_setback_m"].get("ocr")
+    assert not M["front_setback_m"].get("unconfirmed")
     assert engine.evaluate_rule(RULE, M, {})["status"] == "FAIL"
 
 
 def test_ratio_from_an_ocr_reading_is_ocr():
     files = [_file("scan.pdf", 300.0, key="building_footprint_m2"), _file("plan.pdf", 400.0, False, "site_area_m2")]
     M = engine.resolve({"files": files, "manual": {}})
-    assert M["site_coverage_pct"]["ocr"] is True
+    assert M["site_coverage_pct"]["unconfirmed"] == ["ocr"]
     rule = {**RULE, "type": "max", "measure": "site_coverage_pct", "value": 50}
     assert engine.evaluate_rule(rule, M, {})["status"] == "VERIFY"
 

@@ -6,6 +6,7 @@ so findings can be traced back to the drawing and marked up.
 import re
 from pathlib import Path
 
+from . import geometry
 from .measures import MEASURES, NUM, SEP
 
 # "SETBACK: REQ. ACHIEVED" style header: the second figure on a line is what the design achieves.
@@ -65,39 +66,54 @@ def _ocr_measures(lines: list[dict], text: str, page_no: int, found: dict) -> No
                                        "bbox": [ln["x0"], ln["top"], ln["x1"], ln["bottom"]]})
 
 
+def _text_measures(page, text: str, page_no: int, found: dict) -> None:
+    """Measurements in a page's text layer, each located by `page.search` (page + bbox)."""
+    req_achieved = bool(_REQ_ACHIEVED.search(text))
+    seen = set()
+    for key, pattern in _searches(text):
+        for hit in page.search(pattern, regex=True, case=False, return_chars=False):
+            try:
+                vals = _values(hit["groups"], req_achieved)
+            except (ValueError, TypeError, IndexError):
+                continue
+            sig = (key, round(hit["x1"]), round(hit["bottom"]))
+            if sig in seen:
+                continue
+            seen.add(sig)
+            for val in vals:
+                found[key].append({"value": val, "page": page_no, "text": hit["text"],
+                                   "bbox": [hit["x0"], hit["top"], hit["x1"], hit["bottom"]]})
+
+
 def extract_pdf(path: Path) -> dict:
     import pdfplumber
+    import pymupdf
 
-    from . import ocr
+    from . import ocr, pdf_geometry
 
     page_text, found, sizes, warnings, ocr_pages = [], {k: [] for k in MEASURES}, [], [], []
-    with pdfplumber.open(str(path)) as pdf:
+    measured, not_measured = {}, []
+    with pdfplumber.open(str(path)) as pdf, pymupdf.open(str(path)) as mdoc:
+        layered = pdf_geometry.has_area_layers(mdoc)
         for i, page in enumerate(pdf.pages, start=1):
             sizes.append([float(page.width), float(page.height)])
             text = page.extract_text() or ""
             if not text.strip() and ocr.available():   # a scanned sheet: read it from the page image
                 lines = ocr.lines(page)
                 text = ocr.page_text(lines)
-                page_text.append(text)
                 ocr_pages.append(i)
                 _ocr_measures(lines, text, i, found)
-                continue
+            else:
+                _text_measures(page, text, i, found)
             page_text.append(text)
-            req_achieved = bool(_REQ_ACHIEVED.search(text))
-            seen = set()
-            for key, pattern in _searches(text):
-                for hit in page.search(pattern, regex=True, case=False, return_chars=False):
-                    try:
-                        vals = _values(hit["groups"], req_achieved)
-                    except (ValueError, TypeError, IndexError):
-                        continue
-                    sig = (key, round(hit["x1"]), round(hit["bottom"]))
-                    if sig in seen:
-                        continue
-                    seen.add(sig)
-                    for val in vals:
-                        found[key].append({"value": val, "page": i, "text": hit["text"],
-                                           "bbox": [hit["x0"], hit["top"], hit["x1"], hit["bottom"]]})
+            if layered:
+                areas, why_not = pdf_geometry.areas(mdoc[i - 1], i, text)
+                for key, items in areas.items():
+                    measured.setdefault(key, []).extend(items)
+                not_measured += [why_not] if why_not else []
+    geometry.merge(found, measured, pdf_geometry=True)
+    if not_measured:
+        warnings.append(f"Outlines on PDF layers were not measured ({'; '.join(not_measured)}).")
     if ocr_pages:
         warnings.append(f"Page{'s' if len(ocr_pages) > 1 else ''} {', '.join(map(str, ocr_pages))} read by OCR (no text "
                         "layer). OCR can misread figures, so checks on them show VERIFY: confirm each figure by "
@@ -140,7 +156,7 @@ def extract_dxf(path: Path) -> dict:
         warnings.append("DXF drawing units ($INSUNITS) are not set to mm, cm or m, so dimensions and outlines are "
                         "not measured; only the drawing's text is read.")
     else:
-        dxf_geometry.merge(found, dxf_geometry.dimensions(msp, k) | dxf_geometry.areas(msp, k))
+        geometry.merge(found, dxf_geometry.dimensions(msp, k) | dxf_geometry.areas(msp, k), page=1, geometry=True)
     if not texts:
         warnings.append("No TEXT/MTEXT entities found in model space.")
     warnings.append("DXF: dimensions count only when their text or layer names what they measure, and areas come "

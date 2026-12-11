@@ -17,7 +17,8 @@ issue, rule/clause, design value, location on drawing and corrective action.
 - `services/designguard/app/engine.py` — resolve evidence (drawing vs manual, conflicts) → applicability → evaluate → findings/outcome
 - `services/designguard/app/extraction.py` — pdfplumber `page.search` (keeps page + bbox) and ezdxf TEXT/MTEXT (keeps insert point)
 - `services/designguard/app/dxf_geometry.py` — DXF geometry: linear/aligned DIMENSIONs whose text or layer names the measure ("FRONT SETBACK <>", layer SIDE-SETBACK) and closed outlines on named layers (LOT-BOUNDARY → site area, BUILDING-FOOTPRINT, LANDSCAPE, PERMEABLE, POS); units from `$INSUNITS`. A drawn value >1% off the stated text is kept → conflict → VERIFY
-- `services/designguard/app/ocr.py` — local OCR (RapidOCR/ONNX, pages never leave the machine) for pages with no text layer: scanned drawings and cid-font guides. OCR values carry `ocr: True`; a check on an OCR-only value is always VERIFY until a manual measurement replaces it. Tests fake it (`tests/conftest.py` turns it off)
+- `services/designguard/app/pdf_geometry.py` — areas from closed outlines on named PDF layers (optional content; CAD exports keep them) at the sheet's single stated scale ("SCALE 1:200 @ A3"; none / several / wrong paper size → not measured, warning). Values carry `pdf_geometry: True`. `app/geometry.py` holds the shared layer → area names, outline totals and the 1% merge with stated figures
+- `services/designguard/app/ocr.py` — local OCR (RapidOCR/ONNX, pages never leave the machine) for pages with no text layer: scanned drawings and cid-font guides. OCR values carry `ocr: True`. A value resting only on OCR or PDF linework is `unconfirmed` (engine `UNCONFIRMED`): its checks are always VERIFY until the text layer, exact DXF geometry or a manual measurement confirms it. Tests fake OCR (`tests/conftest.py` turns it off)
 - `services/designguard/app/measures.py` — measurement catalogue (regex, units, aggregate) + derived ratios
 - `services/designguard/app/rules.py` + `services/designguard/rules/**/*.json` — layered rule libraries; `services/designguard/app/exprs.py` safe formula evaluator
 - `services/designguard/app/reporting.py` (PDF/CSV), `services/designguard/app/annotate.py` (redline PDF), `services/designguard/app/storage.py` (projects in PostgreSQL, schema `designguard`, Alembic migrations run at engine start; project = one JSONB doc, page text in its own table; doc writes go through `storage.update`, a row-locked read-modify-write)
@@ -63,6 +64,6 @@ issue, rule/clause, design value, location on drawing and corrective action.
 2. AWS (decided 2026-12-01): RDS PostgreSQL + Alembic; S3 for files; ECS Fargate (internal ALB, VPN-only); Secrets Manager; tenant/client separation
 3. Rule governance UI: draft → reviewed → validated → superseded, versioned libraries, effective dates
 4. Victorian pilot library (selected councils + estates), validated by a qualified reviewer
-5. Geometry extraction (PDF vectors, DXF dimensions/polylines), OCR for scans, revision comparison
+5. Geometry extraction: done for DXF dimensions/outlines, PDF layer outlines and OCR; still open: setbacks measured from geometry (needs the street edge), PDFs without layers
 6. AI: guideline PDF → candidate draft rules with citations; plain-language explanations; cross-document checks
 7. Workflow: finding → tracked action (owner, status, resolution, sign-off); webhooks to job tracking / Planner
