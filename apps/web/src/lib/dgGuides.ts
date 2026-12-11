@@ -162,5 +162,7 @@ export function codeLabel(g: Pick<DgGuide, "column_labels">, code: string): stri
   return label ? `${range} · ${label}` : range;
 }
 
-/** Codes the report can be limited to: density codes and code ranges (the proxy forwards only these). */
-export const isReportCode = (code: string) => /^R(-MD)?\d{1,3}(\.\d)?(-R\d{1,3}(\.\d)?)?$/i.test(code) || code === "ALL";
+/** Columns the report can be limited to (the proxy forwards only these): density codes, code ranges, and zones or
+ *  instruments named by a short key ("GRZ", "SLHC", "Clause 54", "Building Regs 2018"). */
+export const isReportCode = (code: string) =>
+  /^R(-MD)?\d{1,3}(\.\d)?(-R\d{1,3}(\.\d)?)?$/i.test(code) || /^[A-Z][A-Za-z0-9.]{1,19}( [A-Za-z0-9.]{1,12}){0,3}$/.test(code);

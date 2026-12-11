@@ -220,7 +220,8 @@ def _code_table(title: str, lay: dict, rows: list[dict], codes: list[str], st: d
         return header[i] if len(header) > i and header[i] else default
 
     heads = lay.get("columns") or {}
-    group = header[2] if len(header) > 2 and header[2] and header[2] not in heads.values() else "Deemed-to-Comply"
+    group = lay.get("group") or (header[2] if len(header) > 2 and header[2] and header[2] not in heads.values()
+                                 else "Deemed-to-Comply")
     n = len(codes)
     principle_w = min(60, max(36, 138 - 29 * n))
     widths = [35, 34] + [(138 - principle_w) / n] * n + [principle_w, 34, 32]
@@ -341,9 +342,12 @@ def guide_pdf(guide: dict, generated_by: str, code: str | None = None) -> bytes:
         c.drawRightString(PAGE_W - 12 * mm, 6.5 * mm, f"Page {d.page}")
         c.restoreState()
 
+    state = guide.get("state") or "WA"
+    check = ("DesignGuard's check against R-Codes Volume 1." if state == "WA" else
+             f"DesignGuard's reading; no reference figures are loaded for {state} yet, so each needs a reviewer's call.")
     story = [_p(doc_title + (f" ({code})" if code else ""), st["title"]),
-             _p("Under each figure: DesignGuard's check against R-Codes Volume 1. A Review Status box is ticked only "
-                "from a named reviewer's decision; DesignGuard does not approve guides or drawings.", st["legend"]),
+             _p(f"Under each figure: {check} A Review Status box is ticked only from a named reviewer's decision; "
+                "DesignGuard does not approve guides or drawings.", st["legend"]),
              Spacer(1, 2.5 * mm)]
     codes_all = [c for c in guide.get("codes", []) if c != TEXT_COL]
     prev_no = None

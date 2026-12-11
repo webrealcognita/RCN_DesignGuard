@@ -11,8 +11,12 @@ test("guide columns are named by code, code range with lot type, or rule", () =>
 });
 
 test("report can be limited to a code, a code range or the rule column, nothing else", () => {
-  for (const ok of ["R40", "R-MD60", "R12.5", "R40-R60", "ALL"]) expect(isReportCode(ok)).toBe(true);
-  for (const bad of ["R40-", "R40-R60-R80", "all", "x", "R40;rm", "../R40"]) expect(isReportCode(bad)).toBe(false);
+  for (const ok of ["R40", "R-MD60", "R12.5", "R40-R60", "ALL", "GRZ", "SLHC", "Clause 54", "Building Regs 2018"]) {
+    expect(isReportCode(ok)).toBe(true);
+  }
+  for (const bad of ["R40-", "R40-R60-R80", "all", "x", "R40;rm", "../R40", "GRZ/MUZ", "A b c d e"]) {
+    expect(isReportCode(bad)).toBe(false);
+  }
 });
 
 test("register state says whether a cited document is checked, unchecked, missing or lot-specific", () => {

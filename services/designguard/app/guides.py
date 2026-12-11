@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pdfplumber
 
+from . import guide_grid
 from .config import GUIDES_DIR
 
 CODE_RE = re.compile(r"R-?MD\s?\d+|R\d+(?:\.\d)?", re.I)
@@ -115,6 +116,48 @@ _CONTEXT_HEAD_RE = re.compile(r"suburb|context|council|\bLGA\b|location|zone", r
 _STATUS_HEAD_RE = re.compile(r"review\s+status", re.I)
 
 
+_ZONE_RE = re.compile(r"\b(NRZ|GRZ|RGZ|MUZ|LDRZ|TZ|ACZ|CDZ|UGZ|CCZ|RLZ|SUZ|IN\dZ)\d*\b")
+_PRINCIPLE_HEAD_RE = re.compile(r"principle", re.I)
+
+
+def column_id(label: str) -> str:
+    """Short key for a column named by a zone or planning instrument rather than a density code:
+    "General Residential GRZ (Clause 32.08)" -> "GRZ", "ResCode – VPP Clause 54" -> "Clause 54", "SLHC (Type A)" -> "SLHC"."""
+    zone = _ZONE_RE.search(label)
+    if zone:
+        return zone.group(1)
+    clause = re.search(r"\bClause\s+(\d+(?:\.\d+)*)", label, re.I)
+    if clause:
+        return f"Clause {clause.group(1)}"
+    acronym = next((a for a in re.findall(r"\b[A-Z]{3,6}\b", label) if a not in ("VPP", "NCC", "BCA")), None)
+    return acronym or " ".join(re.findall(r"[A-Za-z0-9]+", label)[:3])[:30] or "Column"
+
+
+def zones_in(label: str) -> list[str]:
+    return list(dict.fromkeys(m.group(1) for m in _ZONE_RE.finditer(label or "")))
+
+
+def _named_columns(cells: list[str]) -> dict[int, str]:
+    """Header whose deemed-to-comply columns are zones or instruments ("Compliance Item | Sub-Requirement | SLHC |
+    ResCode Clause 54 | Building Regs 2018 | Design Principles | ..."): {column: key}. Needs two or more such
+    columns, each with a heading, between the sub-item and the Design Principles."""
+    if not cells or not _HEADER_ITEM.match(cells[0]):
+        return {}
+    p = next((i for i, c in enumerate(cells) if i >= 2 and _PRINCIPLE_HEAD_RE.search(c)), None)
+    mid = cells[2:p] if p else []
+    if len(mid) < 2 or not all(mid) or any(CODE_RE.match(c) or _RANGE_HEAD_RE.search(c) for c in mid):
+        return {}
+    out: dict[int, str] = {}
+    for i in range(2, p):
+        key = column_id(cells[i])
+        out[i] = key if key not in out.values() else f"{key} {i}"
+    return out
+
+
+def _inside(a: tuple, b: tuple) -> bool:
+    return a[0] >= b[0] - 1 and a[1] >= b[1] - 1 and a[2] <= b[2] + 1 and a[3] <= b[3] + 1
+
+
 def _is_matrix_header(cells: list[str]) -> bool:
     """Header of a side-by-side table: one row per estate or place, one column per topic
     ("Stockland WA Estate | Suburb | Min. Primary Setback | Fencing Colour | Review Status")."""
@@ -165,7 +208,12 @@ def extract(pdf_path: Path) -> dict:
                                                    "note": None})
 
         for pno, page in enumerate(pdf.pages, start=1):
-            for table in page.extract_tables():
+            found_tables = page.find_tables()
+            broken = [t.bbox for t in found_tables if guide_grid.is_broken(t, _HEADER_ITEM.match)]
+            for t in found_tables:
+                if t.bbox not in broken and any(_inside(t.bbox, b) for b in broken):
+                    continue   # a text box laid over a broken table: read with that table
+                table, group = guide_grid.read(t, _HEADER_ITEM.match) if t.bbox in broken else (t.extract(), None)
                 carry = {"item": "", "principle": "", "reference": ""}
                 for raw in table:
                     cells = [_clean(c) for c in raw]
@@ -198,6 +246,13 @@ def extract(pdf_path: Path) -> dict:
                         lay()["columns"].update({code: cells[i] for i, code in cols.items()})
                         lay()["col_index"].update({code: i for i, code in cols.items()})
                         continue
+                    named = _named_columns(cells) if cols is None else {}
+                    if named:
+                        cols = named
+                        labels.update({code: cells[i] for i, code in cols.items()})
+                        lay()["columns"].update({code: cells[i] for i, code in cols.items()})
+                        lay()["col_index"].update({code: i for i, code in cols.items()})
+                        continue
                     if len(cells) >= 4 and _HEADER_ITEM.match(cells[0]) and cols is None:
                         cols = {2: TEXT_COL}
                         labels[TEXT_COL] = cells[2] or "Rule"
@@ -220,6 +275,8 @@ def extract(pdf_path: Path) -> dict:
                                  "values": {code: (cells[i] or None) for i, code in cols.items()},
                                  "principle": principle, "reference": reference, "guide_status": tail[2],
                                  "page": pno, "table": title, "results": {}, "review": {}})
+                if group:
+                    lay()["group"] = group
             note = _page_note(page)
             if note:
                 lay()["note"] = note
@@ -543,7 +600,10 @@ def _is_checklist(row: dict) -> bool:
     return not row.get("key") and not any(guide_figure(v, c) for c, v in row["values"].items())
 
 
-def _check(row: dict, code: str, ref_data: dict, dwelling: str | None = None) -> dict | None:
+RCODE_COL_RE = re.compile(r"R(-?MD)?\d+(\.\d)?(-R\d+(\.\d)?)?", re.I)
+
+
+def _check(row: dict, code: str, ref_data: dict, dwelling: str | None = None, state: str = "WA") -> dict | None:
     """One cell's result; None for a header row or a blank cell of a text row (nothing to check)."""
     from . import rcodes_ref
 
@@ -560,7 +620,11 @@ def _check(row: dict, code: str, ref_data: dict, dwelling: str | None = None) ->
     parsed = guide_figure(row["values"].get(code), code, key)
     if parsed:
         res["guide"], res["unit"], res["extra"] = parsed
-    _compare_figure(row, code, key, reference, parsed, res, ref_data, dwelling)
+    if state != "WA" or not (code == TEXT_COL or RCODE_COL_RE.fullmatch(code)):
+        res["note"] = ("No reference figures are loaded for this state or column (only WA R-Codes Volume 1 so far); "
+                       "check it against the clause the row cites.")
+    else:
+        _compare_figure(row, code, key, reference, parsed, res, ref_data, dwelling)
     if res["extra"]:
         res["note"] = f"{res['note']} Guide adds: {res['extra']}".strip()
     return res
@@ -695,7 +759,7 @@ def compare(guide: dict) -> dict:
     changed = [c for c in guide.get("changed_cells", [])]
     for row in guide["rows"]:
         for code in row["values"]:
-            new = _check(row, code, ref_data, guide.get("dwelling"))
+            new = _check(row, code, ref_data, guide.get("dwelling"), guide.get("state") or "WA")
             old = row.get("results", {}).get(code)
             if new is None:   # header row or blank cell of a text row: nothing to check or decide
                 row.setdefault("results", {}).pop(code, None)
@@ -819,7 +883,6 @@ _HEIGHT_KEYS = ("building_height_pitched_m", "building_height_skillion_concealed
 
 
 def _rule(g: dict, row: dict, code: str, key: str, value: float, d: dict, validated: bool) -> dict:
-    from . import rcodes_ref
     from .measures import label, unit
 
     measure, typ, _ = PUBLISH_MAP[key]
@@ -831,9 +894,20 @@ def _rule(g: dict, row: dict, code: str, key: str, value: float, d: dict, valida
             "measure": measure, "value": value, "severity": "high",
             "clause": f"{row.get('reference') or g['name']}{src}" + (f"; {d['citation']}" if d.get("citation") else ""),
             "corrective_action": f"Bring the {label(measure).lower()} to {word} {value:g}{unit(measure)}.",
-            "applies_when": {"density_code": rcodes_ref.codes_in(code) if "-R" in code else [code]}, "validated": validated,
+            "applies_when": _applies(g, code), "validated": validated,
             "validated_by": d["by"] if validated else None, "validated_on": d["on"] if validated else None,
             "source_cell": [row["id"], code], "guide": g["id"]}
+
+
+def _applies(g: dict, code: str) -> dict | None:
+    """Which jobs a published figure applies to: its density code(s), or the zones its column names. None for a
+    column named by an instrument (e.g. SLHC, Building Regs), which no job field selects: kept in the guide only."""
+    from . import rcodes_ref
+
+    if RCODE_COL_RE.fullmatch(code):
+        return {"density_code": rcodes_ref.codes_in(code) if "-R" in code else [code]}
+    zones = zones_in((g.get("column_labels") or {}).get(code, "")) or zones_in(code)
+    return {"zone": [f"{z}*" for z in zones]} if zones else None
 
 
 def publish(guide_id: str, by: str) -> Path:
@@ -862,7 +936,8 @@ def publish(guide_id: str, by: str) -> Path:
         for code in row["values"]:
             d = row.get("review", {}).get(code) or {}
             parsed = parse_value(d.get("value"))
-            if key in PUBLISH_MAP and d.get("decision") in ("accept", "correct") and parsed and parsed[1] == _key_unit(key):
+            if key in PUBLISH_MAP and d.get("decision") in ("accept", "correct") and parsed \
+                    and parsed[1] == _key_unit(key) and _applies(g, code):
                 value = PUBLISH_MAP[key][2](parse_value(d["value"])[0])
                 rule = _rule(g, row, code, key, value, d, True)
                 if key in _HEIGHT_KEYS:

@@ -937,7 +937,7 @@ def guide_report(gid: str, code: Optional[str] = None, format: Optional[str] = N
     else:
         pdf = guide_pdf.guide_pdf(guides.with_layout(g), by, code=code)
         name = f"{g.get('authority_slug') or gid}-compliance-guide"
-    name += f"-{code}" if code else ""
+    name += f"-{re.sub(r'[^A-Za-z0-9.-]+', '-', code)}" if code else ""
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
 
