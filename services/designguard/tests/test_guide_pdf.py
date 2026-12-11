@@ -78,3 +78,19 @@ def test_one_code_column_only(tmp_path):
     assert "Villa Lots" in text and "Cottage Lots" not in text and "Compliance Topic" not in text
     _, text = _text(guide_pdf.guide_pdf(_guide(tmp_path), "Paul Probe", code=guides.TEXT_COL))
     assert "Compliance Topic" in text and "Villa Lots" not in text
+
+
+def test_guide_uploaded_before_layouts_reads_it_from_its_stored_pdf(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    c = TestClient(app)
+    pdf = make_tables_pdf(tmp_path, [LOT_TABLE, TEXT_TABLE]).read_bytes()
+    g = c.post("/api/guides", data={"name": "Old upload (fictional)", "authority": "estate", "authority_slug": "oldup",
+                                    "state": "WA", "links": "[]"}, files={"file": ("g.pdf", pdf, "application/pdf")}).json()
+    stored = guides.get(g["id"])
+    del stored["layout"], stored["doc_title"]
+    guides.save(stored)
+    _, text = _text(c.get(f"/api/guides/{g['id']}/report.pdf").content)
+    assert "Table 1 - Estate lot typologies" in text and "Villa Lots" in text
+    assert "layout" not in guides.get(g["id"])   # read for the PDF only, not written back

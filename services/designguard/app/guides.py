@@ -229,6 +229,14 @@ def create(name: str, authority: str, authority_slug: str, state: str, pdf_bytes
     return g
 
 
+def with_layout(g: dict) -> dict:
+    """The guide with its table layout; a guide uploaded before layouts were kept reads it from its stored PDF."""
+    if "layout" not in g and pdf_path(g["id"]).exists():
+        ex = extract(pdf_path(g["id"]))
+        g = g | {"layout": ex["layout"], "doc_title": ex["doc_title"]}
+    return g
+
+
 def _summary(g: dict) -> dict:
     counts = {s: 0 for s in ("match", "mismatch", "source_needed", "needs_judgement", "not_in_reference", "checklist")}
     cells = decided = 0

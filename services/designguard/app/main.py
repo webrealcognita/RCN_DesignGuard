@@ -935,7 +935,7 @@ def guide_report(gid: str, code: Optional[str] = None, format: Optional[str] = N
                                                 local=guide_sources.local_documents(g, sources.fetch_all()))
         name = f"guide-check-{gid}"
     else:
-        pdf = guide_pdf.guide_pdf(g, by, code=code)
+        pdf = guide_pdf.guide_pdf(guides.with_layout(g), by, code=code)
         name = f"{g.get('authority_slug') or gid}-compliance-guide"
     name += f"-{code}" if code else ""
     return Response(pdf, media_type="application/pdf",
