@@ -130,6 +130,7 @@ export default async function DesignGuardWorkspacePage({ params }: { params: { r
           measures={data.measures}
           measuresError={data.measuresError}
           canAssess={can(s, "designguard.assess")}
+          canSignoff={can(s, "designguard.action.signoff")}
         />
       </Box>
     </Box>

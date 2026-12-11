@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import AppButton from "@/components/ui/AppButton";
+import FileDropZone from "@/components/ui/FileDropZone";
 import { fieldSx, FormField } from "@/components/ui/fields";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
@@ -65,6 +66,79 @@ function EditPanel({ g, states, onClose, onSaved }: { g: DgGuide; states: Record
   );
 }
 
+function EditionPanel({ g, onClose }: { g: DgGuide; onClose: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const { run, busy, error, setError } = useGuideAction();
+
+  const upload = () => {
+    if (!file) return setError("Choose the corrected guide PDF.");
+    const fd = new FormData();
+    fd.append("by", "");
+    fd.append("file", file);
+    void run(async () => {
+      try {
+        const res = await fetch(`/api/designguard/guides/${encodeURIComponent(g.id)}/edition`, { method: "POST", body: fd });
+        if (res.ok) return null;
+        const body = await res.json().catch(() => ({}));
+        return typeof body?.error === "string" ? body.error : `The new edition could not be uploaded (${res.status}).`;
+      } catch {
+        return "Could not reach the platform. Check your connection and try again.";
+      }
+    }, onClose);
+  };
+
+  return (
+    <SectionCard
+      title={`Upload edition ${(g.edition ?? 1) + 1}`}
+      subtitle="Upload the corrected guide PDF. Figures that are unchanged keep their decisions; changed, added and removed figures are listed and need a new decision. Confirm the rows against the new PDF again, then publish."
+    >
+      <Box sx={{ display: "grid", gap: 2 }}>
+        <FileDropZone accept="application/pdf,.pdf" label="Drop the corrected guide PDF here, or browse" inputLabel="Corrected guide PDF" onFiles={(f) => setFile(f[0] ?? null)} disabled={busy} />
+        {file && <Box sx={{ fontSize: 13.5, display: "flex", alignItems: "center", gap: 0.75 }}><Icon name="file" size={16} /> {file.name}</Box>}
+        {g.published_on && (
+          <Box sx={{ fontSize: 13.5, color: "var(--muted)" }}>
+            Rules published from figures that change become draft at once: drawings show REVIEW for them until you decide and publish again.
+          </Box>
+        )}
+        {error && <Alert severity="error">{error}</Alert>}
+        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+          <AppButton variant="primary" loading={busy} onClick={upload} startIcon={<Icon name="upload" size={16} />}>Upload and compare</AppButton>
+          <AppButton onClick={onClose} disabled={busy}>Cancel</AppButton>
+        </Box>
+      </Box>
+    </SectionCard>
+  );
+}
+
+const CHANGE_LABEL = { changed: "Changed", added: "Added", removed: "Removed" } as const;
+
+/** What the latest edition changed, cell by cell. */
+function EditionChanges({ g }: { g: DgGuide }) {
+  const changes = g.edition_changes ?? [];
+  const last = g.editions?.[g.editions.length - 1];
+  if (!last || (g.edition ?? 1) < 2) return null;
+  return (
+    <Alert severity={changes.length ? "warning" : "info"} sx={{ mb: 2 }}>
+      <Box sx={{ fontWeight: 600 }}>
+        Edition {last.edition} uploaded {last.uploaded_on?.slice(0, 10)}{last.uploaded_by ? ` by ${last.uploaded_by}` : ""}:{" "}
+        {changes.length ? `${changes.length} figure(s) changed; ${last.decisions_kept ?? 0} decision(s) kept.` : "no figures changed; decisions kept."}
+        {!g.rows_confirmed_by && " Confirm the rows against the new PDF."}
+      </Box>
+      {changes.length > 0 && (
+        <Box component="ul" sx={{ m: 0, mt: 0.75, pl: 2.5, fontSize: 13.5 }}>
+          {changes.slice(0, 30).map((c) => (
+            <li key={`${c.kind}-${c.row_id}-${c.code}`}>
+              {CHANGE_LABEL[c.kind]}: {c.item}{c.sub ? ` – ${c.sub}` : ""} ({c.code}){" "}
+              {c.kind === "changed" ? `${c.before ?? "blank"} → ${c.after ?? "blank"}` : c.kind === "added" ? c.after : c.before}
+            </li>
+          ))}
+          {changes.length > 30 && <li>…and {changes.length - 30} more</li>}
+        </Box>
+      )}
+    </Alert>
+  );
+}
+
 /** Title block, "Edit details", "Delete guide" and "Check against R-Codes" (write controls need guide.verify). */
 export default function GuideHeader({
   g, states, canVerify, userName, onChecked,
@@ -73,12 +147,14 @@ export default function GuideHeader({
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [del, setDel] = useState(false);
   const check = useGuideAction();
   const remove = useGuideAction();
 
   const authority = AUTHORITIES.find((a) => a.value === g.authority)?.label ?? g.authority;
   const sub = [
+    `Edition ${g.edition ?? 1}`,
     `Uploaded ${g.uploaded_on.slice(0, 10)}`,
     g.rows_confirmed_by ? `rows confirmed ${g.rows_confirmed_on ?? ""}`.trim() : "rows not yet confirmed",
     g.published_on ? `published ${g.published_on}` : null,
@@ -110,6 +186,9 @@ export default function GuideHeader({
                   Check against R-Codes
                 </AppButton>
               )}
+              <AppButton onClick={() => setUploading((v) => !v)} aria-expanded={uploading} startIcon={<Icon name="upload" size={16} />}>
+                Upload new edition
+              </AppButton>
               <AppButton onClick={() => setEditing((v) => !v)} aria-expanded={editing}>Edit details</AppButton>
               <AppButton variant="danger" onClick={() => { remove.setError(null); setDel(true); }} startIcon={<Icon name="trash" size={16} />}>
                 Delete guide
@@ -128,6 +207,12 @@ export default function GuideHeader({
               <Box component="a" href={l.url} target="_blank" rel="noopener noreferrer" sx={{ color: "var(--link)" }}>{l.label || l.url}</Box>
             </span>
           ))}
+        </Box>
+      )}
+      <EditionChanges g={g} />
+      {uploading && canVerify && (
+        <Box sx={{ mb: 3 }}>
+          <EditionPanel g={g} onClose={() => setUploading(false)} />
         </Box>
       )}
       {editing && canVerify && (

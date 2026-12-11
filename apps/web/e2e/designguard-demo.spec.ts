@@ -58,6 +58,10 @@ test("drafter runs the full flow on the clean demo job and gets 'Review required
   await main.getByRole("link", { name: /^Report/ }).click();
   const pdf = main.getByRole("link", { name: "Open PDF report" });
   await expect(pdf).toBeVisible();
+  // VERIFY findings block the ready-for-issue sign-off
+  await expect(main.getByText("Not ready for issue yet")).toBeVisible();
+  await expect(main.getByText(/Clear 3 VERIFY finding\(s\)/)).toBeVisible();
+  await expect(main.getByRole("button", { name: "Sign off as ready for issue" })).toHaveCount(0);
   const res = await page.request.get((await pdf.getAttribute("href"))!, { timeout: 120_000 });
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("application/pdf");

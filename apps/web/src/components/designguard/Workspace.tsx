@@ -18,7 +18,7 @@ import Stepper from "./Stepper";
  * (`?step=`); switching steps updates it in place (no server round trip), Back/Forward move between steps.
  */
 export default function Workspace({
-  jobRef, job, project, meta, rules, rulesError, measures, measuresError, canAssess,
+  jobRef, job, project, meta, rules, rulesError, measures, measuresError, canAssess, canSignoff = false,
 }: {
   jobRef: string;
   job: JobFacts;
@@ -29,6 +29,7 @@ export default function Workspace({
   measures: Record<string, DgResolvedMeasure> | null;
   measuresError: boolean;
   canAssess: boolean;
+  canSignoff?: boolean;
 }) {
   const params = useSearchParams();
   const state = stepState(project);
@@ -91,7 +92,10 @@ export default function Workspace({
       )}
 
       {step === "report" && (
-        <ReportStep jobRef={jobRef} results={results} files={files} hasFiles={hasFiles} onDrawings={toDrawings} onResults={toResults} />
+        <ReportStep
+          jobRef={jobRef} results={results} files={files} hasFiles={hasFiles} onDrawings={toDrawings} onResults={toResults}
+          canSignoff={canSignoff}
+        />
       )}
     </Box>
   );

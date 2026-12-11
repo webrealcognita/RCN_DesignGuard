@@ -70,6 +70,10 @@ const rows: Row[] = [
   ["job", "POST", "revisions", "designguard.assess", "json"],
   ["job", "GET", "compare/A/B", "designguard.view", "json"],
   ["job", "GET", "compare/AB/current", "designguard.view", "json"],
+  ["job", "GET", "issue", "designguard.view", "json"],
+  ["job", "POST", "issue", "designguard.action.signoff", "json"],
+  ["job", "GET", "issue-pack.pdf", "designguard.view", "binary"],
+  ["global", "POST", `guides/${GID}/edition`, "designguard.guide.verify", "multipart"],
 ];
 
 test.each(rows)("every allow-list row matches its own path and method: %s %s %s", (scope, method, p, perm, kind) => {

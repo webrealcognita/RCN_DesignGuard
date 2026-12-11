@@ -127,8 +127,37 @@ export type DgResults = {
   rules_validated: number;
   rules_draft: number;
   not_applicable: { rule_id: string; title: string; layer: string | null }[];
+  /** Published compliance guides the check used (absent on results saved before guide editions). */
+  guides?: DgGuideApplied[];
   findings: DgFinding[];
   measures: Record<string, DgMeasurement>;
+};
+
+export type DgGuideApplied = {
+  name: string;
+  layer: string | null;
+  guide_id: string | null;
+  edition: number;
+  published_on: string | null;
+  published_by: string | null;
+};
+
+/** A reviewer's ready-for-issue sign-off of one revision's check (engine app/issue.py). */
+export type DgIssued = {
+  revision: string;
+  assessed_at: string;
+  by: string;
+  at: string;
+  note: string | null;
+  outcome_text: string;
+};
+
+/** GET /api/projects/{pid}/issue */
+export type DgIssueStatus = {
+  revision: string;
+  ready: boolean;
+  blockers: string[];
+  issued: DgIssued | null;
 };
 
 /** One entry of GET /api/projects/{pid}/measurements (engine.resolve). */
@@ -364,6 +393,20 @@ export type DgGuide = {
   published_rules?: number;
   /** Dwelling type the guide covers ("single house" | "grouped dwelling"); null = not stated. */
   dwelling?: string | null;
+  /** Edition number (1 when never re-uploaded) and its history; see engine guides.new_edition. */
+  edition?: number;
+  editions?: { edition: number; uploaded_on: string | null; uploaded_by: string | null; changes?: number; decisions_kept?: number }[];
+  edition_changes?: DgEditionChange[];
+};
+
+export type DgEditionChange = {
+  kind: "changed" | "added" | "removed";
+  row_id: string;
+  item: string;
+  sub: string;
+  code: string;
+  before: string | null;
+  after: string | null;
 };
 
 export type DgReferenceItem = {

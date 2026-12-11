@@ -46,6 +46,9 @@ export const JOB_RULES: ProxyRule[] = [
   rule("PUT", `actions/${AID}`, ASSESS),
   rule("POST", "revisions", ASSESS),
   rule("GET", `compare/${REV}/${REV}`, VIEW),
+  rule("GET", "issue", VIEW),
+  rule("POST", "issue", "designguard.action.signoff"),
+  rule("GET", "issue-pack\\.pdf", VIEW, "binary"),
 ];
 
 /** Relative to `/api/`. */
@@ -57,6 +60,7 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("GET", `guides/${GID}/file`, VIEW, "binary"),
   rule("GET", `guides/${GID}/report\\.pdf`, VIEW, "binary"),
   rule("POST", "guides", VERIFY, "multipart"),
+  rule("POST", `guides/${GID}/edition`, VERIFY, "multipart"),
   rule("PATCH", `guides/${GID}`, VERIFY),
   rule("DELETE", `guides/${GID}`, VERIFY),
   rule("PUT", `guides/${GID}/rows`, VERIFY),

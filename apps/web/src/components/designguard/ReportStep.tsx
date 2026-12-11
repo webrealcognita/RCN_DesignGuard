@@ -1,21 +1,108 @@
 "use client";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import { useState } from "react";
+import OutlinedInput from "@mui/material/OutlinedInput";
+import { useCallback, useEffect, useState } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
+import { fieldSx, FormField } from "@/components/ui/fields";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
 import { formatStamp, plural } from "@/lib/dgFormat";
-import type { DgFile, DgResults, Status } from "@/lib/dgTypes";
+import type { DgFile, DgIssueStatus, DgResults, Status } from "@/lib/dgTypes";
 import StatusTag, { Tag } from "./StatusTag";
 
 const STATUSES: Status[] = ["FAIL", "REVIEW", "VERIFY", "PASS"];
 
+/**
+ * Ready for issue: what still blocks it, the reviewer's sign-off (designguard.action.signoff), and the issue pack.
+ * The sign-off is the reviewer's decision; DesignGuard only reports that it found no breaches.
+ */
+function IssuePanel({ base, assessedAt, canSignoff }: { base: string; assessedAt: string; canSignoff: boolean }) {
+  const [status, setStatus] = useState<DgIssueStatus | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`${base}/issue`, { cache: "no-store" });
+      if (res.ok) setStatus(await res.json());
+      else setError(`Could not load the issue status (${res.status}).`);
+    } catch {
+      setError("Could not reach the platform. Check your connection and try again.");
+    }
+  }, [base]);
+
+  useEffect(() => { void load(); }, [load, assessedAt]);
+
+  async function sign() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${base}/issue`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ by: "", note }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) setStatus(body);
+      else setError(typeof body?.error === "string" ? body.error : `Could not sign off (${res.status}).`);
+    } catch {
+      setError("Could not reach the platform. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
+
+  const issued = status?.issued;
+  return (
+    <SectionCard
+      title={`Ready for issue · revision ${status?.revision ?? "…"}`}
+      subtitle="A reviewer signs off the revision once its check has no FAIL, REVIEW or VERIFY finding and every tracked action is closed. A new check or a new revision needs a new sign-off."
+    >
+      <Box sx={{ display: "grid", gap: 2 }}>
+        {error && <Alert severity="error">{error}</Alert>}
+        {issued ? (
+          <>
+            <Alert severity="success">
+              Signed off as ready for issue by <b>{issued.by}</b> on {formatStamp(issued.at)}.
+              {issued.note ? ` Note: ${issued.note}` : ""}
+            </Alert>
+            <Box>
+              <AppButton variant="primary" component="a" href={`${base}/issue-pack.pdf`} target="_blank" rel="noopener" startIcon={<Icon name="download" size={18} />}>
+                Download issue pack (PDF)
+              </AppButton>
+            </Box>
+            <Box sx={{ fontSize: 13, color: "var(--muted)" }}>The pack holds the sign-off, the compliance report and each PDF drawing marked up with its findings.</Box>
+          </>
+        ) : status && !status.ready ? (
+          <Alert severity="warning">
+            <Box sx={{ fontWeight: 600, mb: 0.5 }}>Not ready for issue yet</Box>
+            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>{status.blockers.map((b) => <li key={b}>{b}</li>)}</Box>
+          </Alert>
+        ) : status && canSignoff ? (
+          <>
+            <Box sx={{ fontSize: 14 }}>No breaches were found against the configured rules on this revision. Check the report and the marked-up drawings, then sign off.</Box>
+            <FormField id="issue-note" label="Note (optional)">
+              <OutlinedInput id="issue-note" value={note} onChange={(e) => setNote(e.target.value)} sx={fieldSx} inputProps={{ maxLength: 500 }} placeholder="e.g. Issue to client for approval" />
+            </FormField>
+            <Box>
+              <AppButton variant="primary" loading={busy} onClick={sign} startIcon={<Icon name="shieldCheck" size={18} />}>
+                Sign off as ready for issue
+              </AppButton>
+            </Box>
+          </>
+        ) : status ? (
+          <Box sx={{ fontSize: 14, color: "var(--muted)" }}>No breaches were found on this revision. A reviewer with sign-off permission can now sign it off for issue.</Box>
+        ) : null}
+      </Box>
+    </SectionCard>
+  );
+}
+
 /** Step 5: the report downloads (PDF, CSV, marked-up drawings), the status counts and the rules that did not apply. */
 export default function ReportStep({
-  jobRef, results, files, hasFiles, onDrawings, onResults,
+  jobRef, results, files, hasFiles, onDrawings, onResults, canSignoff = false,
 }: {
   jobRef: string;
   results: DgResults | null;
@@ -23,6 +110,7 @@ export default function ReportStep({
   hasFiles: boolean;
   onDrawings: () => void;
   onResults: () => void;
+  canSignoff?: boolean;
 }) {
   const [showNa, setShowNa] = useState(false);
   const base = `/api/jobs/${encodeURIComponent(jobRef)}/designguard`;
@@ -57,6 +145,12 @@ export default function ReportStep({
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 2.5 }}>
           {STATUSES.map((s) => <StatusTag key={s} status={s} count={results.summary[s] ?? 0} />)}
         </Box>
+        {(results.guides?.length ?? 0) > 0 && (
+          <Box sx={{ fontSize: 13.5, color: "var(--muted)", mb: 2 }}>
+            Checked against compliance guide:{" "}
+            {results.guides!.map((g) => `${g.name} (edition ${g.edition}, published ${g.published_on ?? "–"} by ${g.published_by ?? "–"})`).join("; ")}
+          </Box>
+        )}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           <AppButton variant="primary" component="a" href={`${base}/report.pdf`} target="_blank" rel="noopener" startIcon={<Icon name="report" size={18} />}>
             Open PDF report
@@ -67,7 +161,9 @@ export default function ReportStep({
         </Box>
       </SectionCard>
 
-      <SectionCard title="Marked-up drawings" subtitle="The drawing with the findings marked at the places the engine located them.">
+      <IssuePanel base={base} assessedAt={results.assessed_at} canSignoff={canSignoff} />
+
+      <SectionCard title="Marked-up drawings" subtitle="The drawing with the findings circled at the places the engine located them.">
         {pdfs.length === 0 ? (
           <Box sx={{ fontSize: 14, color: "var(--muted)" }}>Marked-up drawings are made from PDF files. DXF drawings are not marked up.</Box>
         ) : (

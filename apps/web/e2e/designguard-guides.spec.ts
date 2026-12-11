@@ -11,6 +11,7 @@ const SLUG = "sample-city-e2e";
 const ENGINE_DIR = path.resolve(__dirname, "../../../services/designguard");
 
 let pdfPath = "";
+let pdfV2Path = "";
 
 test.beforeAll(() => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rcn-guide-"));
@@ -21,6 +22,13 @@ test.beforeAll(() => {
     { cwd: ENGINE_DIR },
   );
   pdfPath = path.join(dir, "guide.pdf");
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "rcn-guide-v2-"));
+  execFileSync(
+    "python",
+    ["-c", "import sys, pathlib; from tests.guide_fixtures import make_table_pdf; make_table_pdf(pathlib.Path(sys.argv[1]), blank='R60')", dir2],
+    { cwd: ENGINE_DIR },
+  );
+  pdfV2Path = path.join(dir2, "guide.pdf");
 });
 
 async function guideId(page: Page): Promise<string> {
@@ -95,6 +103,14 @@ test("reviewer uploads a guide, checks it, verifies the reference, decides and p
   await main.getByRole("button", { name: "Publish verified rules" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText(/\d+ rules published/)).toBeVisible();
+
+  // Corrected guide: upload edition 2 of the same guide
+  await main.getByRole("button", { name: "Upload new edition" }).click();
+  await main.getByLabel("Corrected guide PDF").setInputFiles(pdfV2Path);
+  await main.getByRole("button", { name: "Upload and compare" }).click();
+  await expect(main.getByText(/Edition 2 uploaded .*: 1 figure\(s\) changed/)).toBeVisible({ timeout: 60_000 });
+  await expect(main.getByText(/Changed: Street Setbacks – Primary Street \(R60\) 3\.0m → blank/)).toBeVisible();
+  await expect(main.getByText(/^Edition 2 ·/)).toBeVisible();
 });
 
 test("drafter sees guides without any write control", async ({ page }) => {
