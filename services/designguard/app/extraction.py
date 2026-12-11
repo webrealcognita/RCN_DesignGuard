@@ -113,10 +113,13 @@ def extract_pdf(path: Path) -> dict:
 def extract_dxf(path: Path) -> dict:
     import ezdxf
 
+    from . import dxf_geometry
+
     doc = ezdxf.readfile(str(path))
+    msp = doc.modelspace()
     found, texts, warnings = {k: [] for k in MEASURES}, [], []
     entities = []
-    for e in doc.modelspace().query("TEXT MTEXT"):
+    for e in msp.query("TEXT MTEXT"):
         txt = e.plain_text() if e.dxftype() == "MTEXT" else e.dxf.text
         if txt:
             texts.append(txt)
@@ -132,9 +135,17 @@ def extract_dxf(path: Path) -> dict:
                 for val in vals:
                     found[key].append({"value": val, "page": 1, "text": mt.group(0),
                                        "point": [float(pt[0]), float(pt[1])]})
+    k = dxf_geometry.scale(doc)
+    if k is None:
+        warnings.append("DXF drawing units ($INSUNITS) are not set to mm, cm or m, so dimensions and outlines are "
+                        "not measured; only the drawing's text is read.")
+    else:
+        dxf_geometry.merge(found, dxf_geometry.dimensions(msp, k) | dxf_geometry.areas(msp, k))
     if not texts:
         warnings.append("No TEXT/MTEXT entities found in model space.")
-    warnings.append("DXF: dimension entities and paper-space layouts are not read in v0.1; mark-up output is PDF only.")
+    warnings.append("DXF: dimensions count only when their text or layer names what they measure, and areas come "
+                    "from closed outlines on named layers (e.g. LOT-BOUNDARY, BUILDING-FOOTPRINT). Paper-space "
+                    "layouts are not read; mark-up output is PDF only.")
     return {"pages": 1, "page_text": ["\n".join(texts)], "page_sizes": [], "measures": found, "warnings": warnings}
 
 

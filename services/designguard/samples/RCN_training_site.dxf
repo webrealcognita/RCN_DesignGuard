@@ -493,7 +493,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461376.2455208334
+2461386.611666667
   9
 $TDUCREATE
  40
@@ -501,7 +501,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461376.2455208334
+2461386.611666667
   9
 $TDUUPDATE
  40
@@ -553,7 +553,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-3B
+5E
   9
 $SURFTAB1
  70
@@ -933,11 +933,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{56A9C8E6-BE09-443B-9777-E59DA3D9933F}
+{44B6A5DB-E21B-46D2-ABE9-3F7DC24C6904}
   9
 $VERSIONGUID
   2
-{8CD5613A-27CD-40C0-A152-4819C6784507}
+{DC5C3EF5-EDAD-44E4-AAB3-8DC23B06FCC0}
   9
 $EXTNAMES
 290
@@ -1705,7 +1705,7 @@ ACAD
   0
 APPID
   5
-38
+5B
 330
 3
 100
@@ -1719,7 +1719,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-39
+5C
 330
 3
 100
@@ -1895,7 +1895,7 @@ BLOCK_RECORD
 100
 AcDbSymbolTable
  70
-2
+5
   0
 BLOCK_RECORD
   5
@@ -1930,6 +1930,66 @@ AcDbBlockTableRecord
 *Paper_Space
 340
 1E
+ 70
+0
+280
+1
+281
+0
+  0
+BLOCK_RECORD
+  5
+3A
+330
+9
+100
+AcDbSymbolTableRecord
+100
+AcDbBlockTableRecord
+  2
+*D1
+340
+0
+ 70
+0
+280
+1
+281
+0
+  0
+BLOCK_RECORD
+  5
+3F
+330
+9
+100
+AcDbSymbolTableRecord
+100
+AcDbBlockTableRecord
+  2
+_CLOSEDFILLED
+340
+0
+ 70
+0
+280
+1
+281
+0
+  0
+BLOCK_RECORD
+  5
+4D
+330
+9
+100
+AcDbSymbolTableRecord
+100
+AcDbBlockTableRecord
+  2
+*D2
+340
+0
  70
 0
 280
@@ -2021,6 +2081,564 @@ AcDbEntity
 100
 AcDbBlockEnd
   0
+BLOCK
+  5
+3B
+330
+3A
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*D1
+ 70
+1
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  3
+*D1
+  1
+
+  0
+LINE
+  5
+3D
+330
+3A
+100
+AcDbEntity
+  8
+0
+100
+AcDbLine
+ 10
+11.2
+ 20
+0.0
+ 30
+0.0
+ 11
+13.0
+ 21
+0.0
+ 31
+0.0
+  0
+LINE
+  5
+3E
+330
+3A
+100
+AcDbEntity
+  8
+0
+100
+AcDbLine
+ 10
+11.2
+ 20
+5.0
+ 30
+0.0
+ 11
+13.0
+ 21
+5.0
+ 31
+0.0
+  0
+INSERT
+  5
+43
+330
+3A
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbBlockReference
+  2
+_CLOSEDFILLED
+ 10
+13.0
+ 20
+0.0
+ 30
+0.0
+ 41
+0.25
+ 42
+0.25
+ 50
+270.0
+  0
+INSERT
+  5
+45
+330
+3A
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbBlockReference
+  2
+_CLOSEDFILLED
+ 10
+13.0
+ 20
+5.0
+ 30
+0.0
+ 41
+0.25
+ 42
+0.25
+ 50
+90.0
+  0
+LINE
+  5
+47
+330
+3A
+100
+AcDbEntity
+  8
+0
+100
+AcDbLine
+ 10
+13.0
+ 20
+0.25
+ 30
+0.0
+ 11
+13.0
+ 21
+4.75
+ 31
+0.0
+  0
+MTEXT
+  5
+48
+330
+3A
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbMText
+ 10
+11.875
+ 20
+2.5
+ 30
+0.0
+ 40
+1.0
+ 71
+5
+  1
+FRONT SETBACK 5
+ 50
+90.0
+  0
+POINT
+  5
+49
+330
+3A
+100
+AcDbEntity
+  8
+Defpoints
+100
+AcDbPoint
+ 10
+13.0
+ 20
+0.0
+ 30
+0.0
+  0
+POINT
+  5
+4A
+330
+3A
+100
+AcDbEntity
+  8
+Defpoints
+100
+AcDbPoint
+ 10
+11.2
+ 20
+0.0
+ 30
+0.0
+  0
+POINT
+  5
+4B
+330
+3A
+100
+AcDbEntity
+  8
+Defpoints
+100
+AcDbPoint
+ 10
+11.2
+ 20
+5.0
+ 30
+0.0
+  0
+ENDBLK
+  5
+3C
+330
+3A
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+40
+330
+3F
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+_CLOSEDFILLED
+ 70
+0
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  3
+_CLOSEDFILLED
+  1
+
+  0
+SOLID
+  5
+42
+330
+3F
+100
+AcDbEntity
+  8
+0
+  6
+BYBLOCK
+ 62
+0
+100
+AcDbTrace
+ 10
+-1.0
+ 20
+0.16439898372402537
+ 30
+0.0
+ 11
+0.0
+ 21
+0.0
+ 31
+0.0
+ 12
+-1.0
+ 22
+-0.16439898372402537
+ 32
+0.0
+ 13
+-1.0
+ 23
+-0.16439898372402537
+ 33
+0.0
+  0
+ENDBLK
+  5
+41
+330
+3F
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+4E
+330
+4D
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*D2
+ 70
+1
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  3
+*D2
+  1
+
+  0
+LINE
+  5
+50
+330
+4D
+100
+AcDbEntity
+  8
+0
+100
+AcDbLine
+ 10
+0.0
+ 20
+30.0
+ 30
+0.0
+ 11
+0.0
+ 21
+33.0
+ 31
+0.0
+  0
+LINE
+  5
+51
+330
+4D
+100
+AcDbEntity
+  8
+0
+100
+AcDbLine
+ 10
+1.2
+ 20
+30.0
+ 30
+0.0
+ 11
+1.2
+ 21
+33.0
+ 31
+0.0
+  0
+INSERT
+  5
+52
+330
+4D
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbBlockReference
+  2
+_CLOSEDFILLED
+ 10
+0.0
+ 20
+33.0
+ 30
+0.0
+ 41
+0.25
+ 42
+0.25
+ 50
+180.0
+  0
+INSERT
+  5
+54
+330
+4D
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbBlockReference
+  2
+_CLOSEDFILLED
+ 10
+1.2
+ 20
+33.0
+ 30
+0.0
+ 41
+0.25
+ 42
+0.25
+  0
+LINE
+  5
+56
+330
+4D
+100
+AcDbEntity
+  8
+0
+100
+AcDbLine
+ 10
+0.25
+ 20
+33.0
+ 30
+0.0
+ 11
+0.95
+ 21
+33.0
+ 31
+0.0
+  0
+MTEXT
+  5
+57
+330
+4D
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbMText
+ 10
+0.6
+ 20
+34.125
+ 30
+0.0
+ 40
+1.0
+ 71
+5
+  1
+SIDE SETBACK 1,2
+  0
+POINT
+  5
+58
+330
+4D
+100
+AcDbEntity
+  8
+Defpoints
+100
+AcDbPoint
+ 10
+0.0
+ 20
+33.0
+ 30
+0.0
+  0
+POINT
+  5
+59
+330
+4D
+100
+AcDbEntity
+  8
+Defpoints
+100
+AcDbPoint
+ 10
+0.0
+ 20
+30.0
+ 30
+0.0
+  0
+POINT
+  5
+5A
+330
+4D
+100
+AcDbEntity
+  8
+Defpoints
+100
+AcDbPoint
+ 10
+1.2
+ 20
+30.0
+ 30
+0.0
+  0
+ENDBLK
+  5
+4F
+330
+4D
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
 ENDSEC
   0
 SECTION
@@ -2039,7 +2657,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 30.0
  30
@@ -2063,7 +2681,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 28.5
  30
@@ -2087,7 +2705,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 27.0
  30
@@ -2111,7 +2729,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 25.5
  30
@@ -2135,7 +2753,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 24.0
  30
@@ -2159,7 +2777,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 22.5
  30
@@ -2183,7 +2801,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 21.0
  30
@@ -2207,7 +2825,7 @@ AcDbEntity
 100
 AcDbText
  10
-2.0
+18.0
  20
 19.5
  30
@@ -2227,33 +2845,169 @@ LWPOLYLINE
 100
 AcDbEntity
   8
-0
+LOT-BOUNDARY
 100
 AcDbPolyline
  90
-5
+4
  70
+1
+ 10
+0.0
+ 20
+0.0
+ 10
+16.0
+ 20
+0.0
+ 10
+16.0
+ 20
+32.0
+ 10
+0.0
+ 20
+32.0
+  0
+LWPOLYLINE
+  5
+38
+330
+17
+100
+AcDbEntity
+  8
+BUILDING-FOOTPRINT
+100
+AcDbPolyline
+ 90
+4
+ 70
+1
+ 10
+1.2
+ 20
+5.0
+ 10
+11.2
+ 20
+5.0
+ 10
+11.2
+ 20
+30.0
+ 10
+1.2
+ 20
+30.0
+  0
+DIMENSION
+  5
+39
+330
+17
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbDimension
+280
 0
+  2
+*D1
+  3
+Standard
+ 10
+13.0
+ 20
+0.0
+ 30
+0.0
+ 11
+11.875
+ 21
+2.5
+ 31
+0.0
+ 70
+32
+ 71
+5
+  1
+FRONT SETBACK <>
+100
+AcDbAlignedDimension
+ 13
+11.2
+ 23
+0.0
+ 33
+0.0
+ 14
+11.2
+ 24
+5.0
+ 34
+0.0
+ 50
+90.0
+100
+AcDbRotatedDimension
+  0
+DIMENSION
+  5
+4C
+330
+17
+100
+AcDbEntity
+  8
+DIMENSIONS
+100
+AcDbDimension
+280
+0
+  2
+*D2
+  3
+Standard
  10
 0.0
  20
+33.0
+ 30
 0.0
- 10
-16.0
- 20
+ 11
+0.6
+ 21
+34.125
+ 31
 0.0
- 10
-16.0
- 20
-32.0
- 10
+ 70
+32
+ 71
+5
+  1
+SIDE SETBACK <>
+100
+AcDbAlignedDimension
+ 13
 0.0
- 20
-32.0
- 10
+ 23
+30.0
+ 33
 0.0
- 20
+ 14
+1.2
+ 24
+30.0
+ 34
 0.0
+ 50
+0.0
+100
+AcDbRotatedDimension
   0
 ENDSEC
   0
@@ -3245,7 +3999,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-3A
+5D
   0
 DICTIONARYVAR
   5
@@ -3257,11 +4011,11 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-01T05:53:33.615045+00:00
+1.4.5 @ 2026-12-11T06:40:48.798018+00:00
   0
 DICTIONARYVAR
   5
-3A
+5D
 330
 2D
 100
@@ -3269,7 +4023,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-01T05:53:33.616125+00:00
+1.4.5 @ 2026-12-11T06:40:48.806264+00:00
   0
 ENDSEC
   0

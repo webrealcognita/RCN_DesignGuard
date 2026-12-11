@@ -196,15 +196,27 @@ def main():
     c.showPage()
     c.save()
 
-    doc = ezdxf.new()
+    training_dxf()
+    demo_pack()
+    print("Samples written to", OUT)
+
+
+def training_dxf():
+    """Site plan in metres: the stated figures, plus a lot boundary, a footprint outline and two named dimensions
+    that agree with them (DesignGuard reads both and flags any difference)."""
+    doc = ezdxf.new(units=6)
     msp = doc.modelspace()
     for i, t in enumerate(["SITE PLAN - DXF TRAINING SAMPLE (FICTIONAL)", "SITE AREA 512 m2", "BUILDING FOOTPRINT 250 m2",
                            "FRONT SETBACK 5.0 m", "SIDE SETBACK 1.2 m", "REAR SETBACK 4.0 m", "SCALE 1:200", "REV: A"]):
-        msp.add_text(t, dxfattribs={"height": 0.35, "insert": (2, 30 - i * 1.5)})
-    msp.add_lwpolyline([(0, 0), (16, 0), (16, 32), (0, 32), (0, 0)])
+        msp.add_text(t, dxfattribs={"height": 0.35, "insert": (18, 30 - i * 1.5)})
+    msp.add_lwpolyline([(0, 0), (16, 0), (16, 32), (0, 32)], close=True, dxfattribs={"layer": "LOT-BOUNDARY"})
+    msp.add_lwpolyline([(1.2, 5), (11.2, 5), (11.2, 30), (1.2, 30)], close=True,
+                       dxfattribs={"layer": "BUILDING-FOOTPRINT"})   # 10 x 25 = 250 m²
+    msp.add_linear_dim(base=(13, 0), p1=(11.2, 0), p2=(11.2, 5), angle=90, text="FRONT SETBACK <>",
+                       dxfattribs={"layer": "DIMENSIONS"}).render()
+    msp.add_linear_dim(base=(0, 33), p1=(0, 30), p2=(1.2, 30), text="SIDE SETBACK <>",
+                       dxfattribs={"layer": "DIMENSIONS"}).render()
     doc.saveas(OUT / "RCN_training_site.dxf")
-    demo_pack()
-    print("Samples written to", OUT)
 
 
 if __name__ == "__main__":
