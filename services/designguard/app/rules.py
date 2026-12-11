@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 
 from . import rule_versions, sources
-from .config import PUBLISHED_RULES_DIR, RULES_DIR, SOURCES_FILE, rule_verify_max_days
+from .config import PUBLISHED_RULES_DIR, RULES_DIR, SOURCE_CITATIONS_FILE, SOURCES_FILE, rule_verify_max_days
 
 LIBRARY_KINDS = ("national", "states", "councils", "estates", "clients")  # where rules may be added in the app
 
@@ -78,7 +78,7 @@ def _pending_only(r: dict) -> bool:
 
 
 def load_all(apply_versions: bool = True):
-    files = [f for f in sorted(RULES_DIR.rglob("*.json")) if f != SOURCES_FILE]
+    files = [f for f in sorted(RULES_DIR.rglob("*.json")) if f not in (SOURCES_FILE, SOURCE_CITATIONS_FILE)]
     return _load(files + sorted(PUBLISHED_RULES_DIR.rglob("*.json")), apply_versions=apply_versions)
 
 

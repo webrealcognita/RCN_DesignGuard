@@ -46,7 +46,7 @@ export default function DecidePanel({
     );
 
   return (
-    <SectionCard title={`Decide: ${[r.item, r.sub, code].filter(Boolean).join(" · ")}`} sx={{ borderColor: "var(--teal)" }}>
+    <SectionCard title={`Decide: ${[r.item, r.sub, code === "ALL" ? "" : code.replace("-R", "–R")].filter(Boolean).join(" · ")}`} sx={{ borderColor: "var(--teal)" }}>
       <Box sx={{ display: "grid", gap: 2.5 }}>
         <Box sx={{ fontSize: 14, lineHeight: 1.6, color: "var(--muted)" }}>
           Guide says <b style={{ color: "var(--text)" }}>{r.values[code] || "—"}</b>;{" "}

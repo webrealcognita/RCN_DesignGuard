@@ -147,3 +147,15 @@ export async function dgCall<T = unknown>(
 /** The comparison report (PDF) for a guide, through the web proxy. */
 export const reportUrl = (id: string, code?: string) =>
   `/api/designguard/guides/${encodeURIComponent(id)}/report.pdf${code ? `?code=${encodeURIComponent(code)}` : ""}`;
+
+/** A guide column's name: a density code ("R40"), a lot type with its code range ("R40–R60 · Cottage / Rear-Load Lots")
+ *  or the rule column of a text table ("Rule"). */
+export function codeLabel(g: Pick<DgGuide, "column_labels">, code: string): string {
+  if (code === "ALL") return "Rule";
+  const range = code.replace(/^(R[\d.]+)-(R[\d.]+)$/, "$1–$2");
+  const label = g.column_labels?.[code];
+  return label ? `${range} · ${label}` : range;
+}
+
+/** Codes the report can be limited to: density codes and code ranges (the proxy forwards only these). */
+export const isReportCode = (code: string) => /^R(-MD)?\d{1,3}(\.\d)?(-R\d{1,3}(\.\d)?)?$/i.test(code) || code === "ALL";

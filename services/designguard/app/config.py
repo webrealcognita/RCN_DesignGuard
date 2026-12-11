@@ -14,6 +14,7 @@ REFERENCE_VERIFY_FILE = Path(os.environ.get("DG_REFERENCE_VERIFY_FILE")
 GUIDES_DIR = Path(os.environ.get("DG_GUIDES") or BASE_DIR / "data" / "guides")
 PUBLISHED_RULES_DIR = Path(os.environ.get("DG_PUBLISHED_RULES") or BASE_DIR / "data" / "rules")
 SOURCES_FILE = RULES_DIR / "sources.json"   # seed for the source register; not a rule library
+SOURCE_CITATIONS_FILE = RULES_DIR / "source_citations.json"   # guide citation -> register id; not a rule library
 
 HOST = os.environ.get("DG_HOST", "127.0.0.1")   # never 0.0.0.0 until auth + data protection exist; 0.0.0.0 only inside a container whose port is not published
 PORT = int(os.environ.get("DG_PORT", "8765"))

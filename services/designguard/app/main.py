@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
@@ -889,7 +889,8 @@ async def upload_guide_edition(gid: str, file: UploadFile = File(...), by: str =
 
 @app.get("/api/guides/{gid}")
 def get_guide(gid: str, user=require("designguard.view")):
-    return _guide_call(guides.get, gid)
+    g = _guide_call(guides.get, gid)
+    return g | {"local_documents": guide_sources.local_documents(g, sources.fetch_all())}
 
 
 @app.patch("/api/guides/{gid}")
@@ -923,7 +924,8 @@ def guide_report(gid: str, code: Optional[str] = None, user=require("designguard
     g = _guide_call(guides.get, gid)
     if code is not None and code not in g.get("codes", []):
         raise HTTPException(422, f"This guide has no density code {code}.")
-    pdf = guide_report_mod.guide_report_pdf(g, user["name"] if user else "Standalone user", code=code)
+    pdf = guide_report_mod.guide_report_pdf(g, user["name"] if user else "Standalone user", code=code,
+                                            local=guide_sources.local_documents(g, sources.fetch_all()))
     name = f"guide-check-{gid}" + (f"-{code}" if code else "")
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})

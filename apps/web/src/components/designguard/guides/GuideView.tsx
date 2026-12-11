@@ -18,10 +18,10 @@ export type GuideTab = "rows" | "results" | "publish";
 const TABS: [GuideTab, string][] = [["rows", "Rows"], ["results", "Check results"], ["publish", "Publish"]];
 
 export default function GuideView({
-  g, states, keys, refVerified, canVerify, canPublish, userName, initialTab,
+  g, states, keys, refVerified, canVerify, canPublish, userName, initialTab, canViewLibrary = false,
 }: {
   g: DgGuide; states: Record<string, string>; keys: string[]; refVerified: boolean;
-  canVerify: boolean; canPublish: boolean; userName: string; initialTab: GuideTab;
+  canVerify: boolean; canPublish: boolean; userName: string; initialTab: GuideTab; canViewLibrary?: boolean;
 }) {
   const [picked, setTab] = useState<GuideTab>(initialTab);
   const locks = guideLocks(g);
@@ -50,7 +50,7 @@ export default function GuideView({
       {!g.readable ? (
         <EmptyState icon="alert" role="alert" title="Text not readable" body="DesignGuard could not read text from this PDF (it may be a scan). Upload a text-based PDF of the guide." />
       ) : g.rows.length === 0 ? (
-        <EmptyState icon="alert" role="alert" title="No density-code columns found" body="This guide is organised another way (for example by lot type), so it needs the estate or council plans as sources, which come in a later phase." />
+        <EmptyState icon="alert" role="alert" title="No guide table found" body="DesignGuard reads tables whose columns are density codes (R20, R40), lot types with a code range (R40–R60) or a key rule. Re-export the guide with one of those layouts, or check it against the PDF directly." />
       ) : (
         <>
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
@@ -88,7 +88,7 @@ export default function GuideView({
 
           <Box role="tabpanel" id="guide-panel" aria-labelledby={`tab-${tab}`} sx={{ minWidth: 0 }}>
             {tab === "rows" && <RowsTab key={g.rows_confirmed_on ?? "new"} g={g} keys={keys} canVerify={canVerify} onConfirmed={toResults} />}
-            {tab === "results" && <ResultsTab g={g} canDecide={canVerify && refVerified} userName={userName} />}
+            {tab === "results" && <ResultsTab g={g} canDecide={canVerify && refVerified} userName={userName} canViewLibrary={canViewLibrary} />}
             {tab === "publish" && <PublishTab g={g} canPublish={canPublish} refVerified={refVerified} userName={userName} />}
           </Box>
         </>

@@ -41,7 +41,10 @@ SINGLE = "single house"
 
 def parts_for(code: str, dwelling: str | None = None) -> set[str]:
     """Parts that govern a density code (April 2026 edition): Part B for R25 and below, Part C for R50 and above;
-    R30-R40 is Part B for a single house and Part C for grouped/multiple dwellings, so both when the type is unknown."""
+    R30-R40 is Part B for a single house and Part C for grouped/multiple dwellings, so both when the type is unknown.
+    A code range takes every part of its codes."""
+    if _RANGE_RE.match(base_code(code)):
+        return set().union(*(parts_for(c, dwelling) for c in codes_in(code))) or {"B"}
     m = re.match(r"R(\d+(?:\.\d+)?)", base_code(code))
     n = float(m.group(1)) if m else 999
     if n <= 25:
@@ -78,11 +81,35 @@ def by_part(key: str, code: str, wall_height: float | None = None, wall_length: 
     return {p: _lookup_part(items, key, base_code(code), p, given) for p in sorted(parts_for(code, dwelling))}
 
 
+_RANGE_RE = re.compile(r"^R(\d+(?:\.\d+)?)-R(\d+(?:\.\d+)?)$")
+
+
+def codes_in(code: str, data: dict | None = None) -> list[str]:
+    """The reference's density codes a guide column covers: 'R40-R60' -> ['R40', 'R50', 'R60']; a single code -> [it]."""
+    m = _RANGE_RE.match(base_code(code))
+    if not m:
+        return [base_code(code)]
+    lo, hi = sorted((float(m.group(1)), float(m.group(2))))
+    known = {i["code"] for i in (data or load())["items"] if re.fullmatch(r"R\d+(?:\.\d+)?", i.get("code") or "")}
+    return sorted((c for c in known if lo <= float(c[1:]) <= hi), key=lambda c: float(c[1:]))
+
+
+def spread(key: str, code: str, wall_height: float | None = None, wall_length: float | None = None,
+           data: dict | None = None, dwelling: str | None = None) -> list[tuple[str, dict | None]]:
+    """(code, item or None) for every code a range column covers."""
+    data = data or load()
+    return [(c, lookup(key, c, wall_height, wall_length, data, dwelling)) for c in codes_in(code, data)]
+
+
 def lookup(key: str, code: str, wall_height: float | None = None, wall_length: float | None = None,
            data: dict | None = None, dwelling: str | None = None) -> dict | None:
     """Value for a key and density code. Table-driven keys (2a/2b, 3.4a) take the nearest higher row/column;
     returns None when a condition the table needs is not given, or when the value depends on the dwelling type
-    (R30-R40 without a dwelling type, and Part B and Part C differ)."""
+    (R30-R40 without a dwelling type, and Part B and Part C differ). A code range ('R40-R60') has a value only
+    when every code in it has the same one."""
+    if _RANGE_RE.match(base_code(code)):
+        found = [i for _, i in spread(key, code, wall_height, wall_length, data, dwelling)]
+        return found[0] if found and None not in found and len({i["value"] for i in found}) == 1 else None
     found = list(by_part(key, code, wall_height, wall_length, data, dwelling).values())
     if any(i is None for i in found) or len({i["value"] for i in found}) != 1:
         return None
@@ -92,6 +119,8 @@ def lookup(key: str, code: str, wall_height: float | None = None, wall_length: f
 def dwelling_dependent(key: str, code: str, wall_height: float | None = None, wall_length: float | None = None,
                        data: dict | None = None) -> bool:
     """True when a single house and a grouped dwelling at this code get different answers (one may have none)."""
+    if _RANGE_RE.match(base_code(code)):
+        return any(dwelling_dependent(key, c, wall_height, wall_length, data) for c in codes_in(code, data))
     found = list(by_part(key, code, wall_height, wall_length, data).values())
     return len(found) > 1 and any(i is not None for i in found) and (
         any(i is None for i in found) or len({i["value"] for i in found}) > 1)

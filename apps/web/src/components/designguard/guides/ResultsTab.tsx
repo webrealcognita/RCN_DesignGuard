@@ -8,17 +8,18 @@ import EmptyState from "@/components/ui/EmptyState";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { tableSx } from "@/components/ui/TableScroll";
 import {
-  cellFilter, dgCall, DECISION_LABEL, FILTERS, guideCells, isDecided, isPlainMatch, reportUrl, RESULT_LABEL, RESULT_TONE, unitSuffix, type ResultFilter,
+  cellFilter, codeLabel, dgCall, DECISION_LABEL, isReportCode, FILTERS, guideCells, isDecided, isPlainMatch, reportUrl, RESULT_LABEL, RESULT_TONE, unitSuffix, type ResultFilter,
 } from "@/lib/dgGuides";
 import type { DgGuide } from "@/lib/dgTypes";
 import { Tag } from "../StatusTag";
 import DecidePanel from "./DecidePanel";
+import LocalDocuments from "./LocalDocuments";
 import { ConfirmDialog, GuideSelect, useGuideAction } from "./shared";
 
 export default function ResultsTab({
-  g, canDecide, userName,
+  g, canDecide, userName, canViewLibrary = false,
 }: {
-  g: DgGuide; canDecide: boolean; userName: string;
+  g: DgGuide; canDecide: boolean; userName: string; canViewLibrary?: boolean;
 }) {
   const [filter, setFilter] = useState<ResultFilter>("attention");
   const [open, setOpen] = useState<{ id: string; code: string } | null>(null);
@@ -59,7 +60,7 @@ export default function ResultsTab({
             {g.codes.length > 1 && (
               <GuideSelect
                 compact id="report-code" label="Report density code" value={reportCode} onChange={setReportCode}
-                options={[{ value: "", label: "All codes" }, ...g.codes.map((c) => ({ value: c, label: `${c} only` }))]}
+                options={[{ value: "", label: "All codes" }, ...g.codes.filter(isReportCode).map((c) => ({ value: c, label: `${codeLabel(g, c)} only` }))]}
               />
             )}
             <AppButton size="small" component="a" href={reportUrl(g.id, reportCode || undefined)} startIcon={<Icon name="download" size={14} />}>
@@ -93,7 +94,7 @@ export default function ResultsTab({
                       <Box sx={{ fontWeight: 700, color: "var(--heading)" }}>{c.r.item}</Box>
                       <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>{c.r.sub}</Box>
                     </td>
-                    <td>{c.code}</td>
+                    <td>{codeLabel(g, c.code)}</td>
                     <td>{c.r.values[c.code] || "—"}</td>
                     <td>{c.res!.rcodes == null ? "—" : `${c.res!.rcodes}${unitSuffix(c.res!.unit)}`}</td>
                     <td>
@@ -128,6 +129,7 @@ export default function ResultsTab({
           </TableScroll>
         )}
       </SectionCard>
+      <LocalDocuments g={g} canViewLibrary={canViewLibrary} />
       <ConfirmDialog
         open={bulk}
         title={`Accept ${plain} matching figure${plain === 1 ? "" : "s"}?`}

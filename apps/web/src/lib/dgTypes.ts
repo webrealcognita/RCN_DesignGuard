@@ -397,6 +397,28 @@ export type DgGuide = {
   edition?: number;
   editions?: { edition: number; uploaded_on: string | null; uploaded_by: string | null; changes?: number; decisions_kept?: number }[];
   edition_changes?: DgEditionChange[];
+  /** Label of a column that isn't a plain density code: a lot type ("R40-R60" -> "Cottage / Rear-Load Lots") or the
+   *  rule column of a text table ("ALL"). */
+  column_labels?: Record<string, string>;
+  /** Titles of tables in the PDF that couldn't be read as rows. */
+  tables_not_read?: string[];
+  /** GET /api/guides/{id} only: cells the R-Codes can't settle, by the local document each row cites. */
+  local_documents?: DgLocalDocuments;
+};
+
+export type DgLocalCell = { row_id: string; item: string; sub: string; code: string; status: GuideCellStatus; value: string | null };
+
+/** engine app/guide_sources.local_documents */
+export type DgLocalDocuments = {
+  documents: {
+    cited_as: string[];
+    source_id: string | null;
+    source: { id: string; title: string; issuer: string; edition: string; status: string; checked_on: string | null; checked_by: string | null; url: string | null } | null;
+    lot_specific: boolean;
+    cells: DgLocalCell[];
+  }[];
+  uncited: DgLocalCell[];
+  tables_not_read: string[];
 };
 
 export type DgEditionChange = {

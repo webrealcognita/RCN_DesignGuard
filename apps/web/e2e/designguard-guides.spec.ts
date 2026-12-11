@@ -70,9 +70,13 @@ test("reviewer uploads a guide, checks it, verifies the reference, decides and p
   await main.getByRole("button", { name: "Confirm rows" }).click();
   await expect(main.getByRole("heading", { name: "Check results" })).toBeVisible();
   await expect(main.getByRole("button", { name: /^Decide/ })).toHaveCount(0);
+  // What the R-Codes can't settle, by the local document each row cites (the fixture cites LPP 4.19).
+  await expect(main.getByRole("heading", { name: "Beyond the R-Codes" })).toBeVisible();
+  await expect(main.getByRole("region", { name: "Local documents" }).or(main.getByText("Every checked figure matches the R-Codes reference."))).toBeVisible();
 
   // Verify the reference
   await main.getByRole("link", { name: "Open the reference" }).click();
+  await expect(page).toHaveURL(/\/designguard\/guides\/reference/);
   await expect(main.getByRole("table")).toBeVisible();
   await main.getByRole("button", { name: "Verify reference library" }).click();
   const dialog = page.getByRole("dialog");

@@ -31,3 +31,15 @@ def make_cid_pdf(tmp: Path) -> Path:
         c.drawString(40, 800 - i * 14, "".join(f"(cid:{n})" for n in range(i, i + 12)))
     c.save()
     return path
+
+
+def make_tables_pdf(tmp: Path, tables: list[list[list[str]]], name: str = "tables.pdf") -> Path:
+    """Several tables in one PDF, each a list of rows (a title row first, as the real guides have)."""
+    path = tmp / name
+    flow = []
+    for rows in tables:
+        t = Table(rows)
+        t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.5, "black"), ("FONTSIZE", (0, 0), (-1, -1), 6)]))
+        flow.append(t)
+    SimpleDocTemplate(str(path), pagesize=landscape(A4)).build(flow)
+    return path

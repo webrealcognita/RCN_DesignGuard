@@ -73,8 +73,57 @@ def totals(guide: dict, only: str | None = None) -> dict:
     return t
 
 
-def guide_report_pdf(guide: dict, generated_by: str, ref: dict | None = None, code: str | None = None) -> bytes:
-    """The comparison report; `code` limits it to one density code (a short report for that code)."""
+def _register_text(doc: dict) -> str:
+    """How the source register holds a cited document."""
+    src = doc.get("source")
+    if doc.get("lot_specific"):
+        return "Lot-specific: check the plan for the lot"
+    if not doc.get("source_id"):
+        return "Not in the source register"
+    if not src:
+        return f"In the register ({doc['source_id']})"
+    state = (f"checked {_day(src.get('checked_on'))} by {src.get('checked_by') or '-'}" if src.get("checked_on")
+             else "not checked yet")
+    return f"{src.get('title')}, {src.get('issuer')}; edition: {src.get('edition')}; {src.get('status')}, {state}"
+
+
+def _local_section(local: dict, code: str | None, h2, small, cell, head) -> list:
+    """Cells the R-Codes can't settle, by the local document each row cites (guide_sources.local_documents)."""
+    def keep(cells):
+        return [c for c in cells if not code or c["code"] == code]
+
+    def where(cells):
+        return "; ".join(dict.fromkeys(f"{c['item']} - {c['sub']}".strip(" -") for c in cells))
+
+    out = [Paragraph("Beyond the R-Codes: local documents to check", h2),
+           _p("Cells the R-Codes reference can't settle (they differ, need judgement or are text checklist items), "
+              "grouped by the council or estate document each row cites. Check each against that document.", small)]
+    data = [[Paragraph(h, head) for h in ("Document cited", "Source register", "Cells", "Rows")]]
+    for d in local.get("documents", []):
+        cells = keep(d["cells"])
+        if cells:
+            data.append([_p("\n".join(d["cited_as"]), cell), _p(_register_text(d), cell), _p(len(cells), cell),
+                         _p(where(cells), cell)])
+    uncited = keep(local.get("uncited", []))
+    if uncited:
+        data.append([_p("No local document cited", cell), _p("The row cites only the R-Codes, or nothing", cell),
+                     _p(len(uncited), cell), _p(where(uncited), cell)])
+    if len(data) > 1:
+        t = Table(data, colWidths=[62 * mm, 78 * mm, 14 * mm, 119 * mm], repeatRows=1)
+        t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#B8C1CA")),
+                               ("BACKGROUND", (0, 0), (-1, 0), TEAL), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        out.append(t)
+    else:
+        out.append(_p("Every checked cell matches the R-Codes reference.", small))
+    out += [_p(f"Not read from the PDF: {title}. Check it against the PDF directly.", small)
+            for title in local.get("tables_not_read", [])]
+    return out
+
+
+def guide_report_pdf(guide: dict, generated_by: str, ref: dict | None = None, code: str | None = None,
+                     local: dict | None = None) -> bytes:
+    """The comparison report; `code` limits it to one density code (a short report for that code). `local`
+    (guide_sources.local_documents) adds the cells that need council or estate documents."""
     lib = (ref or rcodes_ref.load())["library"]
     verified = rcodes_ref.is_verified(ref)
     buf = io.BytesIO()
@@ -153,5 +202,7 @@ def guide_report_pdf(guide: dict, generated_by: str, ref: dict | None = None, co
     dt.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#B8C1CA")),
                             ("BACKGROUND", (0, 0), (-1, 0), TEAL), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
     s.append(dt)
+    if local is not None:
+        s += _local_section(local, code, h2, small, cell, head)
     doc.build(s, onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()

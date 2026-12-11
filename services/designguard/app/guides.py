@@ -78,23 +78,60 @@ def _readable(text: str) -> bool:
     return bool(text.strip()) and cid <= 0.3 * len(text)
 
 
+_RANGE_HEAD_RE = re.compile(r"\bR(\d+(?:\.\d+)?)\s*[–—-]\s*R(\d+(?:\.\d+)?)\b", re.I)
+
+
+def _range_columns(cells: list[str]) -> dict[int, tuple[str, str]]:
+    """Header of a lot-type table ("Cottage / Rear-Load Lots (7.5m–10.0m Frontage / R40–R60)"):
+    {column: (code range, label)}. Needs a "Compliance Item" first cell and at least two such columns."""
+    if not _HEADER_ITEM.match(cells[0] if cells else ""):
+        return {}
+    out = {}
+    for i, c in enumerate(cells):
+        m = _RANGE_HEAD_RE.search(c) if i >= 2 else None
+        if m:
+            label = re.sub(r"\s*/?\s*\)", ")", (c[:m.start()] + c[m.end():]).replace("( /", "("))
+            out[i] = (f"R{m.group(1)}-R{m.group(2)}", re.sub(r"\(\s*\)", "", label).strip(" /"))
+    return out if len(out) >= 2 else {}
+
+
+TEXT_COL = "ALL"   # the rule column of a text table (no density-code columns), e.g. a council's local-policy overrides
+_TABLE_TITLE_RE = re.compile(r"^Table\s+\d+\b", re.I)
+
+
 def extract(pdf_path: Path) -> dict:
-    """Rows from the guide's tables. Item, principle and reference carry down across merged (blank) cells."""
+    """Rows from the guide's tables. Item, principle and reference carry down across merged (blank) cells.
+    Columns are density codes, or lot types each covering a code range (kept as e.g. "R40-R60", with its label).
+    A text table ("Compliance Topic | Context | Key Rule | Action | Reference | Status") is read with its rule in one
+    column, TEXT_COL. A titled table whose header is neither is not read; its title is listed in `tables_not_read`."""
     with pdfplumber.open(str(pdf_path)) as pdf:
         text = "".join(pg.extract_text() or "" for pg in pdf.pages)
         if not _readable(text):
-            return {"readable": False, "codes": [], "rows": []}
-        codes, rows, cols = [], [], None
+            return {"readable": False, "codes": [], "rows": [], "column_labels": {}, "tables_not_read": []}
+        rows, cols, labels, skipped, title = [], None, {}, [], None
         for pno, page in enumerate(pdf.pages, start=1):
             for table in page.extract_tables():
                 carry = {"item": "", "principle": "", "reference": ""}
                 for raw in table:
                     cells = [_clean(c) for c in raw]
+                    if cells and _TABLE_TITLE_RE.match(cells[0]) and not any(cells[1:]):
+                        if title and title not in skipped and not any(r.get("table") == title for r in rows):
+                            skipped.append(title)
+                        title, cols = cells[0], None   # a new table: its own header sets the columns
+                        continue
+                    ranged = _range_columns(cells)
+                    if ranged:
+                        cols = {i: code for i, (code, _) in ranged.items()}
+                        labels.update({code: label for code, label in ranged.values() if label})
+                        continue
                     found = {i: norm_code(CODE_RE.search(c).group(0)) for i, c in enumerate(cells)
                              if i >= 2 and CODE_RE.match(c)}
                     if found and not any(re.search(r"\d+(\.\d+)?\s*(m|mm|m²|m2|%)\b", c) for c in cells):
                         cols = found
-                        codes = codes + [c for c in found.values() if c not in codes]
+                        continue
+                    if len(cells) >= 4 and _HEADER_ITEM.match(cells[0]) and cols is None:
+                        cols = {2: TEXT_COL}
+                        labels[TEXT_COL] = cells[2] or "Rule"
                         continue
                     if not cols or len(cells) <= max(cols) or not any(cells[i] for i in cols):
                         continue
@@ -108,12 +145,17 @@ def extract(pdf_path: Path) -> dict:
                     carry = {"item": item, "principle": principle or carry["principle"],
                              "reference": reference or carry["reference"]}
                     sub = cells[1] if min(cols) > 1 else ""
-                    rows.append({"id": f"r{len(rows) + 1}", "item": item, "sub": sub, "key": key_for(item, sub),
+                    text_row = TEXT_COL in cols.values()
+                    rows.append({"id": f"r{len(rows) + 1}", "item": item, "sub": sub,
+                                 "key": None if text_row else key_for(item, sub),
                                  "values": {code: (cells[i] or None) for i, code in cols.items()},
                                  "principle": principle, "reference": reference, "guide_status": tail[2],
-                                 "page": pno, "results": {}, "review": {}})
-    return {"readable": True, "codes": codes, "rows": rows}
-
+                                 "page": pno, "table": title, "results": {}, "review": {}})
+        if title and title not in skipped and not any(r.get("table") == title for r in rows):
+            skipped.append(title)
+    codes = list(dict.fromkeys(c for r in rows for c in r["values"]))
+    return {"readable": True, "codes": codes, "rows": rows, "column_labels": {c: labels[c] for c in codes if c in labels},
+            "tables_not_read": skipped}
 
 # ---------------------------------------------------------------- storage
 def _path(guide_id: str) -> Path:
@@ -306,7 +348,7 @@ def new_edition(guide_id: str, pdf_bytes: bytes, by: str) -> dict:
     tmp.replace(pdf_path(guide_id))
     now = datetime.now().isoformat(timespec="seconds")
     history = g.get("editions") or [{"edition": 1, "uploaded_on": g.get("uploaded_on"), "uploaded_by": None}]
-    g.update(rows=new["rows"], codes=new["codes"], readable=True, edition=edition + 1,
+    g.update(rows=new["rows"], codes=new["codes"], column_labels=new["column_labels"], tables_not_read=new["tables_not_read"], readable=True, edition=edition + 1,
              editions=history + [{"edition": edition + 1, "uploaded_on": now, "uploaded_by": by,
                                   "changes": len(changes), "decisions_kept": kept}],
              edition_changes=changes, changed_cells=changed, rows_confirmed_by=None, rows_confirmed_on=None)
@@ -341,7 +383,11 @@ def confirm_rows(guide_id: str, rows: list[dict], by: str) -> dict:
 
 # ---------------------------------------------------------------- comparison
 _NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
-_SOURCE_RE = re.compile(r"\bLPP\b|\bLDP\b|Local Development Plan|Design Guideline|Design Essential|R-?MD|Structure Plan", re.I)
+# Citations of a council or estate instrument (scheme, local policy, estate plan, covenant): a figure that differs
+# from the R-Codes under one of these needs that document checked, not a correction.
+_SOURCE_RE = re.compile(r"\bLPP\b|\bLDP\b|Local Development Plan|Design Guideline|Design Essential|R-?MD|Structure Plan|"
+                        r"\bTPS\b|\bDPS\b|\bLPS\b|Planning Scheme|Local Planning Policy|\bPLN\s?\d|Crossover Spec|Covenant",
+                        re.I)
 _TRANSITIONAL_RE = re.compile(r"section 4|transitional", re.I)
 TOLERANCE = 0.001
 
@@ -457,6 +503,13 @@ def _compare_figure(row: dict, code: str, key: str | None, reference: str, parse
                        "Part C, which differ here. Set the guide's dwelling type in Edit details, or check the row "
                        "against the part for its dwelling type.")
         return res
+    if ref is None and "-R" in code:
+        known = [(c, i["value"]) for c, i in rcodes_ref.spread(key, code, data=ref_data, dwelling=dwelling,
+                                                               **_conditions(row)) if i]
+        if len({v for _, v in known}) > 1:
+            res["note"] = ("The column covers several codes whose R-Codes figures differ ("
+                           + ", ".join(f"{c} {v:g}" for c, v in known) + "); check it per lot code.")
+            return res
     if ref is None:
         if key == "primary_garden_area_min_m2":
             res["note"] = "Depends on site area band (Table 1.1a), not density code."
@@ -681,6 +734,7 @@ _HEIGHT_KEYS = ("building_height_pitched_m", "building_height_skillion_concealed
 
 
 def _rule(g: dict, row: dict, code: str, key: str, value: float, d: dict, validated: bool) -> dict:
+    from . import rcodes_ref
     from .measures import label, unit
 
     measure, typ, _ = PUBLISH_MAP[key]
@@ -692,7 +746,7 @@ def _rule(g: dict, row: dict, code: str, key: str, value: float, d: dict, valida
             "measure": measure, "value": value, "severity": "high",
             "clause": f"{row.get('reference') or g['name']}{src}" + (f"; {d['citation']}" if d.get("citation") else ""),
             "corrective_action": f"Bring the {label(measure).lower()} to {word} {value:g}{unit(measure)}.",
-            "applies_when": {"density_code": [code]}, "validated": validated,
+            "applies_when": {"density_code": rcodes_ref.codes_in(code) if "-R" in code else [code]}, "validated": validated,
             "validated_by": d["by"] if validated else None, "validated_on": d["on"] if validated else None,
             "source_cell": [row["id"], code], "guide": g["id"]}
 

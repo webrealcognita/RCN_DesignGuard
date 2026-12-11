@@ -8,7 +8,7 @@ import AppButton from "@/components/ui/AppButton";
 import { fieldSx } from "@/components/ui/fields";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
-import { dgCall, keyLabel } from "@/lib/dgGuides";
+import { codeLabel, dgCall, keyLabel } from "@/lib/dgGuides";
 import type { DgGuide, DgGuideRow } from "@/lib/dgTypes";
 import { GuideSelect, useGuideAction } from "./shared";
 
@@ -109,7 +109,7 @@ export default function RowsTab({
           <Box component="span" aria-hidden>·</Box>
           <Box component="span"><b style={{ color: "var(--text)" }}>{linked}</b> linked to an R-Codes figure</Box>
           <Box component="span" aria-hidden>·</Box>
-          <Box component="span">Codes: {g.codes.join(", ")}</Box>
+          <Box component="span">Columns: {g.codes.map((c) => codeLabel(g, c)).join(", ")}</Box>
         </Box>
         <Box component="ol" aria-label="Guide rows" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.5 }}>
           {g.rows.map((r, i) => {
@@ -163,15 +163,15 @@ export default function RowsTab({
                     )}
                   </Field>
                   <Box sx={{ gridColumn: "1 / -1", display: "grid", gap: 1.25, gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))" }}>
-                    {g.codes.map((c) => (
-                      <Field key={c} label={c}>
+                    {g.codes.filter((c) => c in r.values).map((c) => (
+                      <Field key={c} label={codeLabel(g, c)}>
                         {!(c in r.values) ? (
                           <ReadValue>{""}</ReadValue>
                         ) : edit ? (
                           <OutlinedInput
                             multiline minRows={1} value={e.values[c] ?? ""} sx={areaSx}
                             onChange={(ev) => patch(r.id, { values: { ...e.values, [c]: oneLine(ev.target.value) } })}
-                            inputProps={{ "aria-label": `${r.item} ${r.sub} ${c}`.replace(/\s+/g, " ").trim(), maxLength: 40 }}
+                            inputProps={{ "aria-label": `${r.item} ${r.sub} ${c}`.replace(/\s+/g, " ").trim(), maxLength: 300 }}
                           />
                         ) : (
                           <ReadValue>{r.values[c]}</ReadValue>

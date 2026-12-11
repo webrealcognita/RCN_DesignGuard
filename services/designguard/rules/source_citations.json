@@ -1,0 +1,11 @@
+[
+  {"source_id": "armadale-tps4", "guide": "armadale", "match": "\\bTPS\\s*4\\b|Town Planning Scheme No\\.?\\s*4"},
+  {"source_id": "armadale-pln-3-1", "guide": "armadale", "match": "\\bPLN\\s*3\\.1\\b"},
+  {"source_id": "armadale-crossover-specs", "guide": "armadale", "match": "Crossover Spec"},
+  {"source_id": "rockingham-tps2", "guide": "rockingham", "match": "\\bTPS\\s*2\\b|Town Planning Scheme No\\.?\\s*2"},
+  {"source_id": "rockingham-lpp-3-3-22", "guide": "rockingham", "match": "\\bLPP\\s*3\\.3\\.22\\b"},
+  {"source_id": "rockingham-crossover-specs", "guide": "rockingham", "match": "Crossover Spec"},
+  {"source_id": "wanneroo-lpp-3-1", "guide": "wanneroo", "match": "\\bLPP\\s*3\\.1\\b"},
+  {"source_id": "wanneroo-lpp-4-19", "guide": "wanneroo", "match": "\\bLPP\\s*4\\.19\\b"},
+  {"source_id": "stockland-wa-design-essentials", "guide": "stockland", "match": "Design Essentials"}
+]

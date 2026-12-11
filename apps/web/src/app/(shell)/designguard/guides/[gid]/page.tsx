@@ -49,6 +49,7 @@ export default async function GuidePage({ params, searchParams }: { params: { gi
           refVerified={data.ref.verified}
           canVerify={can(s, "designguard.guide.verify")}
           canPublish={can(s, "designguard.guide.publish")}
+          canViewLibrary={can(s, "designguard.library.view")}
           userName={s.name}
           initialTab={tab ?? (data.g.rows.some((r) => Object.keys(r.results ?? {}).length) ? "results" : "rows")}
         />
