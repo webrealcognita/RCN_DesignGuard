@@ -111,6 +111,12 @@ test("reviewer uploads a guide, checks it, verifies the reference, decides and p
   await expect(main.getByText(/Edition 2 uploaded .*: 1 figure\(s\) changed/)).toBeVisible({ timeout: 60_000 });
   await expect(main.getByText(/Changed: Street Setbacks – Primary Street \(R60\) 3\.0m → blank/)).toBeVisible();
   await expect(main.getByText(/^Edition 2 ·/)).toBeVisible();
+  // The new edition's rows need confirming again: the later tabs lock until then.
+  await expect(main.getByRole("tab", { name: /Publish: locked/ })).toBeDisabled();
+  await expect(main.getByRole("status", { name: "Next step" })).toContainText("Step 1 of 3: confirm the rows");
+  await main.getByRole("tab", { name: /Rows/ }).click();
+  await main.getByRole("button", { name: "Confirm rows" }).click();
+  await expect(main.getByRole("tab", { name: /Publish$/ })).toBeEnabled({ timeout: 30_000 });
 });
 
 test("drafter sees guides without any write control", async ({ page }) => {

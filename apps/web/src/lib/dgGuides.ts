@@ -69,6 +69,37 @@ export function guideCells(g: Pick<DgGuide, "rows">): GuideCell[] {
 
 export const isDecided = (c: GuideCell) => !!c.dec?.decision;
 
+export type GuideStepTab = "rows" | "results" | "publish";
+
+/** Guide flow: confirm rows (the check runs with it) -> decide each figure -> publish. Why a tab can't open yet. */
+export function guideLocks(g: Pick<DgGuide, "rows" | "rows_confirmed_by">): Record<GuideStepTab, string | null> {
+  const rows = g.rows_confirmed_by ? null : "Confirm the rows first";
+  const decided = guideCells(g).some((c) => c.res && isDecided(c));
+  return { rows: null, results: rows, publish: rows ?? (decided ? null : "Decide at least one figure first") };
+}
+
+/** The one thing to do next on a guide, with the tab it happens on (null when there is nothing left to do). */
+export function guideNext(
+  g: Pick<DgGuide, "rows" | "rows_confirmed_by" | "published_on" | "changed_cells" | "edition">,
+  refVerified: boolean,
+): { tab: GuideStepTab | null; title: string; text: string } {
+  if (!g.rows_confirmed_by) {
+    return { tab: "rows", title: "Step 1 of 3: confirm the rows", text: "Compare each row with the table in the guide PDF, correct anything read wrongly, then confirm. The check against the R-Codes runs with it." };
+  }
+  const checked = guideCells(g).filter((c) => c.res);
+  const left = checked.filter((c) => !isDecided(c)).length;
+  if (!refVerified) {
+    return { tab: "results", title: "Step 2 of 3: verify the reference, then decide", text: "A reviewer verifies the R-Codes reference library first (Open the reference), then decides each figure." };
+  }
+  if (left) {
+    return { tab: "results", title: `Step 2 of 3: decide each figure (${left} left)`, text: "Accept, correct or mark each figure not applicable. Download the comparison report (PDF) to check it with the compliance team." };
+  }
+  if (!g.published_on || g.changed_cells.length) {
+    return { tab: "publish", title: "Step 3 of 3: publish the verified rules", text: "Publishing makes the decided figures rules. Jobs with this council or estate are then checked against them." };
+  }
+  return { tab: null, title: "Rules published", text: `Edition ${g.edition ?? 1} is in use on drawings. To correct the guide, upload a new edition.` };
+}
+
 /** Undecided cells "Accept all matches" takes: plain matches whose guide text adds nothing (mirrors the engine). */
 export const isPlainMatch = (c: GuideCell) => c.res?.status === "match" && !c.res.extra && !isDecided(c);
 

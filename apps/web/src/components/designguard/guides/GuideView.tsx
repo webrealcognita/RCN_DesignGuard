@@ -6,8 +6,9 @@ import NextLink from "next/link";
 import { useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import KpiTile from "@/components/ui/KpiTile";
-import { guideCells, isDecided } from "@/lib/dgGuides";
+import { guideCells, guideLocks, guideNext, isDecided } from "@/lib/dgGuides";
 import type { DgGuide } from "@/lib/dgTypes";
+import NextStepBanner from "../NextStepBanner";
 import GuideHeader from "./GuideHeader";
 import PublishTab from "./PublishTab";
 import ResultsTab from "./ResultsTab";
@@ -22,7 +23,10 @@ export default function GuideView({
   g: DgGuide; states: Record<string, string>; keys: string[]; refVerified: boolean;
   canVerify: boolean; canPublish: boolean; userName: string; initialTab: GuideTab;
 }) {
-  const [tab, setTab] = useState<GuideTab>(initialTab);
+  const [picked, setTab] = useState<GuideTab>(initialTab);
+  const locks = guideLocks(g);
+  const next = guideNext(g, refVerified);
+  const tab: GuideTab = locks[picked] ? "rows" : picked;
   const cells = guideCells(g);
   const checked = cells.filter((c) => c.res);
   const count = (s: string) => checked.filter((c) => c.res!.status === s).length;
@@ -58,17 +62,26 @@ export default function GuideView({
             <KpiTile label="Decided" value={`${decided}/${checked.length}`} />
           </Box>
 
+          <NextStepBanner
+            title={next.title}
+            text={next.text}
+            actionLabel={next.tab && next.tab !== tab ? `Go to ${TABS.find(([k]) => k === next.tab)![1]}` : undefined}
+            onAction={() => next.tab && setTab(next.tab)}
+          />
+
           <Box role="tablist" aria-label="Guide sections" sx={{ display: "flex", gap: 0.5, overflowX: "auto", borderBottom: "1px solid var(--border)" }}>
-            {TABS.map(([k, l]) => (
+            {TABS.map(([k, l], i) => (
               <Box
                 key={k} component="button" type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="guide-panel" onClick={() => setTab(k)}
+                disabled={!!locks[k]} title={locks[k] ?? undefined} aria-label={locks[k] ? `${i + 1}. ${l}: locked. ${locks[k]}` : undefined}
                 sx={{
+                  "&:disabled": { cursor: "not-allowed", opacity: 0.5 },
                   appearance: "none", background: "none", border: 0, cursor: "pointer", px: 2, py: 1.25, fontSize: 14.5, fontWeight: 700, whiteSpace: "nowrap",
                   color: tab === k ? "var(--link)" : "var(--muted)", borderBottom: "2px solid", borderColor: tab === k ? "var(--teal)" : "transparent", mb: "-1px",
                   fontFamily: "inherit", "&:hover": { color: "var(--heading)" }, "&:focus-visible": { outline: "2px solid var(--teal)", outlineOffset: -2 },
                 }}
               >
-                {l}
+                {i + 1}. {l}
               </Box>
             ))}
           </Box>

@@ -3,11 +3,12 @@
 import Box from "@mui/material/Box";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { isStepKey, stepState, type StepKey } from "@/lib/dgSteps";
+import { isStepKey, stepState, STEPS, type StepKey } from "@/lib/dgSteps";
 import type { DgMeta, DgProject, DgResolvedMeasure, DgRuleRow } from "@/lib/dgTypes";
 import DetailsStep, { type JobFacts } from "./DetailsStep";
 import DrawingsStep from "./DrawingsStep";
 import MeasurementsStep from "./MeasurementsStep";
+import NextStepBanner from "./NextStepBanner";
 import OutcomeBanner from "./OutcomeBanner";
 import ReportStep from "./ReportStep";
 import ResultsStep from "./ResultsStep";
@@ -36,7 +37,10 @@ export default function Workspace({
   // The default step is worked out once per visit: saving or uploading (router.refresh) never moves the user on.
   const [landing] = useState(state.step);
   const requested = params.get("step");
-  const step: StepKey = isStepKey(requested) ? requested : landing;
+  // A step whose earlier steps aren't done can't be opened (link, Back/Forward or typed URL): show the right one.
+  const wanted: StepKey = isStepKey(requested) ? requested : landing;
+  const step: StepKey = state.locked[wanted] ? state.step : wanted;
+  const nextLabel = STEPS.find((s) => s.key === state.next.step)?.label;
 
   const select = useCallback((k: StepKey) => {
     const url = new URL(window.location.href);
@@ -53,6 +57,12 @@ export default function Workspace({
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
       <Stepper state={state} current={step} outcome={results?.outcome} onSelect={select} />
+      <NextStepBanner
+        title={state.next.title}
+        text={state.next.text}
+        actionLabel={state.next.step !== step ? `Go to ${nextLabel}` : undefined}
+        onAction={() => select(state.next.step)}
+      />
       {results && (step === "details" || step === "drawings" || step === "measurements") && <OutcomeBanner results={results} />}
 
       {step === "details" && (

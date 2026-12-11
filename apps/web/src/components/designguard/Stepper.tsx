@@ -86,6 +86,7 @@ export default function Stepper({
           const reached = done || cur;
           const sub = state.sub[key];
           const tone = done ? state.tone[key] : null;
+          const lock = cur ? null : state.locked[key];
           return (
             <Box
               component="li"
@@ -105,12 +106,14 @@ export default function Stepper({
               }}
             >
               <Box
-                component="a"
-                href={`?step=${key}`}
-                onClick={click(key)}
+                component={lock ? "span" : "a"}
+                href={lock ? undefined : `?step=${key}`}
+                onClick={lock ? undefined : click(key)}
+                role={lock ? "link" : undefined}
+                aria-disabled={lock ? true : undefined}
                 aria-current={cur ? "step" : undefined}
-                aria-label={`${label}: ${sub}`}
-                title={`${label}: ${sub}`}
+                aria-label={lock ? `${label}: locked. ${lock}` : `${label}: ${sub}`}
+                title={lock ? `${label}: ${lock}` : `${label}: ${sub}`}
                 sx={{
                   flex: "none", display: "flex", alignItems: "center", gap: 1.25, py: 1, pl: 1, pr: 1.75, borderRadius: "12px",
                   color: "var(--muted)", textDecoration: "none", cursor: "pointer", scrollSnapAlign: "center",
@@ -123,6 +126,7 @@ export default function Stepper({
                     boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--link) 28%, transparent)",
                     "&:hover": { bgcolor: "color-mix(in srgb, var(--link) 11%, transparent)" },
                   }),
+                  ...(lock && { opacity: 0.5, cursor: "not-allowed", "&:hover": { bgcolor: "transparent" }, "&:active": { transform: "none" } }),
                   [NARROW]: { pr: 1.25 },
                   [COMPACT]: { p: 0.5, gap: 0, borderRadius: "50%", ...(cur && { bgcolor: "transparent", boxShadow: "none" }) },
                 }}
@@ -148,7 +152,7 @@ export default function Stepper({
                     }),
                   }}
                 >
-                  {tone ? <Icon name={TONE_ICON[tone]} size={16} strokeWidth={2.6} /> : done && !cur ? <Icon name="check" size={16} strokeWidth={2.8} /> : i + 1}
+                  {tone ? <Icon name={TONE_ICON[tone]} size={16} strokeWidth={2.6} /> : done && !cur ? <Icon name="check" size={16} strokeWidth={2.8} /> : lock ? <Icon name="lock" size={14} strokeWidth={2.4} /> : i + 1}
                 </Box>
                 <Box
                   component="span"

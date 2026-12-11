@@ -82,6 +82,32 @@ describe("stepState", () => {
   });
 });
 
+describe("step locks and the next step", () => {
+  test("each step opens only once the one before it is done", () => {
+    expect(stepState(null).locked).toEqual({
+      details: null, drawings: "Save the property details first", measurements: "Save the property details first",
+      results: "Save the property details first", report: "Save the property details first",
+    });
+    expect(stepState(project()).locked).toMatchObject({ drawings: null, measurements: "Upload drawings first", report: "Upload drawings first" });
+    expect(stepState(project({ files: [file("a")] })).locked).toMatchObject({ measurements: null, results: null, report: "Run the check first" });
+    expect(Object.values(stepState(project({ files: [file("a")], results: results("ACTION_REQUIRED") })).locked).every((v) => v === null)).toBe(true);
+  });
+
+  test("the next step follows the flow up to the ready-for-issue sign-off", () => {
+    expect(stepState(null).next.step).toBe("details");
+    expect(stepState(project()).next.step).toBe("drawings");
+    expect(stepState(project({ files: [file("a")] })).next.step).toBe("measurements");
+    const breach = stepState(project({ files: [file("a")], results: results("ACTION_REQUIRED") })).next;
+    expect([breach.step, breach.title]).toEqual(["results", "Step 4 of 5: work through the findings"]);
+    const action = { status: "Open" } as DgProject["actions"][number];
+    expect(stepState(project({ files: [file("a")], results: results("NO_BREACHES"), actions: [action] })).next.title)
+      .toBe("Step 4 of 5: close the tracked actions");
+    const clear = stepState(project({ files: [file("a")], results: results("NO_BREACHES") })).next;
+    expect([clear.step, clear.title]).toEqual(["report", "Step 5 of 5: sign off for issue"]);
+    expect(clear.text).not.toMatch(/\bcompliant\b/i);
+  });
+});
+
 describe("Stepper", () => {
   test("an Action required outcome marks Results with the fail colour, not the done gradient", () => {
     const state = stepState(project({ files: [file("a")], results: results("ACTION_REQUIRED") }));
@@ -96,7 +122,9 @@ describe("Stepper", () => {
     const state = stepState(project({ files: [file("a")] }));
     const html = renderToStaticMarkup(createElement(Stepper, { state, current: "drawings", onSelect: () => undefined }));
     const hrefs = [...html.matchAll(/href="\?step=(\w+)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(["details", "drawings", "measurements", "results", "report"]);
+    expect(hrefs).toEqual(["details", "drawings", "measurements", "results"]); // Report is locked until the check runs
+    expect(html).toContain('aria-label="Report: locked. Run the check first"');
+    expect(html).toContain('aria-disabled="true"');
     const current = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]).filter((a) => a.includes('aria-current="step"'));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="?step=drawings"');

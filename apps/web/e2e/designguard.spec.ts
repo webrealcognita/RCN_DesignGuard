@@ -15,6 +15,11 @@ const SHOTS = "test-results/screens/task-2";
 const workspace = (ref: string, step?: string) => `/jobs/${ref}/designguard${step ? `?step=${step}` : ""}`;
 
 async function uploadInWorkspace(page: Page, ref: string): Promise<void> {
+  // Step 1 first: Drawings stays locked until the job's details are saved.
+  if (!(await (await page.request.get(`/api/jobs/${ref}/designguard`)).json()).project) {
+    const put = await page.request.put(`/api/jobs/${ref}/designguard`, { data: { council: "", estate: "", client: "", overlays: [] } });
+    expect(put.ok()).toBe(true);
+  }
   await page.goto(workspace(ref, "drawings"));
   await page.getByLabel("Upload drawings (PDF or DXF)").setInputFiles(DRAWING);
   await expect(page.getByRole("link", { name: DRAWING_NAME })).toBeVisible();
@@ -373,8 +378,12 @@ test("changing details clears results and Results says Not run yet", async ({ pa
   await main.getByRole("link", { name: /^Results/ }).click();
   await expect(main.getByRole("heading", { name: "Not run yet" })).toBeVisible();
   await expect(main.getByRole("button", { name: "Run assessment" })).toBeVisible();
-  await main.getByRole("link", { name: /^Report/ }).click();
-  await expect(main.getByText("Run the assessment first")).toBeVisible();
+  // Report is locked until the check runs again; the next-step banner says what to do.
+  const report = main.getByRole("link", { name: "Report: locked. Run the check first" });
+  await expect(report).toHaveAttribute("aria-disabled", "true");
+  await page.goto(workspace(VIC, "report"));
+  // A typed URL lands on the furthest open step, with the next step named.
+  await expect(main.getByRole("status", { name: "Next step" })).toContainText("Step 3 of 5: check the measurements");
   await expect(main.getByRole("link", { name: "Open PDF report" })).toHaveCount(0);
 });
 
