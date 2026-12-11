@@ -10,20 +10,49 @@ export function assertSeedPassword(pw: string | undefined): string {
   return pw;
 }
 
+/**
+ * Team roles follow the DesignGuard flow (guide -> drawings -> findings -> sign-off):
+ * - Drafting Team: uploads drawings, runs the check, fixes drawings in new revisions, tracks actions.
+ * - Design Manager: creates jobs, uploads and checks compliance guides (rows, decisions, new editions),
+ *   proposes rule changes.
+ * - QA Reviewer: verifies the R-Codes reference, publishes guide rules, validates rule changes (never their own),
+ *   closes actions with a sign-off and signs off revisions as ready for issue.
+ * The "reviewer" key (all permissions) is the administrator account the automated tests use.
+ */
 const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
-  { key: "reviewer", name: "Reviewer", permissions: PERMISSION_KEYS },
+  { key: "reviewer", name: "Administrator", permissions: PERMISSION_KEYS },
   {
     key: "drafter",
     name: "Drafter",
     permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.rules.edit", "qg.view"],
   },
   { key: "estimator", name: "Estimator", permissions: ["jobs.view"] },
+  {
+    key: "drafting-team",
+    name: "Drafting Team",
+    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view"],
+  },
+  {
+    key: "design-manager",
+    name: "Design Manager",
+    permissions: ["jobs.view", "jobs.create", "audit.view", "designguard.view", "designguard.assess",
+      "designguard.guide.verify", "designguard.rules.edit", "qg.view"],
+  },
+  {
+    key: "qa-reviewer",
+    name: "QA Reviewer",
+    permissions: ["jobs.view", "audit.view", "designguard.view", "designguard.assess", "designguard.guide.verify",
+      "designguard.guide.publish", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff"],
+  },
 ];
 
 const USERS = [
   { email: "reviewer@rcn.test", name: "Riley Reviewer (training)", role: "reviewer" },
   { email: "drafter@rcn.test", name: "Dana Drafter (training)", role: "drafter" },
   { email: "estimator@rcn.test", name: "Eli Estimator (training)", role: "estimator" },
+  { email: "drafting@rcn.test", name: "Drew Drafting (training)", role: "drafting-team" },
+  { email: "manager@rcn.test", name: "Morgan Manager (training)", role: "design-manager" },
+  { email: "qa@rcn.test", name: "Quinn QA Reviewer (training)", role: "qa-reviewer" },
 ];
 
 /** Demo jobs A1-0101-26 .. A1-0107-26; the drawings come from services/designguard/samples/demo (see scripts/demoLoad.ts). */
@@ -65,7 +94,7 @@ export async function seed(db: PrismaClient, password: string): Promise<void> {
     const passwordHash = await hashPassword(password);
     await db.user.upsert({
       where: { email: u.email },
-      update: { name: u.name, roleId: roleIds[u.role], passwordHash, active: true },
+      update: { roleId: roleIds[u.role], passwordHash, active: true }, // keeps a name changed on the profile page
       create: { email: u.email, name: u.name, roleId: roleIds[u.role], passwordHash },
     });
   }
