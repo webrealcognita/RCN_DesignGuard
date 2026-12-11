@@ -45,21 +45,47 @@ def _footprint_from_schedule(text: str) -> bool:
     return bool(_GROUND.search(block) and not _UPPER.search(block))
 
 
+def _searches(text: str) -> list[tuple[str, str]]:
+    out = [(key, m["pattern"]) for key, m in MEASURES.items()]
+    return out + ([("building_footprint_m2", _SCHEDULE_TOTAL)] if _footprint_from_schedule(text) else [])
+
+
+def _ocr_measures(lines: list[dict], text: str, page_no: int, found: dict) -> None:
+    """Measurements on a page read by OCR, each located at its OCR line and marked `ocr` (never confirmed alone)."""
+    req_achieved = bool(_REQ_ACHIEVED.search(text))
+    for key, pattern in _searches(text):
+        for ln in lines:
+            for mt in re.finditer(pattern, ln["text"], re.I):
+                try:
+                    vals = _values(mt.groups(), req_achieved)
+                except (ValueError, TypeError, IndexError):
+                    continue
+                for val in vals:
+                    found[key].append({"value": val, "page": page_no, "text": mt.group(0), "ocr": True,
+                                       "bbox": [ln["x0"], ln["top"], ln["x1"], ln["bottom"]]})
+
+
 def extract_pdf(path: Path) -> dict:
     import pdfplumber
 
-    page_text, found, sizes, warnings = [], {k: [] for k in MEASURES}, [], []
+    from . import ocr
+
+    page_text, found, sizes, warnings, ocr_pages = [], {k: [] for k in MEASURES}, [], [], []
     with pdfplumber.open(str(path)) as pdf:
         for i, page in enumerate(pdf.pages, start=1):
             sizes.append([float(page.width), float(page.height)])
             text = page.extract_text() or ""
+            if not text.strip() and ocr.available():   # a scanned sheet: read it from the page image
+                lines = ocr.lines(page)
+                text = ocr.page_text(lines)
+                page_text.append(text)
+                ocr_pages.append(i)
+                _ocr_measures(lines, text, i, found)
+                continue
             page_text.append(text)
             req_achieved = bool(_REQ_ACHIEVED.search(text))
             seen = set()
-            searches = [(key, m["pattern"]) for key, m in MEASURES.items()]
-            if _footprint_from_schedule(text):
-                searches.append(("building_footprint_m2", _SCHEDULE_TOTAL))
-            for key, pattern in searches:
+            for key, pattern in _searches(text):
                 for hit in page.search(pattern, regex=True, case=False, return_chars=False):
                     try:
                         vals = _values(hit["groups"], req_achieved)
@@ -72,11 +98,16 @@ def extract_pdf(path: Path) -> dict:
                     for val in vals:
                         found[key].append({"value": val, "page": i, "text": hit["text"],
                                            "bbox": [hit["x0"], hit["top"], hit["x1"], hit["bottom"]]})
+    if ocr_pages:
+        warnings.append(f"Page{'s' if len(ocr_pages) > 1 else ''} {', '.join(map(str, ocr_pages))} read by OCR (no text "
+                        "layer). OCR can misread figures, so checks on them show VERIFY: confirm each figure by "
+                        "entering it as a manual measurement.")
     if not any(t.strip() for t in page_text):
-        warnings.append("No extractable text found - this may be a scanned drawing. OCR is not supported in v0.1; "
-                        "enter measurements manually.")
+        warnings.append("No extractable text found - this may be a scanned drawing"
+                        + (" that OCR could not read" if ocr_pages else " (OCR is not installed)")
+                        + "; enter measurements manually.")
     return {"pages": len(page_text), "page_text": page_text, "page_sizes": sizes,
-            "measures": found, "warnings": warnings}
+            "measures": found, "warnings": warnings, "ocr_pages": ocr_pages}
 
 
 def extract_dxf(path: Path) -> dict:

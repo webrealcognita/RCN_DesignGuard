@@ -5,6 +5,8 @@ pdfplumber>=0.11
 pypdf>=4.0
 reportlab>=4.0
 ezdxf>=1.1
+# OCR for pages with no text layer (scanned drawings, cid-font guides); runs locally, models ship in the wheel
+rapidocr-onnxruntime>=1.2
 # RCN AI Quality Gate (quality_gate/)
 pymupdf>=1.24
 httpx>=0.27

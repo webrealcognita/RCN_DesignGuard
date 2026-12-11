@@ -42,6 +42,14 @@ def _clean_tables(_migrated_test_db):
     db.truncate_all()
 
 
+@pytest.fixture(autouse=True)
+def _no_ocr(monkeypatch):
+    """The OCR model is slow and machine-dependent: tests run without it unless they fake it (tests/test_ocr.py)."""
+    from app import ocr
+
+    monkeypatch.setattr(ocr, "available", lambda: False)
+
+
 ALL_DG_PERMS = ["jobs.view", "designguard.view", "designguard.assess", "designguard.action.signoff",
                 "designguard.guide.verify", "designguard.guide.publish", "designguard.rules.edit",
                 "designguard.rules.validate", "designguard.library.view", "designguard.accuracy.run"]

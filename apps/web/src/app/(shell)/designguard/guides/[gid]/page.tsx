@@ -5,6 +5,7 @@ import GuideView, { type GuideTab } from "@/components/designguard/guides/GuideV
 import NoAccess from "@/components/NoAccess";
 import { requireSession } from "@/lib/auth/session";
 import { EngineError, engineJson } from "@/lib/designguard";
+import { comparesWithReference } from "@/lib/dgGuides";
 import { actingUser } from "@/lib/engine";
 import { can } from "@/lib/permissions";
 import type { DgGuide, DgMeta, DgReference } from "@/lib/dgTypes";
@@ -46,7 +47,7 @@ export default async function GuidePage({ params, searchParams }: { params: { gi
           g={data.g}
           states={data.states}
           keys={Array.from(new Set(data.ref.items.map((i) => i.key)))}
-          refVerified={data.ref.verified}
+          refVerified={data.ref.verified || !comparesWithReference(data.g)}
           canVerify={can(s, "designguard.guide.verify")}
           canPublish={can(s, "designguard.guide.publish")}
           canViewLibrary={can(s, "designguard.library.view")}

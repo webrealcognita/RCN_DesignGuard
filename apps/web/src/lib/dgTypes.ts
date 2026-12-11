@@ -402,6 +402,8 @@ export type DgGuide = {
   column_labels?: Record<string, string>;
   /** Titles of tables in the PDF that couldn't be read as rows. */
   tables_not_read?: string[];
+  /** The PDF has no text layer and was read by OCR: every row needs checking against the PDF. */
+  ocr?: boolean;
   /** GET /api/guides/{id} only: cells the R-Codes can't settle, by the local document each row cites. */
   local_documents?: DgLocalDocuments;
 };

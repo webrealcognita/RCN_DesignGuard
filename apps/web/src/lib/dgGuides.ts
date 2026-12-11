@@ -162,6 +162,9 @@ export function codeLabel(g: Pick<DgGuide, "column_labels">, code: string): stri
   return label ? `${range} · ${label}` : range;
 }
 
+/** Only WA guides are checked against a reference (R-Codes Volume 1); others don't wait for it to be verified. */
+export const comparesWithReference = (g: Pick<DgGuide, "state">) => (g.state || "WA") === "WA";
+
 /** Columns the report can be limited to (the proxy forwards only these): density codes, code ranges, and zones or
  *  instruments named by a short key ("GRZ", "SLHC", "Clause 54", "Building Regs 2018"). */
 export const isReportCode = (code: string) =>

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pdfplumber
 
-from . import guide_grid
+from . import guide_grid, ocr
 from .config import GUIDES_DIR
 
 CODE_RE = re.compile(r"R-?MD\s?\d+|R\d+(?:\.\d)?", re.I)
@@ -97,7 +97,7 @@ def _range_columns(cells: list[str]) -> dict[int, tuple[str, str]]:
 
 
 TEXT_COL = "ALL"   # the rule column of a text table (no density-code columns), e.g. a council's local-policy overrides
-_TABLE_TITLE_RE = re.compile(r"^Table\s+\d+\b", re.I)
+_TABLE_TITLE_RE = re.compile(r"^Table\s*\d+\b", re.I)   # OCR may drop the space: "Table2"
 
 
 _HEADER_START = re.compile(r"^(compliance\s+)?(item|topic|element|requirement|criteria|control)s?\b", re.I)
@@ -105,9 +105,9 @@ _NOTE_RE = re.compile(r"Drafting Note:\s*(.+)", re.S | re.I)
 _PAGE_FOOT_RE = re.compile(r"^Page \d+ of \d+\b.*$", re.M | re.I)
 
 
-def _page_note(page) -> str | None:
+def _page_note(text: str) -> str | None:
     """The "Drafting Note: ..." under a page's table (page footer left out)."""
-    m = _NOTE_RE.search(page.extract_text() or "")
+    m = _NOTE_RE.search(text or "")
     return re.sub(r"\s+", " ", _PAGE_FOOT_RE.sub("", m.group(1))).strip()[:800] or None if m else None
 
 
@@ -189,18 +189,38 @@ def _matrix_rows(cells: list[str], m: dict, title: str | None, pno: int, n: int)
     return out
 
 
+def _page_tables(page, ocr_lines: list[dict] | None) -> list[tuple[list[list], str | None]]:
+    """(rows, group heading) per table on the page: filled from OCR lines when the page has no text layer;
+    a table with a broken grid re-read by position (the text boxes laid over it are part of it)."""
+    found = page.find_tables()
+    if ocr_lines is not None:
+        return [(ocr.table_rows(t, ocr_lines), None) for t in found]
+    broken = [t.bbox for t in found if guide_grid.is_broken(t, _HEADER_ITEM.match)]
+    return [guide_grid.read(t, _HEADER_ITEM.match) if t.bbox in broken else (t.extract(), None)
+            for t in found if t.bbox in broken or not any(_inside(t.bbox, b) for b in broken)]
+
+
 def extract(pdf_path: Path) -> dict:
     """Rows from the guide's tables. Item, principle and reference carry down across merged (blank) cells.
     Columns are density codes, or lot types each covering a code range (kept as e.g. "R40-R60", with its label).
     A text table ("Compliance Topic | Context | Key Rule | Action | Reference | Status") is read with its rule in one
     column, TEXT_COL. A titled table whose header is neither is not read; its title is listed in `tables_not_read`.
     `layout` keeps each table's title, header row, column headings and drafting note, so the guide can be printed
-    back in its own format (guide_pdf.py)."""
+    back in its own format (guide_pdf.py).
+    A PDF whose fonts carry no text (cid fonts) is read by OCR when it is installed (`ocr: True`): its rows must be
+    checked against the PDF before they are confirmed."""
+    unreadable = {"readable": False, "codes": [], "rows": [], "column_labels": {}, "tables_not_read": [],
+                  "layout": [], "doc_title": None, "ocr": False}
     with pdfplumber.open(str(pdf_path)) as pdf:
-        text = "".join(pg.extract_text() or "" for pg in pdf.pages)
-        if not _readable(text):
-            return {"readable": False, "codes": [], "rows": [], "column_labels": {}, "tables_not_read": [],
-                    "layout": [], "doc_title": None}
+        texts = [pg.extract_text() or "" for pg in pdf.pages]
+        ocr_lines = None
+        if not _readable("".join(texts)):
+            if not ocr.available():
+                return unreadable
+            ocr_lines = [ocr.lines(pg) for pg in pdf.pages]
+            texts = [ocr.page_text(lines) for lines in ocr_lines]
+            if not _readable("".join(texts)):
+                return unreadable
         rows, cols, labels, skipped, title, layout, matrix = [], None, {}, [], None, {}, None
 
         def lay() -> dict:
@@ -208,12 +228,7 @@ def extract(pdf_path: Path) -> dict:
                                                    "note": None})
 
         for pno, page in enumerate(pdf.pages, start=1):
-            found_tables = page.find_tables()
-            broken = [t.bbox for t in found_tables if guide_grid.is_broken(t, _HEADER_ITEM.match)]
-            for t in found_tables:
-                if t.bbox not in broken and any(_inside(t.bbox, b) for b in broken):
-                    continue   # a text box laid over a broken table: read with that table
-                table, group = guide_grid.read(t, _HEADER_ITEM.match) if t.bbox in broken else (t.extract(), None)
+            for table, group in _page_tables(page, ocr_lines[pno - 1] if ocr_lines else None):
                 carry = {"item": "", "principle": "", "reference": ""}
                 for raw in table:
                     cells = [_clean(c) for c in raw]
@@ -277,18 +292,19 @@ def extract(pdf_path: Path) -> dict:
                                  "page": pno, "table": title, "results": {}, "review": {}})
                 if group:
                     lay()["group"] = group
-            note = _page_note(page)
+            note = _page_note(texts[pno - 1])
             if note:
                 lay()["note"] = note
         if title and title not in skipped and not any(r.get("table") == title for r in rows):
             skipped.append(title)
-        first = (pdf.pages[0].extract_text() or "").strip().splitlines()
+        first = texts[0].strip().splitlines()
     doc_title = first[0].strip()[:150] if first and not (_TABLE_TITLE_RE.match(first[0])
                                                           or _HEADER_START.match(first[0])) else None
     codes = list(dict.fromkeys(c for r in rows for c in r["values"]))
     used = {r.get("table") or "" for r in rows}
     return {"readable": True, "codes": codes, "rows": rows, "column_labels": {c: labels[c] for c in codes if c in labels},
-            "tables_not_read": skipped, "layout": [v for k, v in layout.items() if k in used], "doc_title": doc_title}
+            "tables_not_read": skipped, "layout": [v for k, v in layout.items() if k in used], "doc_title": doc_title,
+            "ocr": ocr_lines is not None}
 
 # ---------------------------------------------------------------- storage
 def _path(guide_id: str) -> Path:
@@ -788,8 +804,9 @@ def decide(guide_id: str, row_id: str, code: str, decision: str, by: str, value:
     by = _reviewer(by)
     if decision not in DECISIONS:
         raise ValueError(f"Decision must be one of {', '.join(DECISIONS)}.")
-    _require_verified_reference()
     g = get(guide_id)
+    if compares_with_reference(g):
+        _require_verified_reference()
     row = next((r for r in g["rows"] if r["id"] == row_id), None)
     if row is None or code not in row["values"]:
         raise KeyError(f"{row_id}/{code}")
@@ -820,6 +837,11 @@ def _reviewer(by: str | None) -> str:
     if not by:
         raise ValueError("A named reviewer is required.")
     return by
+
+
+def compares_with_reference(g: dict) -> bool:
+    """Only WA guides are checked against a reference (R-Codes Volume 1), so only they wait for it to be verified."""
+    return (g.get("state") or "WA") == "WA"
 
 
 def _require_verified_reference() -> None:
@@ -919,9 +941,9 @@ def publish(guide_id: str, by: str) -> Path:
     by = (by or "").strip()
     if not by:
         raise ValueError("Name the reviewer publishing the rules.")
-    if not rcodes_ref.is_verified():
-        raise ValueError("Verify the R-Codes reference library before publishing.")
     g = get(guide_id)
+    if compares_with_reference(g) and not rcodes_ref.is_verified():
+        raise ValueError("Verify the R-Codes reference library before publishing.")
     if not g.get("rows_confirmed_by"):
         raise ValueError("Confirm the guide's rows against the PDF before publishing.")
     kind = "estates" if g["authority"] == "estate" else "councils"

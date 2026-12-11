@@ -31,10 +31,8 @@ def test_extract_keeps_each_tables_title_header_and_column_headings(tmp_path):
 
 
 def test_drafting_note_is_read_without_the_page_footer():
-    class Page:
-        def extract_text(self):
-            return "rows...\nDrafting Note: Always check the LDP\nbefore final drawings.\nPage 3 of 3 | Rev 2"
-    assert guides._page_note(Page()) == "Always check the LDP before final drawings."
+    text = "rows...\nDrafting Note: Always check the LDP\nbefore final drawings.\nPage 3 of 3 | Rev 2"
+    assert guides._page_note(text) == "Always check the LDP before final drawings."
 
 
 def test_pdf_has_the_guides_columns_and_review_status_and_fits_three_pages(tmp_path):

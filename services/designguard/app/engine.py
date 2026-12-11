@@ -71,8 +71,8 @@ def resolve(project: dict) -> dict:
             r.update(value=mv, source="manual",
                      evidence=[{"source": "Manual input", "text": f"{fmt(mv, m['unit'])} entered by drafter"}] + used)
             r["discrepancy"] = bool(vals) and (conflict or abs(dv - mv) > TOL)
-        elif dv is not None:
-            r.update(value=dv, source="drawing", evidence=used)
+        elif dv is not None:   # read only by OCR (no text layer confirms it) -> `ocr`: checks on it are VERIFY
+            r.update(value=dv, source="drawing", evidence=used, ocr=all(e.get("ocr") for e in used))
         else:
             r.update(value=None, source=None, evidence=ev, reason="conflict" if conflict else "missing")
         out[key] = r
@@ -82,7 +82,7 @@ def resolve(project: dict) -> dict:
         r = {"key": key, "label": d["label"], "unit": d["unit"], "derived": True, "inputs": list(d["inputs"])}
         if all(i["value"] is not None for i in ins) and ins[1]["value"]:
             r.update(value=d["fn"](*[i["value"] for i in ins]), source="derived",
-                     evidence=[e for i in ins for e in i.get("evidence", [])])
+                     evidence=[e for i in ins for e in i.get("evidence", [])], ocr=any(i.get("ocr") for i in ins))
         else:
             bad = [i for i in ins if i["value"] is None]
             r.update(value=None, source=None, evidence=[], missing_inputs=[i["label"] for i in bad],
@@ -278,6 +278,14 @@ def _evaluate(rule: dict, M: dict, texts: dict, stale_reason: str | None = None)
         src = {"manual": " (drafter-entered measurement)", "derived": " (calculated from drawing values)"}.get(
             m["source"], "")
         base |= {"actual": fmt(actual, u), "evidence": m.get("evidence", [])}
+        if m.get("ocr"):   # OCR can misread a figure: it never passes or fails a check alone
+            ocr_read = "an OCR reading of" if not m.get("derived") else "calculated from OCR readings of"
+            expl = (f"The {m['label'].lower()} of {fmt(actual, u)} is {ocr_read} a scanned drawing, which "
+                    f"{'meets' if ok else 'does not meet'} the {base['requirement']} required by {clause}{limit_note}. "
+                    f"OCR can misread figures, so compliance with {clause} cannot be confirmed from it.")
+            return base | {"status": "VERIFY", "explanation": expl, "corrective_action": (
+                f"Check the {m['label'].lower()} on the drawing and enter it as a manual measurement, then re-run "
+                f"the assessment.")}
         if ok:
             expl = f"The design shows {m['label'].lower()} of {fmt(actual, u)}{src}, meeting the {base['requirement']} required by {clause}{limit_note}."
             if rule.get("pass_note"):
@@ -319,7 +327,8 @@ def _evaluate(rule: dict, M: dict, texts: dict, stale_reason: str | None = None)
         base["requirement"] = f"{label(rule['measure'])} documented"
         if m and m["value"] is not None:
             return base | {"status": "PASS", "actual": fmt(m["value"], m["unit"]), "evidence": m["evidence"],
-                           "explanation": f"{m['label']} is documented ({fmt(m['value'], m['unit'])}).",
+                           "explanation": f"{m['label']} is documented ({fmt(m['value'], m['unit'])}"
+                                          f"{', read by OCR: check the figure' if m.get('ocr') else ''}).",
                            "corrective_action": ""}
         return _verify_missing(rule, m or {"label": rule["measure"], "unit": ""}, base)
 

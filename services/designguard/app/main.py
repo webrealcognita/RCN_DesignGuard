@@ -127,7 +127,7 @@ def _ingest(p: dict, src: Path, original_name: str, fid: Optional[str] = None, k
         key = filestore.standalone_key(p["id"], fid)
         filestore.write(key, src.read_bytes())
     rec = {"id": fid, "name": safe, "key": key, "type": src.suffix[1:].lower(), "pages": ex["pages"],
-           "measures": ex["measures"], "warnings": ex["warnings"],
+           "measures": ex["measures"], "warnings": ex["warnings"], "ocr_pages": ex.get("ocr_pages", []),
            "uploaded": datetime.now().isoformat(timespec="seconds")}
     try:
         return _update(p["id"], lambda doc: _add_file(doc, rec), {fid: ex["page_text"]})

@@ -47,6 +47,12 @@ export default function GuideView({
         </Alert>
       )}
 
+      {g.readable && g.ocr && (
+        <Alert severity="warning" title="Read by OCR">
+          This PDF has no text layer, so DesignGuard read it from the page images. OCR can misread figures and words: check every row against the PDF before confirming the rows, or upload a text-based PDF of the guide.
+        </Alert>
+      )}
+
       {!g.readable ? (
         <EmptyState icon="alert" role="alert" title="Text not readable" body="DesignGuard could not read text from this PDF (it may be a scan). Upload a text-based PDF of the guide." />
       ) : g.rows.length === 0 ? (
