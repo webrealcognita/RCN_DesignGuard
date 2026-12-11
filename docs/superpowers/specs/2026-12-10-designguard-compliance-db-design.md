@@ -55,7 +55,7 @@ Keep the library JSON files as the base; everything new lives in the database an
 - **Stale:** a rule is stale when it is validated (file or version), its library status is not `training`, and (its source is `superseded`) or (`last_verified_on` is empty or older than `DG_RULE_VERIFY_MAX_DAYS`, default 365). A stale rule is evaluated exactly as a draft rule (breach → REVIEW) and the finding explanation adds the reason ("Source X was replaced by Y" / "Not verified since <date>"). Training libraries are exempt so the demo and Gate 2 stay stable.
 
 ### 6. First content (Paul's ruling at "go": drafts for a qualified reviewer)
-VIC library is `draft`, so content changes go straight into the library files in git (reviewable diff); the rules stay draft (breach → REVIEW) until a reviewer validates them in the app. Values only from the official PDFs in `RCN_DesignGuard/docs/articles` (read-only, never copied into the repo), with page/clause cited:
+VIC library is `draft`, so content changes go straight into the library files in git (reviewable diff); the rules stay draft (breach → REVIEW) until a reviewer validates them in the app. Values only from the official PDFs in `RDMS_Modules/docs/articles` (read-only, never copied into the repo), with page/clause cited:
 - **VIC-A5** → `value_by` zone: NRZ/TZ 60, GRZ 65, RGZ/MUZ/HCTZ 70 (VPP 54.02-5 Standard A2-5, Table A2-5; Building Regulations 2018 r 76(2)). Clause reference updated.
 - **VIC-A6, VIC-A10** clause references updated to the current numbering (values unchanged).
 - **New VIC street setback rule** from Standard A2-1 (vpp_54_02.pdf) / r 74, expressed only as faithfully as existing measures allow; cases that need data DesignGuard does not have become VERIFY with a clear request. No invented values.

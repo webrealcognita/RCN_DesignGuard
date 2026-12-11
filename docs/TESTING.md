@@ -13,7 +13,7 @@ Two kinds of testing, run in this order:
 ## 1. Set up a tester's computer (Windows)
 
 1. Install **Python 3.11 or newer** from python.org. Tick **"Add python.exe to PATH"** during install.
-2. Copy the `RCN_DesignGuard` folder to the tester's computer.
+2. Copy the `RDMS_Modules` folder to the tester's computer.
 3. Double-click **`start.bat`**. The first run installs everything (a few minutes) and opens the browser.
 4. If the browser doesn't open, go to **http://127.0.0.1:8765**.
 5. On the sign-in screen choose **Continue to local test build**. (Microsoft sign-in is not connected yet.)
