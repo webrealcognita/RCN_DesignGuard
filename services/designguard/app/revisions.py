@@ -44,7 +44,7 @@ def start(doc: dict, by: str, note: str | None) -> str:
     doc.setdefault("revisions", []).append({
         "label": label, "started_at": doc.get("revision_started_at") or doc.get("created"), "closed_at": now,
         "closed_by": by, "note": note or None, "files": doc["files"], "manual": dict(doc.get("manual") or {}),
-        "results": doc.get("results")})
+        "results": doc.get("results"), "issued": doc.pop("issued", None)})
     doc["revision"] = next_label(label)
     doc["revision_started_at"] = now
     doc["files"] = []

@@ -1,6 +1,7 @@
 """Compliance guides: council / estate reference guides checked against the R-Codes reference library.
 
 Flow: upload -> extract rows -> reviewer confirms rows -> compare -> reviewer decides each cell -> publish.
+A corrected guide is uploaded as a new edition of the same guide: unchanged cells keep their decisions.
 DesignGuard reports evidence only; it never calls a guide or row accurate, correct or compliant.
 """
 import json
@@ -163,7 +164,7 @@ def _summary(g: dict) -> dict:
             cells += 1
             decided += bool((r.get("review", {}).get(code) or {}).get("decision"))
     return {k: g.get(k) for k in ("id", "name", "authority", "authority_slug", "state", "uploaded_on", "readable",
-                                  "rows_confirmed_by", "published_on")} | {
+                                  "rows_confirmed_by", "published_on")} | {"edition": g.get("edition", 1),
         "rows": len(g["rows"]), "cells": cells, "decided": decided, "counts": counts}
 
 
@@ -226,7 +227,92 @@ def delete(guide_id: str, by: str) -> dict:
         pub.replace(pub.with_suffix(".json.deleted"))
         g["rules_withdrawn"] = True
     pdf_path(guide_id).unlink(missing_ok=True)
+    for old in GUIDES_DIR.glob(f"{guide_id}.e*.pdf"):
+        old.unlink()
     _path(guide_id).unlink()
+    return g
+
+
+def _norm(text: str | None) -> str:
+    return re.sub(r"\s+", " ", (text or "")).strip().lower()
+
+
+def _row_keys(rows: list[dict]) -> list[tuple]:
+    """(item, sub, n): the n-th row with this item and sub-item, so repeated rows pair up in order."""
+    seen: dict = {}
+    out = []
+    for r in rows:
+        k = (_norm(r["item"]), _norm(r["sub"]))
+        seen[k] = seen.get(k, 0) + 1
+        out.append((*k, seen[k]))
+    return out
+
+
+def new_edition(guide_id: str, pdf_bytes: bytes, by: str) -> dict:
+    """Replace the guide's PDF with a corrected edition. Rows pair up by item and sub-item; a cell whose text is
+    unchanged keeps its result and decision, any other cell is checked again and needs a new decision. The rows
+    must be confirmed against the new PDF again, and cells that changed make their published rules draft."""
+    by = (by or "").strip()
+    if not by:
+        raise ValueError("Name the person uploading the new edition.")
+    g = get(guide_id)
+    edition = g.get("edition", 1)
+    tmp = pdf_path(guide_id).with_suffix(".next.pdf")
+    tmp.write_bytes(pdf_bytes)
+    try:
+        new = extract(tmp)
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise ValueError("The PDF could not be opened. Re-export it from its source file and upload again.")
+    if not new["readable"] or not new["rows"]:
+        tmp.unlink(missing_ok=True)
+        raise ValueError("No guide table could be read from the new edition; the current edition is kept.")
+
+    old_by_key = dict(zip(_row_keys(g["rows"]), g["rows"]))
+    next_id = max((int(r["id"][1:]) for r in g["rows"]), default=0)
+    changed = [c for c in g.get("changed_cells", [])]
+    changes, kept = [], 0
+    for key, row in zip(_row_keys(new["rows"]), new["rows"]):
+        old = old_by_key.pop(key, None)
+        if old is None:
+            next_id += 1
+            row["id"] = f"r{next_id}"
+            changes += [{"kind": "added", "row_id": row["id"], "item": row["item"], "sub": row["sub"], "code": c,
+                         "before": None, "after": v} for c, v in row["values"].items() if v]
+            continue
+        row.update(id=old["id"], key=old.get("key"), item=old["item"], sub=old["sub"])
+        for code, value in row["values"].items():
+            before = old["values"].get(code)
+            if _norm(before) == _norm(value):
+                if code in old.get("results", {}):
+                    row["results"][code] = old["results"][code]
+                if code in old.get("review", {}):
+                    row["review"][code] = old["review"][code]
+                    kept += 1
+                continue
+            changes.append({"kind": "changed", "row_id": row["id"], "item": row["item"], "sub": row["sub"],
+                            "code": code, "before": before, "after": value})
+            if [row["id"], code] not in changed:
+                changed.append([row["id"], code])
+    for old in old_by_key.values():
+        for code, before in old["values"].items():
+            if before:
+                changes.append({"kind": "removed", "row_id": old["id"], "item": old["item"], "sub": old["sub"],
+                                "code": code, "before": before, "after": None})
+            if [old["id"], code] not in changed:
+                changed.append([old["id"], code])
+
+    pdf_path(guide_id).replace(GUIDES_DIR / f"{guide_id}.e{edition}.pdf")
+    tmp.replace(pdf_path(guide_id))
+    now = datetime.now().isoformat(timespec="seconds")
+    history = g.get("editions") or [{"edition": 1, "uploaded_on": g.get("uploaded_on"), "uploaded_by": None}]
+    g.update(rows=new["rows"], codes=new["codes"], readable=True, edition=edition + 1,
+             editions=history + [{"edition": edition + 1, "uploaded_on": now, "uploaded_by": by,
+                                  "changes": len(changes), "decisions_kept": kept}],
+             edition_changes=changes, changed_cells=changed, rows_confirmed_by=None, rows_confirmed_on=None)
+    _downgrade_published(g)   # before compare: a cell now blank leaves changed_cells there, but its rule must go draft
+    compare(g)
+    save(g)
     return g
 
 
@@ -653,7 +739,7 @@ def publish(guide_id: str, by: str) -> Path:
         rule["explanation"] = "Roof type is not on the drawings; the lower of the guide's two building heights applies."
         out.append(rule)
     lib = {"library": {"id": g["authority_slug"], "name": g["name"], "layer": kind[:-1], "status": "validated",
-                       "version": g["id"], "published_by": by, "published_on": date.today().isoformat(),
+                       "version": g["id"], "edition": g.get("edition", 1), "published_by": by, "published_on": date.today().isoformat(),
                        "source": f"{g['name']} checked against R-Codes Volume 1; cells decided by named reviewers."},
            "rules": out}
     path.parent.mkdir(parents=True, exist_ok=True)

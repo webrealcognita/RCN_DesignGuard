@@ -55,6 +55,18 @@ def library_files(p: dict):
     return [f for f in files if f.exists()]
 
 
+def guide_libraries(p: dict) -> list[dict]:
+    """The published compliance guides a project is checked against (council / estate), with their edition."""
+    out = []
+    for f in library_files(p):
+        if PUBLISHED_RULES_DIR in f.parents:
+            lib = _read(f)[0]
+            out.append({"name": lib.get("name", f.stem), "layer": lib.get("layer"), "guide_id": lib.get("version"),
+                        "edition": lib.get("edition", 1), "published_on": lib.get("published_on"),
+                        "published_by": lib.get("published_by")})
+    return out
+
+
 def load_for_project(p: dict):
     """The rules a project is assessed against: archived rules are withdrawn."""
     return [r for r in _load(library_files(p)) if not r.get("archived") and not _pending_only(r)]

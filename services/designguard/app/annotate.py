@@ -41,15 +41,19 @@ def annotate_pdf(pdf_path, file_name: str, results: dict) -> bytes:
                 c.setStrokeColor(col)
                 c.setLineWidth(1.6)
                 c.setDash(4, 2) if slot["status"] == "VERIFY" else c.setDash()
-                c.roundRect(x0 - 4, h - bottom - 3, (x1 - x0) + 8, (bottom - top) + 6, 3, stroke=1, fill=0)
+                # circle the evidence: an ellipse through the corners of the text box (x 1.42), plus a margin
+                cx, cy = (x0 + x1) / 2, h - (top + bottom) / 2
+                rx, ry = (x1 - x0) * 0.71 + 4, (bottom - top) * 0.71 + 4
+                c.ellipse(cx - rx, cy - ry, cx + rx, cy + ry, stroke=1, fill=0)
                 c.setDash()
                 text = ", ".join(dict.fromkeys(slot["labels"]))
                 c.setFont("Helvetica-Bold", 7)
                 tw = c.stringWidth(text, "Helvetica-Bold", 7)
                 c.setFillColor(col)
-                c.rect(x1 + 6, h - bottom - 2, tw + 6, 10, stroke=0, fill=1)
+                lx = cx + rx + 3   # label just outside the circle
+                c.rect(lx, h - bottom - 2, tw + 6, 10, stroke=0, fill=1)
                 c.setFillColor(colors.white)
-                c.drawString(x1 + 9, h - bottom + 0.5, text)
+                c.drawString(lx + 3, h - bottom + 0.5, text)
             c.save()
             buf.seek(0)
             overlay = PdfReader(buf).pages[0]

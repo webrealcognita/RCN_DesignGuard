@@ -19,7 +19,7 @@ from . import value_table
 from .exprs import MissingInput, eval_expr
 from .measures import DERIVED, MEASURES, label, unit
 from .rule_fields import matches, pick
-from .rules import load_for_project
+from .rules import guide_libraries, load_for_project
 
 TOL = 0.005
 NUMERIC = ("min", "max", "min_expr", "max_expr")
@@ -402,6 +402,7 @@ def assess(project: dict, texts: dict) -> dict:
         "rules_validated": sum(1 for r in applied if r["validated"] and not r.get("stale")),
         "rules_draft": sum(1 for r in applied if not r["validated"] or r.get("stale")),
         "not_applicable": not_applicable,
+        "guides": guide_libraries(project),
         "findings": findings,
         "measures": {k: {kk: v.get(kk) for kk in ("label", "unit", "value", "source", "reason", "conflict",
                                                      "discrepancy", "derived")} for k, v in M.items()},

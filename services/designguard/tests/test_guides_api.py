@@ -82,6 +82,20 @@ def test_unknown_guide_404():
     assert c.post("/api/guides/nope-1/compare").status_code == 404
 
 
+def test_new_edition_api(tmp_path):
+    gid = upload(tmp_path).json()["id"]
+    r = c.post(f"/api/guides/{gid}/edition", data={"by": "Paul"},
+               files={"file": ("guide-v2.pdf", make_table_pdf(tmp_path, blank="R60").read_bytes(), "application/pdf")})
+    assert r.status_code == 200 and r.json()["edition"] == 2
+    assert [x["kind"] for x in r.json()["edition_changes"]] == ["changed"]
+    bad = c.post(f"/api/guides/{gid}/edition", files={"file": ("x.txt", b"hi", "text/plain")})
+    assert bad.status_code == 400
+    assert c.post("/api/guides/nope/edition", data={"by": "Paul"},
+                  files={"file": ("g.pdf", make_table_pdf(tmp_path).read_bytes(), "application/pdf")}).status_code == 404
+    assert "guide_edition" in {a["kind"] for a in c.get("/api/activity").json()}
+    c.request("DELETE", f"/api/guides/{gid}", json={"by": "Paul"})
+
+
 def test_project_density_code_saved():
     p = c.post("/api/projects", json={"name": "WA lot", "state": "WA", "density_code": "R-MD40"}).json()
     assert p["density_code"] == "R-MD40"

@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
@@ -618,6 +618,36 @@ def compare_revisions(pid: str, frm: str, to: str, user=require("designguard.vie
     return revisions.compare(_get(pid), frm, to)
 
 
+# ------------------------------------------------------------------ ready for issue
+class IssueIn(BaseModel):
+    by: str = Field("", max_length=120)
+    note: str = Field("", max_length=500)
+
+
+@app.get("/api/projects/{pid}/issue")
+def issue_status(pid: str, user=require("designguard.view")):
+    return issue.status(_get(pid))
+
+
+@app.post("/api/projects/{pid}/issue")
+def sign_issue(pid: str, body: IssueIn, user=require("designguard.action.signoff")):
+    by = reviewer_name(user, body.by)
+    s = _update(pid, lambda doc: issue.sign(doc, by, body.note))
+    p = _get(pid)
+    activity.record("issue_signoff", f"{s['by']} signed off revision {s['revision']} as ready for issue", p,
+                    actor=actor(user))
+    return issue.status(p)
+
+
+@app.get("/api/projects/{pid}/issue-pack.pdf")
+def issue_pack(pid: str, user=require("designguard.view")):
+    p = _get(pid)
+    data = issue.pack(p)
+    activity.record("issue_pack", "Downloaded the issue pack", p, actor=actor(user))
+    return Response(data, media_type="application/pdf", headers={
+        "Content-Disposition": f'inline; filename="IssuePack_{p.get("job_ref") or pid}_Rev{issue.status(p)["revision"]}.pdf"'})
+
+
 # ------------------------------------------------------------------ Gate 2 accuracy runs
 @app.post("/api/accuracy/runs")
 def run_accuracy(user=require("designguard.view")):
@@ -840,6 +870,20 @@ async def upload_guide(file: UploadFile = File(...), name: str = Form(..., max_l
         raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
     g = _guide_call(guides.create, name, authority, authority_slug, state, data, link_list)
     activity.record("guide_upload", f'Uploaded the guide "{name}" ({len(g["rows"])} rows read)', actor=actor(user))
+    return g
+
+
+@app.post("/api/guides/{gid}/edition")
+async def upload_guide_edition(gid: str, file: UploadFile = File(...), by: str = Form("", max_length=120),
+                               user=require("designguard.guide.verify")):
+    data = await file.read()
+    if not (file.filename or "").lower().endswith(".pdf") or not data.startswith(b"%PDF"):
+        raise HTTPException(400, "Upload the guide as a PDF.")
+    if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB} MB.")
+    g = _guide_call(guides.new_edition, gid, data, reviewer_name(user, by))
+    activity.record("guide_edition", f'Uploaded edition {g["edition"]} of "{g["name"]}" '
+                                     f'({len(g["edition_changes"])} cell(s) changed)', actor=actor(user))
     return g
 
 

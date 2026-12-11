@@ -23,6 +23,10 @@ def _p(text, style):
     return Paragraph(escape(str(text or "")).replace("\n", "<br/>"), style)
 
 
+def guide_line(g: dict) -> str:
+    return f"{g['name']} (edition {g.get('edition', 1)}, published {g.get('published_on') or '-'} by {g.get('published_by') or '-'})"
+
+
 def pdf_report(project: dict, results: dict) -> bytes:
     buf = io.BytesIO()
     page_w, page_h = landscape(A4)
@@ -85,6 +89,8 @@ def pdf_report(project: dict, results: dict) -> bytes:
     s.append(_p(f"FAIL {sm['FAIL']}  |  REVIEW {sm['REVIEW']}  |  VERIFY {sm['VERIFY']}  |  PASS {sm['PASS']}  |  "
                 f"Rules applied: {results['rules_applied']} ({results['rules_validated']} validated, "
                 f"{results['rules_draft']} draft)   Not applicable: {len(results['not_applicable'])}".replace("  ", "\u00a0 "), small))
+    if results.get("guides"):
+        s.append(_p("Checked against compliance guide: " + "; ".join(guide_line(g) for g in results["guides"]), small))
     s.append(_p("FAIL = confirmed breach of a validated rule.  REVIEW = draft rule appears breached; needs "
                 "professional assessment.  VERIFY = evidence missing or conflicting; not assumed compliant.", small))
 

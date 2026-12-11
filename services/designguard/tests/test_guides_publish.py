@@ -43,6 +43,16 @@ def test_publish_only_decided_mapped_cells(g):
     assert r["applies_when"] == {"density_code": ["R60"]} and "Table 3.3a" in r["clause"]
 
 
+def test_results_name_the_guide_edition_checked_against(g):
+    guides.decide(g, rid(g, "primary_street_setback_m"), "R60", "correct", "Reviewer", value="3m")
+    published(g)
+    p = {"state": "WA", "council": "wanneroo", "density_code": "R60", "manual": {}, "files": []}
+    (gl,) = engine.assess(p, {})["guides"]
+    assert gl == {"name": "Wanneroo test", "layer": "council", "guide_id": g, "edition": 1,
+                  "published_on": gl["published_on"], "published_by": "Publisher"}
+    assert engine.assess({**p, "council": ""}, {})["guides"] == []
+
+
 def test_publish_open_space_becomes_site_cover(g):
     guides.decide(g, rid(g, "open_space_min_pct"), "R20", "accept", "Reviewer")
     (r,) = published(g)["rules"]
