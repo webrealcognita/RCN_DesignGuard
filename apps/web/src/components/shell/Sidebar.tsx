@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode, type Ref } from "react";
 import { DESKTOP, NAV_PREF_KEY, railWanted, type NavGroup } from "@/lib/nav";
+import { initials } from "@/lib/profile";
 import s from "./shell.module.css";
 
 // Inline SVGs from services/designguard/static/index.html, by NavItem.icon.
@@ -58,13 +59,6 @@ function Icon({ name }: { name: string }) {
   );
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter((w) => /^[a-z]/i.test(w))
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
 
 /** Desktop icon rail: class on <html> (set before first paint by RAIL_SCRIPT), choice kept in localStorage dg_nav. */
 function useRail() {
@@ -196,11 +190,20 @@ export default function Sidebar({
           Sample or sanitised drawings only
         </p>
         <div className={s.me}>
-          <span className={s.avatar} aria-hidden="true">{initials(user.name)}</span>
-          <span className={s.who}>
-            <b>{user.name}</b>
-            <small>{user.roleName}</small>
-          </span>
+          <Link
+            className={s.melink}
+            href="/profile"
+            title={`${user.name} · Your profile`}
+            aria-label={`Your profile: ${user.name}, ${user.roleName}`}
+            aria-current={pathname === "/profile" ? "page" : undefined}
+            onClick={onNavigate}
+          >
+            <span className={s.avatar} aria-hidden="true">{initials(user.name)}</span>
+            <span className={s.who} aria-hidden="true">
+              <b>{user.name}</b>
+              <small>{user.roleName} · Profile</small>
+            </span>
+          </Link>
           <form method="post" action="/api/auth/signout">
             <button className={s.exit} type="submit" aria-label="Sign out" title="Sign out">
               <svg viewBox="0 0 24 24" aria-hidden="true">
