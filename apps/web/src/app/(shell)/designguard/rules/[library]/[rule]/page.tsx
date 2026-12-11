@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RulePage({ params }: { params: { library: string; rule: string } }) {
   const s = await requireSession(`/designguard/rules/${params.library}/${params.rule}`);
-  if (!can(s, "designguard.view")) return <NoAccess permission="designguard.view" />;
+  if (!can(s, "designguard.library.view")) return <NoAccess permission="designguard.library.view" />;
 
   let detail: DgRuleDetail | null = null;
   let sources: DgSource[] = [];

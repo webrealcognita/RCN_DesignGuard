@@ -397,7 +397,7 @@ def demo(user=require("designguard.assess")):
 
 # ------------------------------------------------------------------ rule library and rule review
 @app.get("/api/rules")
-def all_rules(user=require("designguard.view")):
+def all_rules(user=require("designguard.library.view")):
     return [{k: r.get(k) for k in RULE_LIST_FIELDS} for r in rules.load_all()]
 
 
@@ -465,7 +465,7 @@ def _rule_by(user: dict | None, typed: str) -> dict:
 
 
 @app.get("/api/rules/{library_id}/{rule_id}")
-def get_rule(library_id: str, rule_id: str, user=require("designguard.view")):
+def get_rule(library_id: str, rule_id: str, user=require("designguard.library.view")):
     rule = _find_rule(library_id, rule_id)
     block = rule_versions.verify_block(rule)
     return {"rule": rule, "file_rule": _find_rule(library_id, rule_id, apply_versions=False, required=False),
@@ -567,12 +567,12 @@ def state_guide_pdf(state: str, user=require("designguard.view")):
 
 
 @app.get("/api/sources")
-def list_sources(user=require("designguard.view")):
+def list_sources(user=require("designguard.library.view")):
     return sources.list_sources()
 
 
 @app.get("/api/sources/{sid}")
-def get_source(sid: str, user=require("designguard.view")):
+def get_source(sid: str, user=require("designguard.library.view")):
     s = _rule_call(sources.get, sid)
     cited = [{k: r.get(k) for k in ("library_id", "id", "title", "validated", "stale", "archived")}
              for r in rules.load_all() if r.get("source_id") == sid]
@@ -650,7 +650,7 @@ def issue_pack(pid: str, user=require("designguard.view")):
 
 # ------------------------------------------------------------------ Gate 2 accuracy runs
 @app.post("/api/accuracy/runs")
-def run_accuracy(user=require("designguard.view")):
+def run_accuracy(user=require("designguard.accuracy.run")):
     by = user["name"] if user else "Standalone user"
     run = gate.run(by)
     s = run["summary"]
@@ -660,12 +660,12 @@ def run_accuracy(user=require("designguard.view")):
 
 
 @app.get("/api/accuracy/runs")
-def list_accuracy_runs(user=require("designguard.view")):
+def list_accuracy_runs(user=require("designguard.library.view")):
     return gate.list_runs()
 
 
 @app.get("/api/accuracy/runs/{run_id}")
-def get_accuracy_run(run_id: int, user=require("designguard.view")):
+def get_accuracy_run(run_id: int, user=require("designguard.library.view")):
     run = gate.get_run(run_id)
     if run is None:
         raise HTTPException(404, "Run not found")

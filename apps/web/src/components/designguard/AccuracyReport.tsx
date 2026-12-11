@@ -138,7 +138,7 @@ const tile = (label: string, value: string | number, tone?: Status, hint?: strin
 );
 
 /** Gate 2 accuracy report: run the check, read the latest result, and revisit earlier runs. */
-export default function AccuracyReport({ runs: initial, latest }: { runs: DgGateRun[]; latest: DgGateRun | null }) {
+export default function AccuracyReport({ runs: initial, latest, canRun = true }: { runs: DgGateRun[]; latest: DgGateRun | null; canRun?: boolean }) {
   const [runs, setRuns] = useState(initial);
   const [shown, setShown] = useState<DgGateRun | null>(latest);
   const [running, setRunning] = useState(false);
@@ -179,6 +179,7 @@ export default function AccuracyReport({ runs: initial, latest }: { runs: DgGate
   const s = shown?.summary;
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
+      {canRun ? (
       <Box
         sx={{
           display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2, "@media print": { display: "none" },
@@ -194,13 +195,16 @@ export default function AccuracyReport({ runs: initial, latest }: { runs: DgGate
           {running ? "Reading the demo drawings and checking every case. This can take a minute." : "Reads the demo drawings, so a run takes up to a minute."}
         </Box>
       </Box>
+      ) : (
+        <Alert severity="info">You can read the accuracy results. A QA Reviewer runs new checks.</Alert>
+      )}
       {error && <Alert severity="error">{error}</Alert>}
 
       {!shown || !s ? (
         <SectionCard title="Latest run">
           <EmptyState
             icon="shieldCheck" title="No accuracy runs yet"
-            body="Run the check to score the current rules against the fictional test set and the demo drawings."
+            body={canRun ? "Run the check to score the current rules against the fictional test set and the demo drawings." : "No one has run the accuracy check yet."}
           />
         </SectionCard>
       ) : (

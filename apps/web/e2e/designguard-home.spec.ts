@@ -79,6 +79,17 @@ test("estimator cannot open the overview or the rule library", async ({ page }) 
   }
 });
 
+test("drafting team sees only its tabs and cannot open the rule library, sources or accuracy", async ({ page }) => {
+  await signInAs(page, "drafting@rcn.test");
+  await page.goto("/designguard");
+  const tabs = page.getByRole("navigation", { name: "DesignGuard sections" });
+  await expect(tabs.getByRole("link")).toHaveText(["Overview", "Actions", "Compliance guides", "State guides"]);
+  for (const url of ["/designguard/rules", "/designguard/sources", "/designguard/accuracy"]) {
+    await page.goto(url);
+    await expect(page.getByText("You don't have access to this page.")).toBeVisible();
+  }
+});
+
 for (const v of VARIANTS) {
   test.describe(`task-5 screenshots ${v.name}`, () => {
     test.use({ viewport: v.viewport, colorScheme: v.colorScheme, reducedMotion: "reduce" });

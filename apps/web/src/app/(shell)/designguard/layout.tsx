@@ -8,7 +8,7 @@ export default async function DesignGuardLayout({ children }: { children: ReactN
   const s = await getSession();
   return (
     <>
-      {can(s, "designguard.view") && <SectionTabs />}
+      {s && can(s, "designguard.view") && <SectionTabs permissions={s.permissions} />}
       {children}
     </>
   );

@@ -102,7 +102,7 @@ function Requirement({ r }: { r: DgStateGuideRule }) {
 }
 
 /** A guide's rules: figure, where it applies, clause and source, review status; each rule links to its page for corrections. */
-export function StateGuideRules({ rules, empty }: { rules: DgStateGuideRule[]; empty: string }) {
+export function StateGuideRules({ rules, empty, linkRules = true }: { rules: DgStateGuideRule[]; empty: string; linkRules?: boolean }) {
   if (rules.length === 0) return <EmptyState icon="rules" title="No rules yet" body={empty} />;
   return (
     <TableScroll minWidth={900} label="Rules">
@@ -121,7 +121,7 @@ export function StateGuideRules({ rules, empty }: { rules: DgStateGuideRule[]; e
             <tr key={`${r.library_id}-${r.id}`} data-rule={r.id}>
               <td>
                 <Box sx={mono}>{r.id}</Box>
-                <Box component={NextLink} href={ruleHref(r.library_id, r.id)} sx={{ ...link, display: "block", fontWeight: 600, color: "var(--heading)" }}>{r.title}</Box>
+                {linkRules ? <Box component={NextLink} href={ruleHref(r.library_id, r.id)} sx={{ ...link, display: "block", fontWeight: 600, color: "var(--heading)" }}>{r.title}</Box> : <Box sx={{ fontWeight: 600, color: "var(--heading)" }}>{r.title}</Box>}
                 {r.measure_label && <Box sx={muted}>{r.measure_label}</Box>}
               </td>
               <td><Requirement r={r} /></td>

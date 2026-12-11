@@ -71,10 +71,10 @@ export default async function StateGuidePage({ params }: { params: { state: stri
         <KpiTile label="To re-verify" value={g.counts.stale} tone={g.counts.stale ? "VERIFY" : "neutral"} />
       </Box>
       <SectionCard title={`${g.name} rules`} subtitle={countsLine(g.counts)} sx={{ mb: 3 }}>
-        <StateGuideRules rules={g.rules} empty="No rules are configured for this state yet. They are added from the official documents, then reviewed." />
+        <StateGuideRules rules={g.rules} linkRules={can(s, "designguard.library.view")} empty="No rules are configured for this state yet. They are added from the official documents, then reviewed." />
       </SectionCard>
       <SectionCard title="National rules (NCC)" subtitle="Apply in every state; check the state's NCC variations.">
-        <StateGuideRules rules={g.national} empty="No national rules are configured." />
+        <StateGuideRules rules={g.national} linkRules={can(s, "designguard.library.view")} empty="No national rules are configured." />
       </SectionCard>
     </Box>
   );

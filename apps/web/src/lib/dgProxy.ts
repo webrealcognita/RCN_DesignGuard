@@ -31,6 +31,7 @@ const rule = (method: string, path: string, perm: Permission, kind: ProxyRule["k
 const VIEW = "designguard.view";
 const ASSESS = "designguard.assess";
 const VERIFY = "designguard.guide.verify";
+const LIBRARY = "designguard.library.view";
 
 /** Relative to `/api/projects/{pid}/`. */
 export const JOB_RULES: ProxyRule[] = [
@@ -53,7 +54,8 @@ export const JOB_RULES: ProxyRule[] = [
 
 /** Relative to `/api/`. */
 export const GLOBAL_RULES: ProxyRule[] = [
-  ...["meta", "rules", "actions", "activity", "projects"].map((p) => rule("GET", p, VIEW)),
+  ...["meta", "actions", "activity", "projects"].map((p) => rule("GET", p, VIEW)),
+  rule("GET", "rules", LIBRARY),
   rule("PUT", `projects/${PID}/actions/${AID}`, ASSESS),
   rule("GET", "guides", VIEW),
   rule("GET", `guides/${GID}`, VIEW),
@@ -68,12 +70,12 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("POST", `guides/${GID}/compare`, VERIFY),
   rule("POST", `guides/${GID}/accept-matches`, VERIFY),
   rule("POST", `guides/${GID}/publish`, "designguard.guide.publish"),
-  rule("GET", RULE, VIEW),
+  rule("GET", RULE, LIBRARY),
   rule("POST", `rules/${RID}`, "designguard.rules.edit"),
   rule("POST", `${RULE}/verify`, "designguard.rules.validate"),
   rule("GET", "state-guides/(ACT|NSW|NT|QLD|SA|TAS|VIC|WA)/guide\\.pdf", VIEW, "binary"),
-  rule("GET", "sources", VIEW),
-  rule("GET", `sources/${GID}`, VIEW),
+  rule("GET", "sources", LIBRARY),
+  rule("GET", `sources/${GID}`, LIBRARY),
   rule("POST", "sources", "designguard.rules.edit"),
   rule("PATCH", `sources/${GID}`, "designguard.rules.edit"),
   rule("POST", `sources/${GID}/checked`, "designguard.rules.edit"),
@@ -82,9 +84,9 @@ export const GLOBAL_RULES: ProxyRule[] = [
   rule("POST", `${RULE}/versions/${VN}/submit`, "designguard.rules.edit"),
   rule("POST", `${RULE}/versions/${VN}/validate`, "designguard.rules.validate"),
   rule("POST", `${RULE}/versions/${VN}/reject`, "designguard.rules.validate"),
-  rule("GET", "accuracy/runs", VIEW),
-  rule("POST", "accuracy/runs", VIEW),
-  rule("GET", `accuracy/runs/${VN}`, VIEW),
+  rule("GET", "accuracy/runs", LIBRARY),
+  rule("POST", "accuracy/runs", "designguard.accuracy.run"),
+  rule("GET", `accuracy/runs/${VN}`, LIBRARY),
   rule("GET", "reference/wa-rcodes", VIEW),
   rule("POST", "reference/wa-rcodes/verify", VERIFY),
 ];

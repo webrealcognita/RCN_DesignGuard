@@ -42,3 +42,13 @@ test("reviewer runs the accuracy check and sees GATE MET with zero false passes"
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 });
+
+test("design manager reads accuracy results but cannot run a check", async ({ page }) => {
+  await signInAs(page, "manager@rcn.test");
+  await page.goto("/designguard/accuracy");
+  await expect(page.getByRole("heading", { name: "Accuracy (Gate 2)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run accuracy check" })).toHaveCount(0);
+  await expect(page.getByText("A QA Reviewer runs new checks.")).toBeVisible();
+  const res = await page.request.post("/api/designguard/accuracy/runs");
+  expect(res.status()).toBe(403);
+});

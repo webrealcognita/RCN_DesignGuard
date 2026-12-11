@@ -4,6 +4,7 @@ from app import activity, rule_versions as rv
 
 BASE = "/api/rules/sample-city-council/SCC-H-01"
 VIEW = "designguard.view"
+LIB = "designguard.library.view"
 EDIT = "designguard.rules.edit"
 VALIDATE = "designguard.rules.validate"
 
@@ -14,8 +15,8 @@ def _propose(client, **body):
 
 
 def test_edit_submit_validate_flow(platform_as):
-    drafter = platform_as([VIEW, EDIT], "Dana Drafter (training)", "u-d")
-    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley Reviewer (training)", "u-r")
+    drafter = platform_as([VIEW, LIB, EDIT], "Dana Drafter (training)", "u-d")
+    reviewer = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley Reviewer (training)", "u-r")
     r = _propose(drafter)
     assert r.status_code == 200 and r.json()["status"] == "draft"
     assert drafter.post(f"{BASE}/versions/1/submit", json={}).status_code == 200
@@ -28,13 +29,13 @@ def test_edit_submit_validate_flow(platform_as):
 
 
 def test_unknown_rule_is_404(platform_as):
-    assert platform_as([VIEW]).get("/api/rules/sample-city-council/NOPE").status_code == 404
+    assert platform_as([VIEW, LIB]).get("/api/rules/sample-city-council/NOPE").status_code == 404
 
 
 def test_permissions(platform_as):
-    viewer = platform_as([VIEW])
+    viewer = platform_as([VIEW, LIB])
     assert _propose(viewer).status_code == 403
-    editor = platform_as([VIEW, EDIT])
+    editor = platform_as([VIEW, LIB, EDIT])
     assert _propose(editor).status_code == 200
     editor.post(f"{BASE}/versions/1/submit", json={})
     assert editor.post(f"{BASE}/versions/1/validate", json={}).status_code == 403
@@ -42,7 +43,7 @@ def test_permissions(platform_as):
 
 
 def test_bad_edits_rejected(platform_as):
-    c = platform_as([VIEW, EDIT])
+    c = platform_as([VIEW, LIB, EDIT])
     assert c.post("/api/rules/sample-city-council/SCC-D-01/versions",
                   json={"changes": {"value": 3}, "note": "n"}).status_code == 422
     assert _propose(c, changes={"measure": "x"}).status_code == 422
@@ -53,8 +54,8 @@ def test_bad_edits_rejected(platform_as):
 
 
 def test_stale_version_conflicts(platform_as):
-    drafter = platform_as([VIEW, EDIT], "Dana", "u-d")
-    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
+    drafter = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
+    reviewer = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley", "u-r")
     _propose(drafter)
     drafter.post(f"{BASE}/versions/1/submit", json={})
     assert reviewer.post(f"{BASE}/versions/1/validate", json={}).status_code == 200
@@ -65,15 +66,15 @@ def test_stale_version_conflicts(platform_as):
 
 
 def test_own_edit_cannot_be_validated(platform_as):
-    both = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
+    both = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley", "u-r")
     _propose(both)
     both.post(f"{BASE}/versions/1/submit", json={})
     assert both.post(f"{BASE}/versions/1/validate", json={}).status_code == 403
 
 
 def test_reject_returns_to_draft(platform_as):
-    drafter = platform_as([VIEW, EDIT], "Dana", "u-d")
-    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
+    drafter = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
+    reviewer = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley", "u-r")
     _propose(drafter)
     drafter.post(f"{BASE}/versions/1/submit", json={})
     assert reviewer.post(f"{BASE}/versions/1/reject", json={"note": "Source missing"}).status_code == 200
@@ -82,8 +83,8 @@ def test_reject_returns_to_draft(platform_as):
 
 
 def test_activity_written(platform_as):
-    drafter = platform_as([VIEW, EDIT], "Dana Drafter (training)", "u-d")
-    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley Reviewer (training)", "u-r")
+    drafter = platform_as([VIEW, LIB, EDIT], "Dana Drafter (training)", "u-d")
+    reviewer = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley Reviewer (training)", "u-r")
     _propose(drafter)
     drafter.post(f"{BASE}/versions/1/submit", json={})
     reviewer.post(f"{BASE}/versions/1/validate", json={})
@@ -93,8 +94,8 @@ def test_activity_written(platform_as):
 
 
 def test_two_validated_edits_survive_in_api(platform_as):
-    drafter = platform_as([VIEW, EDIT], "Dana Drafter (training)", "u-d")
-    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley Reviewer (training)", "u-r")
+    drafter = platform_as([VIEW, LIB, EDIT], "Dana Drafter (training)", "u-d")
+    reviewer = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley Reviewer (training)", "u-r")
     _propose(drafter)
     drafter.post(f"{BASE}/versions/1/submit", json={})
     reviewer.post(f"{BASE}/versions/1/validate", json={})
@@ -107,8 +108,8 @@ def test_two_validated_edits_survive_in_api(platform_as):
 
 
 def test_expected_log_mismatch_is_409(platform_as):
-    drafter = platform_as([VIEW, EDIT], "Dana", "u-d")
-    reviewer = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
+    drafter = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
+    reviewer = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley", "u-r")
     _propose(drafter)
     seen = drafter.post(f"{BASE}/versions/1/submit", json={}).json()["log"]
     _propose(drafter, changes={"value": 8.4}, note="edit after reviewer opened")
@@ -121,7 +122,7 @@ def test_expected_log_mismatch_is_409(platform_as):
 
 
 def test_explicit_null_effective_from_clears(platform_as):
-    c = platform_as([VIEW, EDIT], "Dana", "u-d")
+    c = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
     assert _propose(c, effective_from="2999-01-01").json()["effective_from"] == "2999-01-01"
     r = c.post(f"{BASE}/versions", json={"changes": {"value": 8.4}, "note": "keep"})  # omitted keeps
     assert r.json()["effective_from"] == "2999-01-01"

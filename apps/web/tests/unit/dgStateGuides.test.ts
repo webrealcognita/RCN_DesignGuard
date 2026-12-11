@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { phoneSpan } from "@/components/designguard/SectionTabs";
+import { phoneSpan, tabsFor } from "@/components/designguard/SectionTabs";
 import { countsLine } from "@/components/designguard/StateGuides";
 import { isStateCode, ruleHref, stateGuideHref, stateGuidePdfUrl, STATE_CODES } from "@/lib/dgStateGuides";
 
@@ -29,4 +29,11 @@ test("phone tab grid: rows of at most four that fill 12 columns", () => {
   expect(spans(6)).toEqual([4, 4, 4, 4, 4, 4]);
   expect(spans(7)).toEqual([3, 3, 3, 3, 4, 4, 4]);
   expect(spans(8)).toEqual([3, 3, 3, 3, 3, 3, 3, 3]);
+});
+
+test("library tabs show only with library access", () => {
+  const labels = (perms: string[]) => tabsFor(perms).map((t) => t.label);
+  expect(labels(["designguard.view"])).toEqual(["Overview", "Actions", "Compliance guides", "State guides"]);
+  expect(labels(["designguard.view", "designguard.library.view"])).toEqual(
+    ["Overview", "Actions", "Rule library", "Sources", "Accuracy", "Compliance guides", "State guides"]);
 });

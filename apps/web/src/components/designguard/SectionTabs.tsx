@@ -4,17 +4,21 @@ import Box from "@mui/material/Box";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import type { Permission } from "@/lib/permissions";
 
-/** Section tabs. */
-export const SECTION_TABS = [
+/** Section tabs; a tab with `perm` shows only to users who hold it. */
+export const SECTION_TABS: readonly { label: string; href: string; perm?: Permission }[] = [
   { label: "Overview", href: "/designguard" },
   { label: "Actions", href: "/designguard/actions" },
-  { label: "Rule library", href: "/designguard/rules" },
-  { label: "Sources", href: "/designguard/sources" },
-  { label: "Accuracy", href: "/designguard/accuracy" },
+  { label: "Rule library", href: "/designguard/rules", perm: "designguard.library.view" },
+  { label: "Sources", href: "/designguard/sources", perm: "designguard.library.view" },
+  { label: "Accuracy", href: "/designguard/accuracy", perm: "designguard.library.view" },
   { label: "Compliance guides", href: "/designguard/guides" },
   { label: "State guides", href: "/designguard/state-guides" },
-] as const;
+];
+
+/** The tabs a user with these permissions may open. */
+export const tabsFor = (permissions: string[]) => SECTION_TABS.filter((t) => !t.perm || permissions.includes(t.perm));
 
 /** Phone grid: rows of at most four pills on 12 columns (5 tabs = 3 + 2, 6 = 3 + 3, 7 = 4 + 3); returns tab i's span. */
 export function phoneSpan(n: number, i: number): number {
@@ -29,7 +33,8 @@ export function phoneSpan(n: number, i: number): number {
 }
 
 /** Tab links under the DesignGuard section; the current page is marked with aria-current. */
-export default function SectionTabs({ tabs = SECTION_TABS }: { tabs?: readonly { label: string; href: string }[] }) {
+export default function SectionTabs({ permissions }: { permissions: string[] }) {
+  const tabs = tabsFor(permissions);
   const pathname = usePathname();
   const nav = useRef<HTMLElement>(null);
   // On a narrow screen the active tab can sit off to the right: scroll the strip (not the page) to it.

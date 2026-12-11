@@ -112,6 +112,7 @@ def test_reclose_never_reuses_stored_signoff(platform_as):
 
 V, A, GV, GP = ("designguard.view", "designguard.assess", "designguard.guide.verify", "designguard.guide.publish")
 RE, RV = "designguard.rules.edit", "designguard.rules.validate"
+LV, AR = "designguard.library.view", "designguard.accuracy.run"
 ROUTES = [
     ("GET", "/api/projects", V), ("POST", "/api/projects", A), ("GET", "/api/jobs/A1-0001-26/project", V),
     ("GET", "/api/projects/p1", V), ("PUT", "/api/projects/p1", A), ("DELETE", "/api/projects/p1", A),
@@ -120,9 +121,9 @@ ROUTES = [
     ("GET", "/api/projects/p1/measurements", V), ("PUT", "/api/projects/p1/measurements", A),
     ("POST", "/api/projects/p1/assess", A), ("GET", "/api/projects/p1/report.pdf", V),
     ("GET", "/api/projects/p1/report.csv", V), ("GET", "/api/projects/p1/annotated/f1.pdf", V),
-    ("GET", "/api/projects/p1/files/f1", V), ("POST", "/api/demo", A), ("GET", "/api/rules", V),
+    ("GET", "/api/projects/p1/files/f1", V), ("POST", "/api/demo", A), ("GET", "/api/rules", LV),
     ("POST", "/api/projects/p1/revisions", A), ("GET", "/api/projects/p1/compare/r1/n1", V),
-    ("POST", "/api/accuracy/runs", V), ("GET", "/api/accuracy/runs", V), ("GET", "/api/accuracy/runs/r1", V),
+    ("POST", "/api/accuracy/runs", AR), ("GET", "/api/accuracy/runs", LV), ("GET", "/api/accuracy/runs/r1", LV),
     ("GET", "/api/activity", V), ("POST", "/api/activity", A), ("GET", "/api/actions", V),
     ("POST", "/api/projects/p1/actions", A), ("PUT", "/api/projects/p1/actions/a1", A),
     ("GET", "/api/reference/wa-rcodes", V), ("POST", "/api/reference/wa-rcodes/verify", GV),
@@ -131,11 +132,11 @@ ROUTES = [
     ("GET", "/api/state-guides", V), ("GET", "/api/state-guides/s1", V), ("GET", "/api/state-guides/s1/guide.pdf", V),
     ("PUT", "/api/guides/g1/rows", GV), ("POST", "/api/guides/g1/compare", GV), ("PUT", "/api/guides/g1/review", GV),
     ("POST", "/api/guides/g1/publish", GP), ("POST", "/api/guides/g1/accept-matches", GV),
-    ("GET", "/api/rules/l1/r1", V), ("POST", "/api/rules/l1/r1/versions", RE),
+    ("GET", "/api/rules/l1/r1", LV), ("POST", "/api/rules/l1/r1/versions", RE),
     ("POST", "/api/rules/l1/r1/versions/n1/submit", RE), ("POST", "/api/rules/l1/r1/versions/n1/validate", RV),
     ("POST", "/api/rules/l1/r1/versions/n1/reject", RV), ("POST", "/api/rules/l1", RE),
-    ("POST", "/api/rules/l1/r1/verify", RV), ("GET", "/api/sources", V), ("POST", "/api/sources", RE),
-    ("GET", "/api/sources/s1", V), ("PATCH", "/api/sources/s1", RE), ("POST", "/api/sources/s1/checked", RE),
+    ("POST", "/api/rules/l1/r1/verify", RV), ("GET", "/api/sources", LV), ("POST", "/api/sources", RE),
+    ("GET", "/api/sources/s1", LV), ("PATCH", "/api/sources/s1", RE), ("POST", "/api/sources/s1/checked", RE),
     ("POST", "/api/sources/s1/supersede", RV),
     ("POST", "/api/guides/g1/edition", GV), ("GET", "/api/projects/p1/issue", V),
     ("POST", "/api/projects/p1/issue", "designguard.action.signoff"), ("GET", "/api/projects/p1/issue-pack.pdf", V),

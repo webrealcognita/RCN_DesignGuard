@@ -7,6 +7,7 @@ from app import activity, sources
 A = {"id": "u-a", "name": "Dana Drafter (training)"}
 B = {"id": "u-b", "name": "Riley Reviewer (training)"}
 VIEW, EDIT, VALIDATE = "designguard.view", "designguard.rules.edit", "designguard.rules.validate"
+LIB = "designguard.library.view"
 
 
 def _src(**kw):
@@ -106,9 +107,9 @@ def test_repo_seed_covers_cited_sources():
 
 
 def test_api_permissions_and_flow(platform_as):
-    viewer = platform_as([VIEW], "Vic Viewer", "u-v")
-    editor = platform_as([VIEW, EDIT], "Dana", "u-d")
-    validator = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
+    viewer = platform_as([VIEW, LIB], "Vic Viewer", "u-v")
+    editor = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
+    validator = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley", "u-r")
     assert viewer.post("/api/sources", json=_src()).status_code == 403
     r = editor.post("/api/sources", json=_src())
     assert r.status_code == 200 and r.json()["created_by"] == "Dana"

@@ -44,7 +44,7 @@ def _clean_tables(_migrated_test_db):
 
 ALL_DG_PERMS = ["jobs.view", "designguard.view", "designguard.assess", "designguard.action.signoff",
                 "designguard.guide.verify", "designguard.guide.publish", "designguard.rules.edit",
-                "designguard.rules.validate"]
+                "designguard.rules.validate", "designguard.library.view", "designguard.accuracy.run"]
 PLATFORM_TOKEN = "p" * 40
 
 

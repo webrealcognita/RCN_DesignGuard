@@ -9,6 +9,7 @@ from app import activity, db, engine, rule_versions as rv, rules, sources
 A = {"id": "u-a", "name": "Dana Drafter (training)"}
 B = {"id": "u-b", "name": "Riley Reviewer (training)"}
 VIEW, EDIT, VALIDATE = "designguard.view", "designguard.rules.edit", "designguard.rules.validate"
+LIB = "designguard.library.view"
 SRC = {"id": "vpp-test", "title": "VPP test source (fictional)", "issuer": "Test (fictional)", "jurisdiction": "VIC",
        "edition": "Amendment T1"}
 # Site coverage 70 %: over 60 (NRZ), over 65 (GRZ), at 70 (RGZ).
@@ -126,7 +127,7 @@ def test_building_class_unknown_still_applies(src):
 
 
 def test_meta_lists_building_class_and_type(platform_as):
-    m = platform_as([VIEW]).get("/api/meta").json()
+    m = platform_as([VIEW, LIB]).get("/api/meta").json()
     assert "1a" in m["building_classes"] and "10c" in m["building_classes"]
     assert m["building_types"] == ["single-dwelling", "small-second-dwelling", "two-or-more-dwellings", "other"]
     assert m["rule_types"] == ["min", "max", "text_present"]
@@ -193,9 +194,9 @@ def test_create_rule_id_unique_across_libraries(src):
 
 
 def test_create_rule_api(platform_as, src):
-    editor = platform_as([VIEW, EDIT], "Dana", "u-d")
-    validator = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
-    assert platform_as([VIEW]).post("/api/rules/VIC", json={"rule": NEW, "note": "n"}).status_code == 403
+    editor = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
+    validator = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley", "u-r")
+    assert platform_as([VIEW, LIB]).post("/api/rules/VIC", json={"rule": NEW, "note": "n"}).status_code == 403
     assert editor.post("/api/rules/NOPE", json={"rule": NEW, "note": "n"}).status_code == 404
     assert editor.post("/api/rules/VIC", json={"rule": NEW | {"type": "x"}, "note": "n"}).status_code == 422
     r = editor.post("/api/rules/VIC", json={"rule": NEW, "note": "New setback rule"})
@@ -288,8 +289,8 @@ def test_verify_refused_without_live_version_or_current_source(src):
 
 def test_verify_api(platform_as, src):
     _publish({"source_id": "vpp-test"}, author={"id": "u-d", "name": "Dana"}, validator={"id": "u-x", "name": "Xan"})
-    editor = platform_as([VIEW, EDIT], "Dana", "u-d")
-    validator = platform_as([VIEW, EDIT, VALIDATE], "Riley", "u-r")
+    editor = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
+    validator = platform_as([VIEW, LIB, EDIT, VALIDATE], "Riley", "u-r")
     url = "/api/rules/VIC/VIC-A5/verify"
     assert editor.post(url, json={"note": "n"}).status_code == 403
     d = validator.get("/api/rules/VIC/VIC-A5").json()
@@ -349,7 +350,7 @@ def test_edition_of_uncited_source_and_other_fields_stay_editable(src):
 
 def test_edition_refusal_api_is_409(platform_as, src):
     _publish({"source_id": "vpp-test"})
-    editor = platform_as([VIEW, EDIT], "Dana", "u-d")
+    editor = platform_as([VIEW, LIB, EDIT], "Dana", "u-d")
     r = editor.patch("/api/sources/vpp-test", json={"changes": {"edition": "Amendment T2"}})
     assert r.status_code == 409 and "new source" in r.json()["detail"]
 

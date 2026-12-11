@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SourcesPage() {
   const s = await requireSession("/designguard/sources");
-  if (!can(s, "designguard.view")) return <NoAccess permission="designguard.view" />;
+  if (!can(s, "designguard.library.view")) return <NoAccess permission="designguard.library.view" />;
 
   const user = actingUser(s);
   const status = await designguardStatus(user);

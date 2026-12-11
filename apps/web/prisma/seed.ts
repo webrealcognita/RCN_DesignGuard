@@ -24,7 +24,7 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
   {
     key: "drafter",
     name: "Drafter",
-    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.rules.edit", "qg.view"],
+    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view"],
   },
   { key: "estimator", name: "Estimator", permissions: ["jobs.view"] },
   {
@@ -36,13 +36,13 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
     key: "design-manager",
     name: "Design Manager",
     permissions: ["jobs.view", "jobs.create", "audit.view", "designguard.view", "designguard.assess",
-      "designguard.guide.verify", "designguard.rules.edit", "qg.view"],
+      "designguard.guide.verify", "designguard.library.view", "designguard.rules.edit", "qg.view"],
   },
   {
     key: "qa-reviewer",
     name: "QA Reviewer",
     permissions: ["jobs.view", "audit.view", "designguard.view", "designguard.assess", "designguard.guide.verify",
-      "designguard.guide.publish", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff"],
+      "designguard.guide.publish", "designguard.library.view", "designguard.accuracy.run", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff"],
   },
 ];
 

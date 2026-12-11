@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AccuracyPage() {
   const s = await requireSession("/designguard/accuracy");
-  if (!can(s, "designguard.view")) return <NoAccess permission="designguard.view" />;
+  if (!can(s, "designguard.library.view")) return <NoAccess permission="designguard.library.view" />;
 
   const user = actingUser(s);
   const status = await designguardStatus(user);
@@ -45,7 +45,7 @@ export default async function AccuracyPage() {
   return (
     <Box sx={{ minWidth: 0 }}>
       {header}
-      {data ? <AccuracyReport runs={data.runs} latest={data.latest} /> : <Alert severity="error">Could not load the accuracy runs. Try again shortly.</Alert>}
+      {data ? <AccuracyReport runs={data.runs} latest={data.latest} canRun={can(s, "designguard.accuracy.run")} /> : <Alert severity="error">Could not load the accuracy runs. Try again shortly.</Alert>}
     </Box>
   );
 }

@@ -5,6 +5,8 @@ export const PERMISSIONS = {
   "audit.view": "View activity",
   "designguard.view": "Open DesignGuard",
   "designguard.assess": "Run DesignGuard assessments",
+  "designguard.library.view": "View rule library, sources and accuracy",
+  "designguard.accuracy.run": "Run accuracy checks",
   "designguard.guide.verify": "Verify compliance guides",
   "designguard.guide.publish": "Publish compliance guide rules",
   "designguard.rules.edit": "Edit DesignGuard rules",
