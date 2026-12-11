@@ -29,6 +29,7 @@ WIDTH = 273   # mm between the margins
 STATUSES = ("Meets requirement", "Needs review", "N/A")
 _PER_CODE_RE = re.compile(r"\s*\b(R-?(?:MD)?\d+(?:\.\d)?)\s*:\s*")
 _TABLE_NO_RE = re.compile(r"^Table\s+(\d+)", re.I)
+_STATUS_RE = re.compile(r"review\s+status", re.I)
 
 
 def _fonts() -> None:
@@ -116,25 +117,25 @@ def review_status(row: dict) -> tuple[str | None, str]:
 
 class Checks(Flowable):
     """The guide's three Review Status boxes, one ticked (or none), with the deciding reviewer under them."""
-    STEP = 8.4
+    STEP = 7.6
 
     def __init__(self, ticked: str | None, who: str = ""):
         super().__init__()
         self.ticked, self.who = ticked, who
-        self.height = 3 * self.STEP + (7 if who else 0)
+        self.height = 3 * self.STEP + (6.5 if who else 0)
 
     def wrap(self, aw, ah):
         self.width = aw
         return aw, self.height
 
     def draw(self):
-        c, y = self.canv, self.height - 6.5
+        c, y = self.canv, self.height - 6
         for label in STATUSES:
             on = label == self.ticked
             c.setLineWidth(0.5)
             c.setStrokeColor(colors.HexColor(INK))
             c.setFillColor(colors.HexColor(ITEM_C) if on else colors.white)
-            c.rect(0, y, 5.6, 5.6, fill=1, stroke=1)
+            c.rect(0, y, 5.4, 5.4, fill=1, stroke=1)
             if on:
                 c.setStrokeColor(colors.white)
                 c.setLineWidth(0.9)
@@ -144,7 +145,7 @@ class Checks(Flowable):
                 path.lineTo(4.6, y + 4.4)
                 c.drawPath(path, stroke=1, fill=0)
             c.setFillColor(colors.HexColor(INK))
-            c.setFont(BOLD if on else FONT, 6.2)
+            c.setFont(BOLD if on else FONT, 6)
             c.drawString(8, y + 0.7, label)
             y -= self.STEP
         if self.who:
@@ -263,26 +264,62 @@ def _text_table(title: str, lay: dict, rows: list[dict], st: dict) -> Table:
     return t
 
 
-def _groups(guide: dict, code: str | None) -> list[tuple[dict, list[dict], bool]]:
-    """(layout, rows, is text table) per table, in the guide's order; `code` keeps only that column."""
+def _matrix_table(title: str, lay: dict, rows: list[dict], st: dict) -> Table:
+    """A side-by-side table as the guide prints it: one row per place, one column per topic, one status per place."""
+    header = lay.get("header") or []
+    topics = lay.get("topics") or list(dict.fromkeys(r["sub"] for r in rows))
+    context = any(r.get("context") for r in rows)
+    places: dict[tuple, list[dict]] = {}
+    for r in rows:
+        places.setdefault((r["item"], r.get("context") or ""), []).append(r)
+    fixed = 36 + (40 if context else 0) + 32
+    text = [max(20, sum(len(r["values"].get(TEXT_COL) or "") for r in rows if r["sub"] == t) / len(places))
+            for t in topics]   # wider columns for the topics with more to say: fewer wrapped lines, shorter rows
+    widths = [36] + ([40] if context else []) + [(WIDTH - fixed) * w / sum(text) for w in text] + [32]
+    heads = [header[0] if header else "Place"] + ([header[1] if len(header) > 1 else "Context"] if context else []) \
+        + topics + [header[-1] if header and _STATUS_RE.search(header[-1]) else "Review Status"]
+    data = [[_p(title, st["bar"])] + [""] * (len(widths) - 1), [_p(h, st["head_l"]) for h in heads]]
+    for (place, ctx), cells in places.items():
+        by_topic = {r["sub"]: r for r in cells}
+        both = {"results": {r["id"]: r["results"][TEXT_COL] for r in cells if (r.get("results") or {}).get(TEXT_COL)},
+                "review": {r["id"]: r["review"][TEXT_COL] for r in cells if (r.get("review") or {}).get(TEXT_COL)}}
+        data.append([_p(place, st["item"])] + ([_p(ctx, st["sub"])] if context else [])
+                    + [_p((by_topic.get(t) or {}).get("values", {}).get(TEXT_COL), st["body"]) for t in topics]
+                    + [Checks(*review_status(both))])
+    t = Table(data, colWidths=[w * mm for w in widths], repeatRows=2)
+    style = _base_style(1, len(places))
+    if not context:   # the light second column is a topic here, not the place's context
+        style = [s for s in style if not (s[0] == "BACKGROUND" and s[1][0] == 1 and s[2][0] == 1)]
+    t.setStyle(TableStyle(style))
+    return t
+
+
+def _kind(rows: list[dict]) -> str:
+    if all(r.get("matrix") for r in rows):
+        return "matrix"
+    return "text" if all(set(r["values"]) == {TEXT_COL} for r in rows) else "code"
+
+
+def _groups(guide: dict, code: str | None) -> list[tuple[dict, list[dict], str]]:
+    """(layout, rows, kind: code / text / matrix) per table, in the guide's order; `code` keeps only that column."""
     layouts = {(l.get("title") or ""): l for l in guide.get("layout") or []}
     order: dict[str, list[dict]] = {}
     for r in guide.get("rows", []):
-        text = set(r["values"]) == {TEXT_COL}
-        key = r.get("table") or ("\x00text" if text else "")
+        key = r.get("table") or ("\x00matrix" if r.get("matrix") else "\x00text" if set(r["values"]) == {TEXT_COL} else "")
         order.setdefault(key, []).append(r)
     out = []
     for key, rows in order.items():
-        text = all(set(r["values"]) == {TEXT_COL} for r in rows)
+        kind = _kind(rows)
         if code:
-            rows = rows if (text and code == TEXT_COL) else [r for r in rows if not text and code in r["values"]]
+            rows = rows if (kind != "code" and code == TEXT_COL) else [r for r in rows if kind == "code" and code in r["values"]]
         if rows:
-            out.append((layouts.get(key, {"title": None}), rows, text))
+            out.append((layouts.get(key, {"title": None}), rows, kind))
     return out
 
 
-def _fallback_title(n: int, text: bool, codes: list[str]) -> str:
-    return f"Table {n} - " + ("Local rules and drafting reminders" if text else f"{' / '.join(codes)} Density Codes")
+def _fallback_title(n: int, kind: str, codes: list[str]) -> str:
+    return f"Table {n} - " + {"text": "Local rules and drafting reminders", "matrix": "Side-by-side comparison"}.get(
+        kind, f"{' / '.join(codes)} Density Codes")
 
 
 def guide_pdf(guide: dict, generated_by: str, code: str | None = None) -> bytes:
@@ -310,11 +347,12 @@ def guide_pdf(guide: dict, generated_by: str, code: str | None = None) -> bytes:
              Spacer(1, 2.5 * mm)]
     codes_all = [c for c in guide.get("codes", []) if c != TEXT_COL]
     prev_no = None
-    for n, (lay, rows, text) in enumerate(_groups(guide, code), start=1):
-        codes = [code] if code and not text else [c for c in codes_all if any(c in r["values"] for r in rows)]
-        title = lay.get("title") or _fallback_title(n, text, codes)
+    for n, (lay, rows, kind) in enumerate(_groups(guide, code), start=1):
+        codes = [code] if code and kind == "code" else [c for c in codes_all if any(c in r["values"] for r in rows)]
+        title = lay.get("title") or _fallback_title(n, kind, codes)
         m = _TABLE_NO_RE.match(title)
-        table = _text_table(title, lay, rows, st) if text else _code_table(title, lay, rows, codes, st)
+        table = {"text": _text_table, "matrix": _matrix_table}[kind](title, lay, rows, st) if kind != "code" \
+            else _code_table(title, lay, rows, codes, st)
         if prev_no is not None and m and m.group(1) != prev_no:   # a new table number starts like the guide's page 3
             story.append(KeepTogether([_p(f"{doc_title} (Continued)", st["title"]), Spacer(1, 2 * mm), table]))
         else:

@@ -5,7 +5,7 @@ import pdfplumber
 
 from app import guide_pdf, guides
 from tests.guide_fixtures import make_tables_pdf
-from tests.test_guides_lot_types import LOT_TABLE, TEXT_TABLE
+from tests.test_guides_lot_types import LOT_TABLE, MATRIX_TABLE, TEXT_TABLE
 
 
 def _text(pdf: bytes) -> tuple[int, str]:
@@ -78,6 +78,19 @@ def test_one_code_column_only(tmp_path):
     assert "Villa Lots" in text and "Cottage Lots" not in text and "Compliance Topic" not in text
     _, text = _text(guide_pdf.guide_pdf(_guide(tmp_path), "Paul Probe", code=guides.TEXT_COL))
     assert "Compliance Topic" in text and "Villa Lots" not in text
+
+
+def test_side_by_side_table_prints_one_row_per_place(tmp_path):
+    g = guides.extract(make_tables_pdf(tmp_path, [LOT_TABLE, MATRIX_TABLE]))
+    g.update(id="probe", name="Probe estate guide (fictional)", edition=1)
+    g = guides.compare(g)
+    for r in g["rows"]:
+        if r.get("item") == "Alkimos Beach":
+            r["review"][guides.TEXT_COL] = {"decision": "accept", "by": "Ann", "on": "2026-12-11"}
+    pages, text = _text(guide_pdf.guide_pdf(g, "Paul Probe"))
+    assert "Table 3 - Side-by-side estates" in text and "Suburb & Local Council" in text
+    assert text.count("Alkimos Beach") == 1 and "Hilbert (City of Armadale)" in text
+    assert "Ann · 2026-12-11" in text   # both Alkimos Beach cells decided: one status for the place
 
 
 def test_guide_uploaded_before_layouts_reads_it_from_its_stored_pdf(tmp_path):

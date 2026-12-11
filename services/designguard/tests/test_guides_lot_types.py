@@ -17,10 +17,16 @@ TEXT_TABLE = [
     ["Crossovers", "All lots", "Lodge a crossover application 1 month before works.", "Show widths on the site plan.",
      "City Crossover Specs", ""],
 ]
+MATRIX_TABLE = [
+    ["Table 3 - Side-by-side estates", "", "", "", ""],
+    ["Estate", "Suburb & Local Council (LGA)", "Min. Primary Setback", "Fencing Colour", "Review Status"],
+    ["Alkimos Beach", "Alkimos (City of Wanneroo)", "3.0m (per LDP)", "Estate nominated", ""],
+    ["Sienna Wood", "Hilbert (City of Armadale)", "2.0m – 4.0m", "", ""],
+]
 ODD_TABLE = [
-    ["Table 3 - Side-by-side estates", "", "", ""],
-    ["Estate", "Suburb", "Min. Primary Setback", "Fencing Colour"],
-    ["Alkimos Beach", "Alkimos", "3.0m", "Estate nominated"],
+    ["Table 3 - Notes", "", "", ""],
+    ["Note", "", "Detail", ""],
+    ["Alkimos Beach", "", "3.0m", ""],
 ]
 
 
@@ -49,8 +55,21 @@ def test_text_table_reads_its_rule_into_one_column(tmp_path):
 
 def test_a_table_with_an_unknown_header_is_listed_not_misread(tmp_path):
     ex = guides.extract(make_tables_pdf(tmp_path, [LOT_TABLE, ODD_TABLE]))
-    assert ex["tables_not_read"] == ["Table 3 - Side-by-side estates"]
+    assert ex["tables_not_read"] == ["Table 3 - Notes"]
     assert not any(r["item"] == "Alkimos Beach" for r in ex["rows"])
+
+
+def test_side_by_side_table_reads_one_row_per_place_and_topic(tmp_path):
+    ex = guides.extract(make_tables_pdf(tmp_path, [LOT_TABLE, MATRIX_TABLE]))
+    assert ex["tables_not_read"] == []
+    rows = [r for r in ex["rows"] if r.get("matrix")]
+    assert [(r["item"], r["sub"], r["values"][guides.TEXT_COL]) for r in rows] == [
+        ("Alkimos Beach", "Min. Primary Setback", "3.0m (per LDP)"),
+        ("Alkimos Beach", "Fencing Colour", "Estate nominated"),
+        ("Sienna Wood", "Min. Primary Setback", "2.0m – 4.0m")]
+    assert rows[0]["context"] == "Alkimos (City of Wanneroo)" and rows[0]["key"] is None
+    lay = next(l for l in ex["layout"] if l.get("kind") == "matrix")
+    assert lay["topics"] == ["Min. Primary Setback", "Fencing Colour"]
 
 
 def test_code_range_covers_the_reference_codes_between_its_ends():

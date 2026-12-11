@@ -110,6 +110,42 @@ def _page_note(page) -> str | None:
     return re.sub(r"\s+", " ", _PAGE_FOOT_RE.sub("", m.group(1))).strip()[:800] or None if m else None
 
 
+_FIGURE_RE = re.compile(r"\d+(\.\d+)?\s*(m|mm|m²|m2|%)\b")
+_CONTEXT_HEAD_RE = re.compile(r"suburb|context|council|\bLGA\b|location|zone", re.I)
+_STATUS_HEAD_RE = re.compile(r"review\s+status", re.I)
+
+
+def _is_matrix_header(cells: list[str]) -> bool:
+    """Header of a side-by-side table: one row per estate or place, one column per topic
+    ("Stockland WA Estate | Suburb | Min. Primary Setback | Fencing Colour | Review Status")."""
+    filled = [c for c in cells if c]
+    return (len(filled) >= 3 and len(filled) == len(cells) and not _HEADER_ITEM.match(cells[0])
+            and not any(_FIGURE_RE.search(c) or CODE_RE.match(c) for c in cells))
+
+
+def _matrix_columns(cells: list[str]) -> dict:
+    context = 1 if len(cells) > 3 and _CONTEXT_HEAD_RE.search(cells[1]) else None
+    status = len(cells) - 1 if _STATUS_HEAD_RE.search(cells[-1]) else None
+    first = 2 if context else 1
+    return {"context": context, "status": status,
+            "topics": {i: cells[i] for i in range(first, len(cells)) if i != status}}
+
+
+def _matrix_rows(cells: list[str], m: dict, title: str | None, pno: int, n: int) -> list[dict]:
+    """One row per (place, topic) cell: item = the place, sub = the topic, the cell's text in TEXT_COL."""
+    if len(cells) <= max(m["topics"]) or not cells[0]:
+        return []
+    out = []
+    for i, topic in m["topics"].items():
+        if cells[i]:
+            out.append({"id": f"r{n + len(out) + 1}", "item": cells[0], "sub": topic, "key": None,
+                        "values": {TEXT_COL: cells[i]}, "principle": "", "reference": "",
+                        "context": cells[m["context"]] if m["context"] else "",
+                        "guide_status": cells[m["status"]] if m["status"] is not None else "",
+                        "page": pno, "table": title, "matrix": True, "results": {}, "review": {}})
+    return out
+
+
 def extract(pdf_path: Path) -> dict:
     """Rows from the guide's tables. Item, principle and reference carry down across merged (blank) cells.
     Columns are density codes, or lot types each covering a code range (kept as e.g. "R40-R60", with its label).
@@ -122,7 +158,7 @@ def extract(pdf_path: Path) -> dict:
         if not _readable(text):
             return {"readable": False, "codes": [], "rows": [], "column_labels": {}, "tables_not_read": [],
                     "layout": [], "doc_title": None}
-        rows, cols, labels, skipped, title, layout = [], None, {}, [], None, {}
+        rows, cols, labels, skipped, title, layout, matrix = [], None, {}, [], None, {}, None
 
         def lay() -> dict:
             return layout.setdefault(title or "", {"title": title, "header": None, "columns": {}, "col_index": {},
@@ -136,7 +172,15 @@ def extract(pdf_path: Path) -> dict:
                     if cells and _TABLE_TITLE_RE.match(cells[0]) and not any(cells[1:]):
                         if title and title not in skipped and not any(r.get("table") == title for r in rows):
                             skipped.append(title)
-                        title, cols = cells[0], None   # a new table: its own header sets the columns
+                        title, cols, matrix = cells[0], None, None   # a new table: its own header sets the columns
+                        continue
+                    if matrix:
+                        rows += _matrix_rows(cells, matrix, title, pno, len(rows))
+                        continue
+                    if title and cols is None and _is_matrix_header(cells):
+                        matrix = _matrix_columns(cells)
+                        lay().update(header=cells, kind="matrix", topics=list(matrix["topics"].values()))
+                        labels.setdefault(TEXT_COL, "Requirement")
                         continue
                     if cells and _HEADER_ITEM.match(cells[0]) and not lay()["header"]:
                         lay()["header"] = cells
