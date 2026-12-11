@@ -200,10 +200,14 @@ test("forward passes a valid density code to the guide report only", async () =>
   await forward(get("http://web.test/x?code=R40&evil=1"), user, "/api/guides/g1/report.pdf", rule("binary"));
   await forward(get("http://web.test/x?code=R40;drop"), user, "/api/guides/g1/report.pdf", rule("binary"));
   await forward(get("http://web.test/x?code=R40"), user, "/api/projects/p/report.pdf", rule("binary"));
+  await forward(get("http://web.test/x?code=R40-R60&format=detailed"), user, "/api/guides/g1/report.pdf", rule("binary"));
+  await forward(get("http://web.test/x?format=word"), user, "/api/guides/g1/report.pdf", rule("binary"));
   expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
     "http://engine.test/api/guides/g1/report.pdf?code=R40",
     "http://engine.test/api/guides/g1/report.pdf",
     "http://engine.test/api/projects/p/report.pdf",
+    "http://engine.test/api/guides/g1/report.pdf?code=R40-R60&format=detailed",
+    "http://engine.test/api/guides/g1/report.pdf",
   ]);
 });
 

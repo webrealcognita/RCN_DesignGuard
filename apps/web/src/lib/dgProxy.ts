@@ -123,8 +123,12 @@ export async function forward(req: Request, user: ActingUser, enginePath: string
     if (limit && /^\d{1,3}$/.test(limit)) path += `?limit=${limit}`;
   }
   if (/\/guides\/[^/]+\/report\.pdf$/.test(enginePath)) {
-    const code = new URL(req.url).searchParams.get("code");
-    if (code && isReportCode(code)) path += `?code=${encodeURIComponent(code)}`;
+    const q = new URL(req.url).searchParams;
+    const code = q.get("code");
+    const params = new URLSearchParams();
+    if (code && isReportCode(code)) params.set("code", code);
+    if (q.get("format") === "detailed") params.set("format", "detailed");
+    if (params.toString()) path += `?${params}`;
   }
   // An accuracy run reads every demo PDF; the history list and a single run are plain reads.
   const long = rule.kind !== "json" || /\/(compare|publish)$/.test(enginePath) || (rule.method === "POST" && /\/accuracy\/runs$/.test(enginePath));

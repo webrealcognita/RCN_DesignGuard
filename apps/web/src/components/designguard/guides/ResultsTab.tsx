@@ -66,6 +66,9 @@ export default function ResultsTab({
             <AppButton size="small" component="a" href={reportUrl(g.id, reportCode || undefined)} startIcon={<Icon name="download" size={14} />}>
               Download report (PDF)
             </AppButton>
+            <AppButton size="small" component="a" href={reportUrl(g.id, reportCode || undefined, true)} startIcon={<Icon name="report" size={14} />}>
+              Detailed check (PDF)
+            </AppButton>
             {canDecide && plain > 0 && (
               <AppButton size="small" variant="primary" onClick={() => { accept.setError(null); setBulk(true); }} startIcon={<Icon name="checkCircle" size={14} />}>
                 Accept all matches ({plain})

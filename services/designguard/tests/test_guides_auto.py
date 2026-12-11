@@ -179,4 +179,6 @@ def test_report_api_refuses_an_unknown_code():
     c = TestClient(app)
     assert c.get("/api/guides/auto-1/report.pdf?code=R99").status_code == 422
     r = c.get("/api/guides/auto-1/report.pdf?code=R20")
+    assert r.status_code == 200 and "autotest-compliance-guide-R20.pdf" in r.headers["content-disposition"]
+    r = c.get("/api/guides/auto-1/report.pdf?code=R20&format=detailed")
     assert r.status_code == 200 and "guide-check-auto-1-R20.pdf" in r.headers["content-disposition"]

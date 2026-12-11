@@ -41,7 +41,7 @@ def _pages(resp):
 
 def test_report_pdf_content(tmp_path):
     gid = _guide(tmp_path)
-    r = c.get(f"/api/guides/{gid}/report.pdf")
+    r = c.get(f"/api/guides/{gid}/report.pdf?format=detailed")
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert "attachment" in r.headers["content-disposition"]
     pages = _pages(r)
@@ -57,7 +57,7 @@ def test_report_pdf_content(tmp_path):
 
 def test_report_works_before_comparison_or_decisions(tmp_path):
     gid = _guide(tmp_path, decide=False)
-    text = "\n".join(_pages(c.get(f"/api/guides/{gid}/report.pdf")))
+    text = "\n".join(_pages(c.get(f"/api/guides/{gid}/report.pdf?format=detailed")))
     assert "Decided 0/" in text and "Not decided" in text
 
 
@@ -70,3 +70,24 @@ def test_report_needs_view_permission(platform_as, tmp_path):
     assert platform_as(["jobs.view"]).get(f"/api/guides/{gid}/report.pdf").status_code == 403
     ok = platform_as(["designguard.view"], name="Vera Viewer").get(f"/api/guides/{gid}/report.pdf")
     assert ok.status_code == 200 and "Vera Viewer" in "\n".join(_pages(ok))
+
+def test_default_report_is_the_guide_in_its_own_format(tmp_path):
+    gid = _guide(tmp_path)
+    r = c.get(f"/api/guides/{gid}/report.pdf")
+    assert r.status_code == 200 and 'filename="reportville-compliance-guide.pdf"' in r.headers["content-disposition"]
+    pages = _pages(r)
+    text = "\n".join(pages)
+    assert len(pages) <= 3
+    for heading in ("Compliance Item", "Sub-Requirement", "Deemed-to-Comply", "Design Principles", "Reference",
+                    "Review Status", "Meets requirement", "Needs review", "N/A", "Street Setbacks", "R20"):
+        assert heading in text, heading
+    assert "Dee Decider" not in text   # one of the row's three codes decided: the row still needs review
+    assert "compliant" not in text.lower()
+    r = c.get(f"/api/guides/{gid}/report.pdf?code=R60")
+    assert 'filename="reportville-compliance-guide-R60.pdf"' in r.headers["content-disposition"]
+    assert "R40" not in "\n".join(_pages(r))
+
+
+def test_report_format_is_checked(tmp_path):
+    gid = _guide(tmp_path, decide=False)
+    assert c.get(f"/api/guides/{gid}/report.pdf?format=word").status_code == 422

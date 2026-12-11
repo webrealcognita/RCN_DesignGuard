@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
@@ -920,13 +920,24 @@ def guide_file(gid: str, user=require("designguard.view")):
 
 
 @app.get("/api/guides/{gid}/report.pdf")
-def guide_report(gid: str, code: Optional[str] = None, user=require("designguard.view")):
+def guide_report(gid: str, code: Optional[str] = None, format: Optional[str] = None,
+                 user=require("designguard.view")):
+    """The guide in the compliance team's own format with DesignGuard's check; format=detailed is the long
+    comparison report (every figure, R-Codes table and clause, local documents)."""
     g = _guide_call(guides.get, gid)
     if code is not None and code not in g.get("codes", []):
         raise HTTPException(422, f"This guide has no density code {code}.")
-    pdf = guide_report_mod.guide_report_pdf(g, user["name"] if user else "Standalone user", code=code,
-                                            local=guide_sources.local_documents(g, sources.fetch_all()))
-    name = f"guide-check-{gid}" + (f"-{code}" if code else "")
+    if format not in (None, "detailed"):
+        raise HTTPException(422, "format must be 'detailed' or left out.")
+    by = user["name"] if user else "Standalone user"
+    if format == "detailed":
+        pdf = guide_report_mod.guide_report_pdf(g, by, code=code,
+                                                local=guide_sources.local_documents(g, sources.fetch_all()))
+        name = f"guide-check-{gid}"
+    else:
+        pdf = guide_pdf.guide_pdf(g, by, code=code)
+        name = f"{g.get('authority_slug') or gid}-compliance-guide"
+    name += f"-{code}" if code else ""
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
 

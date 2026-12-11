@@ -155,7 +155,9 @@ test("drafter downloads the comparison report PDF from the header and the result
   await download.saveAs(file);
   const bytes = fs.readFileSync(file);
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-  expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+  expect(download.suggestedFilename()).toMatch(/-compliance-guide\.pdf$/);
+  const [detailed] = await Promise.all([page.waitForEvent("download"), main.getByRole("link", { name: "Detailed check (PDF)" }).click()]);
+  expect(detailed.suggestedFilename()).toMatch(/^guide-check-.+\.pdf$/);
 });
 
 const VARIANTS = [

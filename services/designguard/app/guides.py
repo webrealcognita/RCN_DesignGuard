@@ -99,16 +99,35 @@ TEXT_COL = "ALL"   # the rule column of a text table (no density-code columns), 
 _TABLE_TITLE_RE = re.compile(r"^Table\s+\d+\b", re.I)
 
 
+_HEADER_START = re.compile(r"^(compliance\s+)?(item|topic|element|requirement|criteria|control)s?\b", re.I)
+_NOTE_RE = re.compile(r"Drafting Note:\s*(.+)", re.S | re.I)
+_PAGE_FOOT_RE = re.compile(r"^Page \d+ of \d+\b.*$", re.M | re.I)
+
+
+def _page_note(page) -> str | None:
+    """The "Drafting Note: ..." under a page's table (page footer left out)."""
+    m = _NOTE_RE.search(page.extract_text() or "")
+    return re.sub(r"\s+", " ", _PAGE_FOOT_RE.sub("", m.group(1))).strip()[:800] or None if m else None
+
+
 def extract(pdf_path: Path) -> dict:
     """Rows from the guide's tables. Item, principle and reference carry down across merged (blank) cells.
     Columns are density codes, or lot types each covering a code range (kept as e.g. "R40-R60", with its label).
     A text table ("Compliance Topic | Context | Key Rule | Action | Reference | Status") is read with its rule in one
-    column, TEXT_COL. A titled table whose header is neither is not read; its title is listed in `tables_not_read`."""
+    column, TEXT_COL. A titled table whose header is neither is not read; its title is listed in `tables_not_read`.
+    `layout` keeps each table's title, header row, column headings and drafting note, so the guide can be printed
+    back in its own format (guide_pdf.py)."""
     with pdfplumber.open(str(pdf_path)) as pdf:
         text = "".join(pg.extract_text() or "" for pg in pdf.pages)
         if not _readable(text):
-            return {"readable": False, "codes": [], "rows": [], "column_labels": {}, "tables_not_read": []}
-        rows, cols, labels, skipped, title = [], None, {}, [], None
+            return {"readable": False, "codes": [], "rows": [], "column_labels": {}, "tables_not_read": [],
+                    "layout": [], "doc_title": None}
+        rows, cols, labels, skipped, title, layout = [], None, {}, [], None, {}
+
+        def lay() -> dict:
+            return layout.setdefault(title or "", {"title": title, "header": None, "columns": {}, "col_index": {},
+                                                   "note": None})
+
         for pno, page in enumerate(pdf.pages, start=1):
             for table in page.extract_tables():
                 carry = {"item": "", "principle": "", "reference": ""}
@@ -119,15 +138,21 @@ def extract(pdf_path: Path) -> dict:
                             skipped.append(title)
                         title, cols = cells[0], None   # a new table: its own header sets the columns
                         continue
+                    if cells and _HEADER_ITEM.match(cells[0]) and not lay()["header"]:
+                        lay()["header"] = cells
                     ranged = _range_columns(cells)
                     if ranged:
                         cols = {i: code for i, (code, _) in ranged.items()}
                         labels.update({code: label for code, label in ranged.values() if label})
+                        lay()["columns"].update({code: cells[i] for i, code in cols.items()})
+                        lay()["col_index"].update({code: i for i, code in cols.items()})
                         continue
                     found = {i: norm_code(CODE_RE.search(c).group(0)) for i, c in enumerate(cells)
                              if i >= 2 and CODE_RE.match(c)}
                     if found and not any(re.search(r"\d+(\.\d+)?\s*(m|mm|m²|m2|%)\b", c) for c in cells):
                         cols = found
+                        lay()["columns"].update({code: cells[i] for i, code in cols.items()})
+                        lay()["col_index"].update({code: i for i, code in cols.items()})
                         continue
                     if len(cells) >= 4 and _HEADER_ITEM.match(cells[0]) and cols is None:
                         cols = {2: TEXT_COL}
@@ -151,11 +176,18 @@ def extract(pdf_path: Path) -> dict:
                                  "values": {code: (cells[i] or None) for i, code in cols.items()},
                                  "principle": principle, "reference": reference, "guide_status": tail[2],
                                  "page": pno, "table": title, "results": {}, "review": {}})
+            note = _page_note(page)
+            if note:
+                lay()["note"] = note
         if title and title not in skipped and not any(r.get("table") == title for r in rows):
             skipped.append(title)
+        first = (pdf.pages[0].extract_text() or "").strip().splitlines()
+    doc_title = first[0].strip()[:150] if first and not (_TABLE_TITLE_RE.match(first[0])
+                                                          or _HEADER_START.match(first[0])) else None
     codes = list(dict.fromkeys(c for r in rows for c in r["values"]))
+    used = {r.get("table") or "" for r in rows}
     return {"readable": True, "codes": codes, "rows": rows, "column_labels": {c: labels[c] for c in codes if c in labels},
-            "tables_not_read": skipped}
+            "tables_not_read": skipped, "layout": [v for k, v in layout.items() if k in used], "doc_title": doc_title}
 
 # ---------------------------------------------------------------- storage
 def _path(guide_id: str) -> Path:
@@ -348,7 +380,8 @@ def new_edition(guide_id: str, pdf_bytes: bytes, by: str) -> dict:
     tmp.replace(pdf_path(guide_id))
     now = datetime.now().isoformat(timespec="seconds")
     history = g.get("editions") or [{"edition": 1, "uploaded_on": g.get("uploaded_on"), "uploaded_by": None}]
-    g.update(rows=new["rows"], codes=new["codes"], column_labels=new["column_labels"], tables_not_read=new["tables_not_read"], readable=True, edition=edition + 1,
+    g.update(rows=new["rows"], codes=new["codes"], column_labels=new["column_labels"], tables_not_read=new["tables_not_read"], layout=new["layout"],
+             doc_title=new["doc_title"], readable=True, edition=edition + 1,
              editions=history + [{"edition": edition + 1, "uploaded_on": now, "uploaded_by": by,
                                   "changes": len(changes), "decisions_kept": kept}],
              edition_changes=changes, changed_cells=changed, rows_confirmed_by=None, rows_confirmed_on=None)

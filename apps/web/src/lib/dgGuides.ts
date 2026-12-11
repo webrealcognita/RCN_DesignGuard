@@ -144,9 +144,14 @@ export async function dgCall<T = unknown>(
   }
 }
 
-/** The comparison report (PDF) for a guide, through the web proxy. */
-export const reportUrl = (id: string, code?: string) =>
-  `/api/designguard/guides/${encodeURIComponent(id)}/report.pdf${code ? `?code=${encodeURIComponent(code)}` : ""}`;
+/** A guide's PDF through the web proxy: the guide in the compliance team's own format with the check, or with
+ *  `detailed` the long comparison report (every figure, R-Codes table and clause, local documents). */
+export const reportUrl = (id: string, code?: string, detailed = false) => {
+  const q = new URLSearchParams();
+  if (code) q.set("code", code);
+  if (detailed) q.set("format", "detailed");
+  return `/api/designguard/guides/${encodeURIComponent(id)}/report.pdf${q.toString() ? `?${q}` : ""}`;
+};
 
 /** A guide column's name: a density code ("R40"), a lot type with its code range ("R40–R60 · Cottage / Rear-Load Lots")
  *  or the rule column of a text table ("Rule"). */

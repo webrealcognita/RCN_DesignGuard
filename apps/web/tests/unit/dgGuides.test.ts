@@ -102,4 +102,6 @@ test("reportUrl goes through the proxy and encodes the id", () => {
   expect(reportUrl("a-1")).toBe("/api/designguard/guides/a-1/report.pdf");
   expect(reportUrl("a-1", "R-MD40")).toBe("/api/designguard/guides/a-1/report.pdf?code=R-MD40");
   expect(reportUrl("a/b")).toBe("/api/designguard/guides/a%2Fb/report.pdf");
+  expect(reportUrl("a-1", undefined, true)).toBe("/api/designguard/guides/a-1/report.pdf?format=detailed");
+  expect(reportUrl("a-1", "R40-R60", true)).toBe("/api/designguard/guides/a-1/report.pdf?code=R40-R60&format=detailed");
 });
