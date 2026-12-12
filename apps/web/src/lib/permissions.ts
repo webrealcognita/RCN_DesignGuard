@@ -18,6 +18,8 @@ export const PERMISSIONS = {
   "qg.lead": "Team Leader sign-off in Quality Gate",
   "qg.signoff": "Sign off in Quality Gate",
   "qg.accuracy.run": "Run the Quality Gate AI accuracy check",
+  "qg.kb.edit": "Write Quality Gate knowledge base entries",
+  "qg.kb.review": "Review and retire Quality Gate knowledge base entries",
 } as const satisfies Record<string, string>;
 
 export type Permission = keyof typeof PERMISSIONS;

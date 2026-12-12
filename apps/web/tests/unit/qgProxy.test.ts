@@ -41,6 +41,15 @@ const rows: [string, string, string, ProxyRule["kind"]][] = [
   ["POST", "accuracy/runs", "qg.accuracy.run", "json"],
   ["GET", `accuracy/runs/${ID}`, "qg.view", "json"],
   ["POST", `accuracy/runs/${ID}/stop`, "qg.accuracy.run", "json"],
+  ["GET", "kb", "qg.view", "json"],
+  ["POST", "kb", "qg.kb.edit", "json"],
+  ["GET", `kb/${ID}`, "qg.view", "json"],
+  ["PUT", `kb/${ID}`, "qg.kb.edit", "json"],
+  ["POST", `kb/${ID}/review`, "qg.kb.review", "json"],
+  ["POST", `kb/${ID}/retire`, "qg.kb.review", "json"],
+  ["GET", `kb/${ID}/history`, "qg.view", "json"],
+  ["POST", `rounds/${ID}/kb-from-check`, "qg.kb.edit", "json"],
+  ["GET", "rule-packs", "qg.view", "json"],
 ];
 
 test.each(rows)("allow-list row %s %s", (method, p, perm, kind) => {
@@ -63,6 +72,24 @@ test("accuracy runs: only listed methods, only engine-shaped ids", () => {
   expect(matchRule(QG_RULES, "DELETE", ["accuracy", "runs", ID])).toBe("method_not_allowed");
   expect(matchRule(QG_RULES, "GET", ["accuracy", "runs", "..", "rounds"])).toBe("not_found");
   expect(matchRule(QG_RULES, "GET", ["accuracy", "runs", "1"])).toBe("not_found");
+});
+
+test("knowledge base: only listed methods, only engine-shaped ids, no deletes", () => {
+  expect(matchRule(QG_RULES, "DELETE", ["kb", ID])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "PUT", ["kb"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "GET", ["kb", ID, "review"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "POST", ["kb", ID, "publish"])).toBe("not_found");
+  expect(matchRule(QG_RULES, "GET", ["kb", "..", "rounds"])).toBe("not_found");
+  expect(matchRule(QG_RULES, "GET", ["rounds", ID, "kb-from-check"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "POST", ["rule-packs"])).toBe("method_not_allowed");
+});
+
+test("knowledge filters pass through only when they are known values", () => {
+  expect(engineQuery("/api/kb", "http://x/?kind=HISTORICAL_ERROR&status=OVERDUE&client=Demo%20Homes&evil=1"))
+    .toBe("?kind=HISTORICAL_ERROR&client=Demo+Homes&status=OVERDUE");
+  expect(engineQuery("/api/kb", "http://x/?kind=REGULATION&status=CLOSED")).toBe("");
+  expect(engineQuery("/api/kb", `http://x/?client=${"x".repeat(151)}`)).toBe("");
+  expect(engineQuery(`/api/kb/${ID}`, "http://x/?kind=HISTORICAL_ERROR")).toBe("");
 });
 
 test("AI routes need the right method", () => {

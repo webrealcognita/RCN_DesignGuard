@@ -86,6 +86,7 @@ const EVENT_TEXT: Record<string, string> = {
   rdms_sent: "sent time entries to RDMS",
   ai_plan_ready: "AI task plan ready (advisory)",
   ai_handover_ready: "AI Team Leader handover ready (advisory)",
+  kb_draft_added: "added a draft to the knowledge base",
 };
 
 export function eventText(kind: string): string {

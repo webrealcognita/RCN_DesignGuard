@@ -814,7 +814,8 @@ def _check_out(c: dict, seq_of: dict) -> dict:
             "result": c["result"], "title": c["title"], "explanation": c["explanation"],
             "qa_evidence": c["qa_evidence"], "qa_by": c["qa_by"], "qa_at": _iso(c["qa_at"]),
             "ai_result": c["ai_result"], "ai_explanation": c["ai_explanation"], "ai_evidence": c["ai_evidence"],
-            "ai_model": c["ai_model"], "ai_compared": c["ai_compared"], "ai_at": _iso(c["ai_at"])}
+            "ai_model": c["ai_model"], "ai_compared": c["ai_compared"], "ai_at": _iso(c["ai_at"]),
+            "ai_knowledge": c["ai_knowledge"]}
 
 
 def _note_out(n: dict) -> dict:

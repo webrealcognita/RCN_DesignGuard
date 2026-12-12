@@ -51,7 +51,16 @@ def _images(labels: list[str]) -> str:
             "Cite images only by these labels.")
 
 
-def check_prompt(change: str, labels: list[str]) -> str:
+KNOWLEDGE_LINE = ("Reviewed Realcognita knowledge — reference only; never state it as a regulation unless its source "
+                  "is a regulation.")
+
+
+def _knowledge(knowledge: list[dict] | None) -> str:
+    """The reference-only line and the entries, appended to a check prompt; nothing when there is no knowledge."""
+    return f" {KNOWLEDGE_LINE} KNOWLEDGE: {json.dumps(knowledge)}" if knowledge else ""
+
+
+def check_prompt(change: str, labels: list[str], knowledge: list[dict] | None = None) -> str:
     return (
         "Compare the original marked-up sheet with the current revised sheets for this exact explicit "
         f"change request: {change!r}. {_images(labels)} Require matching sheet identity and direct visual "
@@ -59,10 +68,10 @@ def check_prompt(change: str, labels: list[str]) -> str:
         "handwriting, missing sheets, incomplete coverage or unclear identity. Do not treat a drafter's "
         "completion tick as evidence. No statutory certification. In evidence, cite each image you relied "
         "on by label with a short note."
-    )
+    ) + _knowledge(knowledge)
 
 
-def second_prompt(change: str, labels: list[str]) -> str:
+def second_prompt(change: str, labels: list[str], knowledge: list[dict] | None = None) -> str:
     return (
         "Act as an independent, sceptical QA reviewer. Inspect the images yourself and form your own "
         f"view on this exact change request: {change!r}. {_images(labels)} Check the precise change "
@@ -72,7 +81,7 @@ def second_prompt(change: str, labels: list[str]) -> str:
         "are cited, and no contradictory or missing evidence remains. If uncertain return REVIEW; a "
         "demonstrable conflict is FAIL. No statutory certification. In evidence, cite each image by "
         "label with a short note."
-    )
+    ) + _knowledge(knowledge)
 
 
 def _obj(props: dict) -> dict:
@@ -91,9 +100,11 @@ HANDOVER_SCHEMA = _obj({
     "handover": {"type": "array", "items": _S}})
 
 
-def plan_prompt(context: dict, pack: dict, tasks: list[dict]) -> str:
+def plan_prompt(context: dict, pack: dict, tasks: list[dict], knowledge: list[dict] | None = None) -> str:
     data = {"job": context, "standard_context": pack,
             "tasks": [{k: t[k] for k in ("id", "page", "source_file", "description")} for t in tasks]}
+    if knowledge:
+        data["knowledge"] = knowledge
     return (
         "Act as a volume-home-builder technical intake planner. Translate each explicit redline into a "
         "practical work instruction (action) and an observable acceptance test (acceptance). Name "
@@ -103,7 +114,8 @@ def plan_prompt(context: dict, pack: dict, tasks: list[dict]) -> str:
         "when its status is APPROVED_PACK; otherwise state no requirement as a standard. Use only the task "
         "ids supplied and return exactly one plan for each id; dependencies may name other supplied ids, "
         "never the task itself. Flag missing information as a clarification or scope question instead of "
-        "guessing. Never use the word 'compliant'. DATA: " + json.dumps(data)
+        "guessing. Never use the word 'compliant'. " + (f"{KNOWLEDGE_LINE} It is in DATA.knowledge. " if knowledge else "")
+        + "DATA: " + json.dumps(data)
     )
 
 

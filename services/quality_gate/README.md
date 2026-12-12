@@ -75,3 +75,22 @@ data; the gateway's spend cap still applies) and scores it:
 | `GET /api/accuracy/runs` (latest 10), `GET /api/accuracy/runs/{id}` (with cases) | `qg.view` |
 
 Runs share the single AI worker and give way to round AI work between steps; an engine restart ends a running one.
+
+## Knowledge base
+
+Client standards, regional requirements, internal procedures and historical errors (`app/knowledge.py`, tables
+`kb_entries`, `kb_history`; web `/quality-gate/knowledge`). Every saved edit is a new DRAFT version; someone other than
+the last editor marks it REVIEWED (`qg.kb.review`). Past its review date an entry is "Review overdue" and treated as a
+draft. Reviewed, in-date entries for the round's client (or all clients) and region (or all regions) go to the AI
+`plan-tasks` and `check-change` jobs as reference only: newest review first, at most 30, text cut at 1000 characters,
+and with the rule pack under 20 000 characters. Plan notes and check opinions record which entry versions were sent.
+Accuracy runs never send knowledge. "Add to knowledge base" on a FAIL/REVIEW check or a Team Leader / QA return writes
+a DRAFT historical error with the job, round, check, cause and fix, never a person's name.
+
+| Route | Permission |
+|---|---|
+| `GET /api/kb` (filters `kind`, `client`, `status`), `GET /api/kb/{id}`, `GET /api/kb/{id}/history` | `qg.view` |
+| `POST /api/kb`, `PUT /api/kb/{id}` (`expected_version`, 409 when stale) | `qg.kb.edit` |
+| `POST /api/kb/{id}/review`, `POST /api/kb/{id}/retire` | `qg.kb.review` |
+| `POST /api/rounds/{rid}/kb-from-check` (`check_id` or `event_id`) | `qg.kb.edit` |
+| `GET /api/rule-packs` (installed files, read-only) | `qg.view` |

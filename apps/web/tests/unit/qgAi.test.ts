@@ -89,7 +89,7 @@ test("dependencies are shown by the plan's own change numbers", () => {
 
 const ALL = ["qg.view", "qg.intake", "qg.draft", "qg.lead", "qg.signoff"];
 const note = <P,>(payload: P): AiNote<P> => ({
-  status: "READY", payload, provider: "local", model: "m", prompt_version: "v1", created_at: "", created_by_name: "U",
+  status: "READY", payload, provider: "local", model: "m", prompt_version: "v1", created_at: "", created_by_name: "U", knowledge: [],
 });
 type Rnd = Pick<RoundDetail, "status" | "tasks" | "checks" | "ai">;
 const rnd = (status: RoundStatus, over: Partial<Rnd> = {}): Rnd => ({

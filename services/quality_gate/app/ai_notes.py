@@ -5,13 +5,16 @@ They run through the AI run machinery (ai._start, the worker, stop, recover) as 
 HANDOVER. A note is saved whole or not at all, one per (round, kind); a new one replaces the old. It goes STALE when
 its inputs change (rounds._stale: the plan when the change list changes, the handover when the checks are written
 again) and is saved STALE when they changed while the AI was working.
+
+Each note records the reviewed knowledge entries (id, version, title) behind it: for the plan, those sent with it;
+for the handover (which gets no knowledge itself), those sent with the AI check opinions it summarises.
 """
 import re
 from functools import partial
 
 import sqlalchemy as sa
 
-from . import ai, ai_client, db, documents, reports, rounds
+from . import ai, ai_client, db, documents, knowledge, reports, rounds
 
 READY, STALE = "READY", "STALE"
 PLAN_STATUSES = ("INTAKE_REVIEW", "AWAITING_CLIENT_APPROVAL", "APPROVED_FOR_DRAFTING", "IN_PROGRESS")
@@ -48,7 +51,7 @@ def _note_out(row) -> dict | None:
         return None
     return {"status": row["status"], "payload": row["payload"], "provider": row["provider"], "model": row["model"],
             "prompt_version": row["prompt_version"], "created_at": rounds._iso(row["created_at"]),
-            "created_by_name": row["created_by_name"]}
+            "created_by_name": row["created_by_name"], "knowledge": row["knowledge"] or []}
 
 
 # ------------------------------------------------------------------ inputs (read when the run starts and again
@@ -86,8 +89,20 @@ def _handover_checks(conn, rid: str) -> list[dict]:
 def work(conn, run: dict, rnd: dict) -> list:
     if run["kind"] == ai.PLAN:
         pack = documents.approved_pack(rnd["client"], rnd["region"])
-        return [partial(_plan_step, run["id"], rnd, _plan_tasks(conn, rnd["id"]), pack)]
-    return [partial(_handover_step, run["id"], rnd, _handover_checks(conn, rnd["id"]))]
+        kb = knowledge.for_ai(conn, rnd["client"], rnd["region"], pack)
+        return [partial(_plan_step, run["id"], rnd, _plan_tasks(conn, rnd["id"]), pack, kb)]
+    return [partial(_handover_step, run["id"], rnd, _handover_checks(conn, rnd["id"]), _opinion_refs(conn, rnd["id"]))]
+
+
+def _opinion_refs(conn, rid: str) -> list[dict]:
+    """The knowledge entries sent with the round's AI check opinions, each (id, version) once."""
+    seen, refs = set(), []
+    for c in _checks(conn, rid):
+        for r in c["ai_knowledge"] or []:
+            if (r["id"], r["version"]) not in seen:
+                seen.add((r["id"], r["version"]))
+                refs.append(r)
+    return refs
 
 
 def _invalid() -> ai_client.GatewayError:
@@ -155,24 +170,26 @@ def _handover_payload(out: dict, checks: list[dict]) -> dict:
     return {"summary": summary, "risks": risks, "handover": lines}
 
 
-def _plan_step(run_id: str, rnd: dict, tasks: list[dict], pack: dict, gw, actor: dict):
-    out = _ask(gw.plan_tasks, ai._base(rnd) | {"context": _context(rnd), "pack": pack, "tasks": tasks}, actor)
+def _plan_step(run_id: str, rnd: dict, tasks: list[dict], pack: dict, kb: tuple[list, list], gw, actor: dict):
+    items, refs = kb
+    body = ai._base(rnd) | {"context": _context(rnd), "pack": pack, "tasks": tasks}
+    out = _ask(gw.plan_tasks, body | ({"knowledge": items} if items else {}), actor)
     payload, rid = _plan_payload(out, tasks), rnd["id"]
 
     def write(conn) -> None:
         current = _plan_tasks(conn, rid) == tasks
-        _save(conn, rid, ai.PLAN, payload, out, actor, current)
+        _save(conn, rid, ai.PLAN, payload, out, actor, current, refs)
         rounds._event(conn, rid, actor, "ai_plan_ready", run_id=run_id, tasks=len(payload["tasks"]), stale=not current)
     return write
 
 
-def _handover_step(run_id: str, rnd: dict, checks: list[dict], gw, actor: dict):
+def _handover_step(run_id: str, rnd: dict, checks: list[dict], refs: list[dict], gw, actor: dict):
     out = _ask(gw.handover, ai._base(rnd) | {"context": _context(rnd), "checks": checks}, actor)
     payload, rid = _handover_payload(out, checks), rnd["id"]
 
     def write(conn) -> None:
         current = _handover_checks(conn, rid) == checks
-        _save(conn, rid, ai.HANDOVER, payload, out, actor, current)
+        _save(conn, rid, ai.HANDOVER, payload, out, actor, current, refs)
         rounds._event(conn, rid, actor, "ai_handover_ready", run_id=run_id, risks=len(payload["risks"]),
                       stale=not current)
     return write
@@ -182,10 +199,10 @@ def _text(value) -> str | None:
     return str(value)[:200] if value else None
 
 
-def _save(conn, rid: str, kind: str, payload: dict, out: dict, actor: dict, current: bool) -> None:
+def _save(conn, rid: str, kind: str, payload: dict, out: dict, actor: dict, current: bool, refs: list[dict]) -> None:
     conn.execute(AN.delete().where(AN.c.round_id == rid, AN.c.kind == kind))
     conn.execute(AN.insert().values(
         id=rounds._new_id(), round_id=rid, kind=kind, status=READY if current else STALE, payload=payload,
         provider=_text(out.get("provider")), model=_text(out.get("model")),
         prompt_version=_text(out.get("prompt_version")), created_by_id=actor.get("id"),
-        created_by_name=actor.get("name") or "Local user", created_at=rounds._now()))
+        created_by_name=actor.get("name") or "Local user", created_at=rounds._now(), knowledge=refs))

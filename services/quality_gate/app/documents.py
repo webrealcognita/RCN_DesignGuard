@@ -274,6 +274,25 @@ def approved_pack(client: str, region: str) -> dict:
             "references": first30(pack.get("references")), "text_checks": first30(pack.get("text_checks"))}
 
 
+def installed_packs() -> list[dict]:
+    """Every rule_packs/*.json file, read-only: {file, client, region, version, approved, example}. Client and region
+    are the file name's slugs. An `.example.json` file is never used; `approved` follows `approved_pack` (approved: true
+    and a version)."""
+    out = []
+    for path in sorted(RULE_PACKS_DIR.glob("*.json")):
+        example = path.name.endswith(".example.json")
+        client, _, region = path.name.removesuffix(".json").removesuffix(".example").partition("__")
+        try:
+            pack = json.loads(path.read_text("utf-8"))
+        except (OSError, ValueError):
+            pack = None
+        pack = pack if isinstance(pack, dict) else {}
+        version = str(pack["version"]) if pack.get("version") else None
+        out.append({"file": path.name, "client": client or None, "region": region or None, "version": version,
+                    "approved": pack.get("approved") is True and version is not None, "example": example})
+    return out
+
+
 def region_pack_checks(texts: list[str], client: str, region: str) -> list[dict]:
     """Approved client/region rule packs only (rule_packs/<client>__<region>.json with approved: true).
     A text match shows only that the text exists; it is never a statement that a drawing meets a code."""

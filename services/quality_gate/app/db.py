@@ -106,6 +106,7 @@ checks = sa.Table(
     sa.Column("ai_model", sa.Text, nullable=True),
     sa.Column("ai_compared", sa.Text, nullable=True),
     sa.Column("ai_at", TS, nullable=True),
+    sa.Column("ai_knowledge", JSONB, nullable=True),   # [{id, version, title}] sent with the AI check
 )
 
 ai_runs = sa.Table(
@@ -209,6 +210,7 @@ ai_notes = sa.Table(
     sa.Column("created_by_id", sa.Text, nullable=True),
     sa.Column("created_by_name", sa.Text, nullable=False),
     sa.Column("created_at", TS, nullable=False),
+    sa.Column("knowledge", JSONB, nullable=False, server_default=sa.text("'[]'::jsonb")),   # [{id, version, title}]
     sa.UniqueConstraint("round_id", "kind", name="ai_notes_round_id_kind_key"),
 )
 
@@ -239,8 +241,50 @@ accuracy_results = sa.Table(
     sa.Column("created_at", TS, nullable=False),
 )
 
+# Intelligence knowledge base (knowledge.py): one row per entry (its current version), one history row per change.
+kb_entries = sa.Table(
+    "kb_entries", metadata,
+    sa.Column("id", sa.Text, primary_key=True),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("client", sa.Text, nullable=True),    # None: every client
+    sa.Column("region", sa.Text, nullable=True),    # None: every region
+    sa.Column("title", sa.Text, nullable=False),
+    sa.Column("body", sa.Text, nullable=False),
+    sa.Column("source", sa.Text, nullable=False),
+    sa.Column("owner", sa.Text, nullable=True),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("review_due", sa.Date, nullable=False),
+    sa.Column("status", sa.Text, nullable=False),
+    sa.Column("created_by", sa.Text, nullable=False),
+    sa.Column("created_by_id", sa.Text, nullable=True),
+    sa.Column("created_at", TS, nullable=False),
+    sa.Column("last_edited_by", sa.Text, nullable=False),
+    sa.Column("last_edited_by_id", sa.Text, nullable=True),
+    sa.Column("updated_at", TS, nullable=False),
+    sa.Column("reviewed_by", sa.Text, nullable=True),
+    sa.Column("reviewed_by_id", sa.Text, nullable=True),
+    sa.Column("reviewed_on", TS, nullable=True),
+    sa.Column("retired_by", sa.Text, nullable=True),
+    sa.Column("retired_at", TS, nullable=True),
+)
+
+kb_history = sa.Table(
+    "kb_history", metadata,
+    sa.Column("id", sa.BigInteger, primary_key=True, autoincrement=True),
+    sa.Column("entry_id", sa.Text, sa.ForeignKey(f"{SCHEMA}.kb_entries.id", ondelete="CASCADE"), nullable=False,
+              index=True),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("action", sa.Text, nullable=False),
+    sa.Column("status", sa.Text, nullable=False),
+    sa.Column("changed", JSONB, nullable=False, server_default=sa.text("'[]'::jsonb")),
+    sa.Column("snapshot", JSONB, nullable=False),
+    sa.Column("by_name", sa.Text, nullable=False),
+    sa.Column("by_id", sa.Text, nullable=True),
+    sa.Column("at", TS, nullable=False),
+)
+
 TABLES = ("rounds", "documents", "tasks", "checks", "time_entries", "events", "notifications", "rdms_sync",
-          "ai_runs", "ai_suggestions", "ai_notes", "accuracy_runs", "accuracy_results")
+          "ai_runs", "ai_suggestions", "ai_notes", "accuracy_runs", "accuracy_results", "kb_entries", "kb_history")
 
 
 def normalise_url(url: str) -> str:

@@ -48,20 +48,39 @@ export const QG_RULES: ProxyRule[] = [
   rule("POST", "accuracy/runs", "qg.accuracy.run"),
   rule("GET", `accuracy/runs/${ID}`, "qg.view"),
   rule("POST", `accuracy/runs/${ID}/stop`, "qg.accuracy.run"),
+  rule("GET", "kb", "qg.view"),
+  rule("POST", "kb", "qg.kb.edit"),
+  rule("GET", `kb/${ID}`, "qg.view"),
+  rule("PUT", `kb/${ID}`, "qg.kb.edit"),
+  rule("POST", `kb/${ID}/(review|retire)`, "qg.kb.review"),
+  rule("GET", `kb/${ID}/history`, "qg.view"),
+  rule("POST", `${R}/kb-from-check`, "qg.kb.edit"),
+  rule("GET", "rule-packs", "qg.view"),
 ];
+
+const KB_KINDS = new Set(["CLIENT_STANDARD", "REGIONAL_REQUIREMENT", "INTERNAL_PROCEDURE", "HISTORICAL_ERROR"]);
+const KB_STATES = new Set(["DRAFT", "REVIEWED", "OVERDUE", "RETIRED"]);
 
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const error = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 
 /** Query parameters passed through to the engine; everything else is dropped. */
 export function engineQuery(enginePath: string, url: string): string {
-  if (enginePath !== "/api/rounds") return "";
+  if (enginePath !== "/api/rounds" && enginePath !== "/api/kb") return "";
   const q = new URL(url).searchParams;
   const out = new URLSearchParams();
-  const ref = q.get("job_ref");
   const status = q.get("status");
-  if (ref && /^[A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?$/.test(ref)) out.set("job_ref", ref);
-  if (status && /^[A-Z_]{4,30}$/.test(status)) out.set("status", status);
+  if (enginePath === "/api/kb") {
+    const kind = q.get("kind");
+    const client = q.get("client")?.trim();
+    if (kind && KB_KINDS.has(kind)) out.set("kind", kind);
+    if (client && client.length <= 150) out.set("client", client);
+    if (status && KB_STATES.has(status)) out.set("status", status);
+  } else {
+    const ref = q.get("job_ref");
+    if (ref && /^[A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?$/.test(ref)) out.set("job_ref", ref);
+    if (status && /^[A-Z_]{4,30}$/.test(status)) out.set("status", status);
+  }
   const s = out.toString();
   return s ? `?${s}` : "";
 }

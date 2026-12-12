@@ -1,7 +1,9 @@
 import "server-only";
 import { EngineError, ENGINE_TIMEOUT } from "@/lib/designguard";
 import { encodeActingUser, type ActingUser } from "@/lib/engine";
-import type { AccuracyRun, AiStatus, QgMetrics, RdmsStatus, RoundDetail, RoundSummary } from "@/lib/qgTypes";
+import type {
+  AccuracyRun, AiStatus, KbEntry, KbHistoryItem, QgMetrics, RdmsStatus, RoundDetail, RoundSummary, RulePack,
+} from "@/lib/qgTypes";
 
 /** Client approval link token: `secrets.token_urlsafe(36)` = 48 URL-safe characters (some slack either side). */
 export const CLIENT_TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/;
@@ -96,6 +98,26 @@ export async function getAccuracyRun(user: ActingUser, id: string): Promise<Accu
   if (res.status === 404) return null;
   if (!res.ok) throw new EngineError(res.status, await qgDetail(res));
   return (await res.json()) as AccuracyRun;
+}
+
+/** Every knowledge entry, newest change first (the page filters them). */
+export function listKb(user: ActingUser): Promise<KbEntry[]> {
+  return qgJson<KbEntry[]>("/api/kb", user);
+}
+
+/** One knowledge entry and its history; null for an unknown id. */
+export async function getKb(user: ActingUser, id: string): Promise<{ entry: KbEntry; history: KbHistoryItem[] } | null> {
+  if (!/^[0-9a-f]{32}$/.test(id)) return null;
+  const res = await qgCall(`/api/kb/${id}`, user);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new EngineError(res.status, await qgDetail(res));
+  const history = await qgJson<KbHistoryItem[]>(`/api/kb/${id}/history`, user);
+  return { entry: (await res.json()) as KbEntry, history };
+}
+
+/** The installed rule pack files (read-only). */
+export function listRulePacks(user: ActingUser): Promise<RulePack[]> {
+  return qgJson<RulePack[]>("/api/rule-packs", user);
 }
 
 export function getMetrics(user: ActingUser): Promise<QgMetrics> {

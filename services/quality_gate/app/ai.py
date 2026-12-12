@@ -16,7 +16,7 @@ from pathlib import Path
 
 import sqlalchemy as sa
 
-from . import ai_client, config, db, filestore, identity, rounds, sheets
+from . import ai_client, config, db, filestore, identity, knowledge, rounds, sheets
 from .rounds import Conflict, Forbidden, NotFound
 
 READ, CHECK, PLAN, HANDOVER = "READ_REDLINES", "CHECK_CHANGES", "PLAN", "HANDOVER"
@@ -393,7 +393,8 @@ def _check_work(conn, rnd: dict) -> list:
     tasks = {t["id"]: t for t in rounds._tasks(conn, rid)}
     originals = {d["filename"].casefold(): d for d in rounds._docs(conn, rid, "ORIGINAL")}
     revised = _revised_pages(rounds._docs(conn, rid, "REVISED", current=True))
-    return [partial(_check_change, rnd, c["id"], tasks.get(c["task_id"]), originals, revised)
+    kb = knowledge.for_ai(conn, rnd["client"], rnd["region"])
+    return [partial(_check_change, rnd, c["id"], tasks.get(c["task_id"]), originals, revised, kb)
             for c in _change_checks(conn, rid)]
 
 
@@ -407,9 +408,9 @@ def _revised_pages(docs: list[dict]) -> list[dict]:
     return pages
 
 
-def _check_change(rnd: dict, check_id: str, task: dict | None, originals: dict, revised: list[dict], gw,
-                  actor: dict):
-    values = _opinion(rnd, task, originals, revised, gw, actor) | {"ai_at": rounds._now()}
+def _check_change(rnd: dict, check_id: str, task: dict | None, originals: dict, revised: list[dict],
+                  kb: tuple[list, list], gw, actor: dict):
+    values = _opinion(rnd, task, originals, revised, kb, gw, actor) | {"ai_at": rounds._now()}
 
     def write(conn) -> None:
         conn.execute(C.update().where(C.c.id == check_id).values(**values))
@@ -417,8 +418,11 @@ def _check_change(rnd: dict, check_id: str, task: dict | None, originals: dict, 
     return write
 
 
-def _opinion(rnd: dict, task: dict | None, originals: dict, revised: list[dict], gw, actor: dict) -> dict:
-    none = {"ai_evidence": None, "ai_model": None, "ai_compared": None}
+def _opinion(rnd: dict, task: dict | None, originals: dict, revised: list[dict], kb: tuple[list, list], gw,
+             actor: dict) -> dict:
+    """The AI opinion's check columns. `kb` = (knowledge sent, its refs): reviewed knowledge goes with the call only
+    when there is some, and the refs are recorded only when a call was made."""
+    none = {"ai_evidence": None, "ai_model": None, "ai_compared": None, "ai_knowledge": None}
     doc = originals.get(task["source_file"].casefold()) if task else None
     if doc is None or not 1 <= task["page"] <= _pages(doc):
         return none | {"ai_result": "SKIPPED", "ai_explanation": NO_MARKUP}
@@ -426,13 +430,15 @@ def _opinion(rnd: dict, task: dict | None, originals: dict, revised: list[dict],
     matches = sheets.match_revised(text, task["page"], revised)
     if not matches:
         return none | {"ai_result": "REVIEW", "ai_explanation": NO_MATCH}
+    items, refs = kb
     out = gw.check_change(_base(rnd) | {
         "change": {"description": task["description"], "page": task["page"], "source_file": task["source_file"]},
         "original": _ref(doc, task["page"]),
-        "revised": [_ref(m["doc"], m["page"]) for m in matches]}, actor)
+        "revised": [_ref(m["doc"], m["page"]) for m in matches]} | ({"knowledge": items} if items else {}), actor)
     result = out.get("result")
     return {"ai_result": result if result in RESULTS else "REVIEW",
             "ai_explanation": str(out.get("explanation") or ""),
             "ai_evidence": "\n".join(str(e) for e in out.get("evidence") or []) or None,
             "ai_model": out.get("model"),
-            "ai_compared": "; ".join(f"{m['doc']['filename']} p.{m['page']}" for m in matches)}
+            "ai_compared": "; ".join(f"{m['doc']['filename']} p.{m['page']}" for m in matches),
+            "ai_knowledge": refs or None}

@@ -2,11 +2,14 @@
 text-only plan-tasks and handover jobs.
 
 Guards run in a fixed order and every refusal or failure is logged in `calls` (hashes, counts, cost only).
+check-change and plan-tasks may carry reviewed Realcognita knowledge (`knowledge`, reference only); without it their
+prompts are exactly as before. The rule pack and the knowledge together are capped at CONTEXT_CAP characters.
 """
 import hashlib
 import json
 import time
 from datetime import datetime, timezone
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -15,6 +18,7 @@ from .config import settings
 from .providers import ProviderError
 
 LONG_EDGE = {"LOCAL": 1280, "EXTERNAL": 2000}
+CONTEXT_CAP = 20000   # characters of JSON: the approved rule pack and the reviewed knowledge together
 
 
 class Refused(Exception):
@@ -46,10 +50,35 @@ class Change(BaseModel):
     source_file: str | None = None
 
 
+class KnowledgeItem(BaseModel):
+    """One reviewed Realcognita knowledge entry (the Quality Gate sends only reviewed, in-date, matching entries)."""
+    kind: Literal["CLIENT_STANDARD", "REGIONAL_REQUIREMENT", "INTERNAL_PROCEDURE", "HISTORICAL_ERROR"]
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=1000)
+    source: str = Field(min_length=1, max_length=500)
+    version: int = Field(ge=1)
+
+
+def _context_size(pack: dict | None, knowledge: list[KnowledgeItem]) -> int:
+    size = len(json.dumps(pack)) if pack is not None else 0
+    return size + (len(json.dumps([k.model_dump() for k in knowledge])) if knowledge else 0)
+
+
+def _within_cap(pack: dict | None, knowledge: list[KnowledgeItem]) -> None:
+    if _context_size(pack, knowledge) > CONTEXT_CAP:
+        raise ValueError(f"the rule pack and knowledge are over {CONTEXT_CAP} characters")
+
+
 class CheckRequest(_Base):
     change: Change
     original: FileRef
     revised: list[FileRef] = Field(min_length=1, max_length=2)
+    knowledge: list[KnowledgeItem] = Field(default_factory=list, max_length=30)
+
+    @model_validator(mode="after")
+    def _cap(self):
+        _within_cap(None, self.knowledge)
+        return self
 
 
 class Context(BaseModel):
@@ -69,13 +98,19 @@ class PlanRequest(_Base):
     context: Context
     pack: dict
     tasks: list[PlanTask] = Field(min_length=1, max_length=200)
+    knowledge: list[KnowledgeItem] = Field(default_factory=list, max_length=30)
 
     @field_validator("pack")
     @classmethod
     def _pack_size(cls, v: dict) -> dict:
-        if len(json.dumps(v)) > 20000:
-            raise ValueError("pack is over 20000 characters")
+        if len(json.dumps(v)) > CONTEXT_CAP:
+            raise ValueError(f"pack is over {CONTEXT_CAP} characters")
         return v
+
+    @model_validator(mode="after")
+    def _cap(self):
+        _within_cap(self.pack, self.knowledge)
+        return self
 
 
 class HandoverCheck(BaseModel):
@@ -190,11 +225,11 @@ def check_change(body: dict, user: dict | None) -> dict:
     labels = ["O"] + [f"R{i}" for i in range(1, len(req.revised) + 1)]
     names = {"O": "Original"} | {f"R{i}": "Revised" for i in range(1, len(refs))}
     where = {lab: f"{names[lab]} ({r['filename']} p.{r['page']})" for lab, r in zip(labels, refs)}
-    desc = req.change.description
+    desc, knowledge = req.change.description, b["knowledge"]
 
     def calls(p, images, results):
         out = []
-        for prompt in (prompts.check_prompt(desc, labels), prompts.second_prompt(desc, labels)):
+        for prompt in (prompts.check_prompt(desc, labels, knowledge), prompts.second_prompt(desc, labels, knowledge)):
             r = p.run(prompts.SYSTEM, prompt, images, prompts.CHECK_SCHEMA)
             results.append(r)
             out.append(validate.clean_check(r.data, labels))
@@ -223,7 +258,7 @@ def plan_tasks(body: dict, user: dict | None) -> dict:
     ids = [t["id"] for t in b["tasks"]]
 
     def calls(p, images, results):
-        r = p.run(prompts.SYSTEM, prompts.plan_prompt(b["context"], b["pack"], b["tasks"]), images,
+        r = p.run(prompts.SYSTEM, prompts.plan_prompt(b["context"], b["pack"], b["tasks"], b["knowledge"]), images,
                   prompts.PLAN_SCHEMA)
         results.append(r)
         return {**validate.clean_plan(r.data, ids), "prompt_version": prompts.PROMPT_VERSION}

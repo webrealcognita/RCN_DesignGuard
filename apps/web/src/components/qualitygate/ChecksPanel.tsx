@@ -5,9 +5,11 @@ import StatusTag from "@/components/designguard/StatusTag";
 import EmptyState from "@/components/ui/EmptyState";
 import KpiTile from "@/components/ui/KpiTile";
 import { ago } from "@/lib/qgFormat";
+import { canAddCheck } from "@/lib/qgKnowledge";
 import type { AiRun, CheckResult, QgCheck } from "@/lib/qgTypes";
+import AddToKnowledge from "./AddToKnowledge";
 import AiOpinion from "./AiOpinion";
-import type { PanelProps } from "./types";
+import { has, type PanelProps } from "./types";
 
 const ORDER: CheckResult[] = ["FAIL", "REVIEW", "PASS"];
 const NOTE: Record<CheckResult, string> = {
@@ -16,7 +18,7 @@ const NOTE: Record<CheckResult, string> = {
   PASS: "Met on the documents as uploaded.",
 };
 
-function CheckRow({ c, run }: { c: QgCheck; run: AiRun | null }) {
+function CheckRow({ c, run, roundId, canAdd }: { c: QgCheck; run: AiRun | null; roundId: string; canAdd: boolean }) {
   return (
     <Box component="li" sx={{ display: "grid", gap: 0.75, p: 1.75, borderRadius: "12px", border: "1px solid var(--border)", bgcolor: "var(--surface)", minWidth: 0 }}>
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, minWidth: 0 }}>
@@ -31,12 +33,13 @@ function CheckRow({ c, run }: { c: QgCheck; run: AiRun | null }) {
         </Box>
       )}
       {c.kind === "redline_verification" && <AiOpinion check={c} run={run} />}
+      {canAdd && canAddCheck(c.result) && <AddToKnowledge roundId={roundId} source={{ check_id: c.id }} label={c.title} />}
     </Box>
   );
 }
 
 /** Quality check results, worst first. The check itself runs from the next-step panel. */
-export default function ChecksPanel({ round }: PanelProps) {
+export default function ChecksPanel({ round, perms }: PanelProps) {
   if (round.checks.length === 0) {
     return (
       <EmptyState
@@ -64,7 +67,9 @@ export default function ChecksPanel({ round }: PanelProps) {
               <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>{NOTE[r]}</Box>
             </Box>
             <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 1 }}>
-              {list.map((c) => <CheckRow key={c.id} c={c} run={round.ai.runs.check} />)}
+              {list.map((c) => (
+                <CheckRow key={c.id} c={c} run={round.ai.runs.check} roundId={round.id} canAdd={has(perms, "qg.kb.edit")} />
+              ))}
             </Box>
           </Box>
         );

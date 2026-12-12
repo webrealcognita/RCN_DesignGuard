@@ -8,6 +8,7 @@ import Icon from "@/components/ui/Icon";
 import { isRunning, runProgress, staleText, type AiNoteKind, type NoteControls } from "@/lib/qgAi";
 import { ago } from "@/lib/qgFormat";
 import AiStatusNotice from "./AiStatusNotice";
+import KnowledgeRefs from "./KnowledgeRefs";
 import type { PanelProps } from "./types";
 
 /**
@@ -80,6 +81,8 @@ export default function AiNotePanel({
           <Box sx={{ fontSize: 12, color: "var(--muted)", overflowWrap: "anywhere" }}>
             {meta}{meta ? " · " : ""}<span suppressHydrationWarning>{ago(note.created_at)}</span>
           </Box>
+          <KnowledgeRefs refs={note.knowledge}
+            label={kind === "handover" ? "Reviewed knowledge behind the AI check opinions" : undefined} />
           {children}
         </>
       ) : (

@@ -13,9 +13,10 @@ from typing import Literal
 from fastapi import BackgroundTasks, FastAPI, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from . import accuracy, ai, ai_client, ai_notes, ai_worker, db, rdms, reports, rounds, service_auth
+from . import (accuracy, ai, ai_client, ai_notes, ai_worker, db, documents, knowledge, rdms, reports, rounds,
+               service_auth)
 from .config import VERSION
 from .identity import require, require_any
 
@@ -36,7 +37,8 @@ JOB_REF = re.compile(r"^[A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?$")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 FIELD_LABELS = {"job_ref": "Job ref", "job_name": "Job name", "client_email": "Client email", "due_date": "Due date",
                 "rdms_job_id": "RDMS job id", "ai_consent_scope": "AI consent", "source_file": "Sheet file",
-                "review_evidence": "QA/QC evidence"}
+                "review_evidence": "QA/QC evidence", "review_due": "Review date", "expected_version": "Version",
+                "body": "Text"}
 
 
 # ------------------------------------------------------------------ errors
@@ -65,7 +67,8 @@ def _readable(errors: list[dict]) -> str:
     err = errors[0]
     if err.get("type") == "json_invalid":
         return "The request body is not valid JSON."
-    parts = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path")]
+    loc = list(err.get("loc", ()))
+    parts = [str(p) for p in (loc[1:] if loc and loc[0] in ("body", "query", "path") else loc)]   # a field may be "body"
     names = [p for p in parts if not p.isdigit()]
     field = names[-1] if names else ""
     label = FIELD_LABELS.get(field, field.replace("_", " ").capitalize()) or "Request"
@@ -222,6 +225,70 @@ class SentIn(BaseModel):
 
 class StopIn(BaseModel):
     kind: Literal["read", "check", "plan", "handover"] | None = None   # None: the latest running run
+
+
+def _optional(value: str | None, hi: int) -> str | None:
+    value = (value or "").strip()
+    if len(value) > hi:
+        raise ValueError(f"use at most {hi} characters")
+    return value or None
+
+
+class KbIn(BaseModel):
+    """A knowledge entry's editable fields. Blank client or region = every client or region."""
+    kind: Literal["CLIENT_STANDARD", "REGIONAL_REQUIREMENT", "INTERNAL_PROCEDURE", "HISTORICAL_ERROR"]
+    client: str | None = None
+    region: str | None = None
+    title: str
+    body: str
+    source: str
+    owner: str | None = None
+    review_due: date | None = None   # new entries: a year from today when not given; edits: unchanged
+
+    @field_validator("client", "region")
+    @classmethod
+    def _scope(cls, v):
+        return _optional(v, 150)
+
+    @field_validator("owner")
+    @classmethod
+    def _owner(cls, v):
+        return _optional(v, 120)
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, v):
+        return _text(v, 3, 200)
+
+    @field_validator("body")
+    @classmethod
+    def _body(cls, v):
+        return _text(v, 3, 4000)
+
+    @field_validator("source")
+    @classmethod
+    def _source(cls, v):
+        return _text(v, 2, 500)
+
+
+class KbEdit(KbIn):
+    expected_version: int = Field(ge=1)
+
+
+class KbAction(BaseModel):
+    expected_version: int = Field(ge=1)
+
+
+class KbFromRound(BaseModel):
+    """Exactly one: a FAIL/REVIEW check of the round, or a Team Leader / QA return event of the round."""
+    check_id: str | None = Field(None, max_length=64)
+    event_id: int | None = Field(None, ge=1)
+
+    @model_validator(mode="after")
+    def _one(self):
+        if (self.check_id is None) == (self.event_id is None):
+            raise ValueError("give a check or a return, not both")
+        return self
 
 
 # ------------------------------------------------------------------ routes
@@ -456,6 +523,71 @@ def stop_accuracy(run_id: str, user=require("qg.accuracy.run")):
     with _tx() as conn:
         accuracy.stop(conn, user, run_id)
         return accuracy.detail(conn, run_id)
+
+
+@app.get("/api/kb")
+def list_kb(kind: str | None = Query(None, max_length=40), client: str | None = Query(None, max_length=150),
+            status: str | None = Query(None, max_length=20), user=require("qg.view")):
+    """Knowledge entries, newest change first. `status` filters by state (DRAFT, REVIEWED, OVERDUE, RETIRED)."""
+    if kind and kind not in knowledge.KINDS:
+        raise rounds.Invalid(f"Unknown kind: {kind}.")
+    if status and status not in knowledge.STATES:
+        raise rounds.Invalid(f"Unknown status: {status}.")
+    with _tx() as conn:
+        return knowledge.list_entries(conn, kind or None, (client or "").strip() or None, status or None)
+
+
+@app.post("/api/kb", status_code=201)
+def create_kb(body: KbIn, user=require("qg.kb.edit")):
+    with _tx() as conn:
+        return knowledge.get(conn, knowledge.create(conn, user, body.model_dump()))
+
+
+@app.get("/api/kb/{eid}")
+def get_kb(eid: str, user=require("qg.view")):
+    with _tx() as conn:
+        return knowledge.get(conn, eid)
+
+
+@app.put("/api/kb/{eid}")
+def update_kb(eid: str, body: KbEdit, user=require("qg.kb.edit")):
+    """A saved edit is a new version, back to DRAFT. 409 when the entry changed since `expected_version` or is retired."""
+    with _tx() as conn:
+        knowledge.update(conn, user, eid, body.model_dump(), body.expected_version)
+        return knowledge.get(conn, eid)
+
+
+@app.post("/api/kb/{eid}/review")
+def review_kb(eid: str, body: KbAction, user=require("qg.kb.review")):
+    """409 when the reviewer is the entry's last editor, the review date has passed, or the page is stale."""
+    with _tx() as conn:
+        knowledge.review(conn, user, eid, body.expected_version)
+        return knowledge.get(conn, eid)
+
+
+@app.post("/api/kb/{eid}/retire")
+def retire_kb(eid: str, body: KbAction, user=require("qg.kb.review")):
+    with _tx() as conn:
+        knowledge.retire(conn, user, eid, body.expected_version)
+        return knowledge.get(conn, eid)
+
+
+@app.get("/api/kb/{eid}/history")
+def kb_history(eid: str, user=require("qg.view")):
+    with _tx() as conn:
+        return knowledge.history(conn, eid)
+
+
+@app.post("/api/rounds/{rid}/kb-from-check", status_code=201)
+def kb_from_round(rid: str, body: KbFromRound, user=require("qg.kb.edit")):
+    """A DRAFT historical error from a FAIL/REVIEW check or a Team Leader / QA return of the round (no person names)."""
+    with _tx() as conn:
+        return knowledge.get(conn, knowledge.from_check(conn, user, rid, body.check_id, body.event_id))
+
+
+@app.get("/api/rule-packs")
+def rule_packs(user=require("qg.view")):
+    return documents.installed_packs()
 
 
 @app.get("/api/metrics")

@@ -9,7 +9,9 @@ import Icon from "@/components/ui/Icon";
 import { cardSx } from "@/components/ui/SectionCard";
 import { showHandover } from "@/lib/qgAi";
 import { ago } from "@/lib/qgFormat";
+import { roundReturns } from "@/lib/qgKnowledge";
 import type { SignOff } from "@/lib/qgTypes";
+import AddToKnowledge from "./AddToKnowledge";
 import AiHandover from "./AiHandover";
 import AiOpinion from "./AiOpinion";
 import { Field } from "./inputs";
@@ -54,6 +56,7 @@ export default function SignoffPanel({ round, perms, userId, userName, act }: Pa
   const sameAsLead = !!round.lead?.by_id && round.lead.by_id === userId;
   const evidenceOk = reviews.every((c) => (evidence[c.id] ?? "").trim().length >= MIN_EVIDENCE);
   const err = (p: string) => (act.error && act.errorPath === p ? <Alert severity="error" role="alert">{act.error}</Alert> : null);
+  const returns = has(perms, "qg.kb.edit") ? roundReturns(round.events) : [];
 
   return (
     <Box sx={{ display: "grid", gap: 2.5 }}>
@@ -143,6 +146,23 @@ export default function SignoffPanel({ round, perms, userId, userName, act }: Pa
           )}
         </Card>
       </Box>
+      {returns.length > 0 && (
+        <Card title="Returns" sub="Add a return to the knowledge base so the same error is caught next time.">
+          <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 1.25 }}>
+            {returns.map((r) => (
+              <Box component="li" key={r.id} sx={{ display: "grid", gap: 1, p: 1.5, borderRadius: "12px", bgcolor: "var(--subtle)", border: "1px solid var(--border)" }}>
+                <Box sx={{ fontSize: 13.5, lineHeight: 1.5 }}>
+                  <Box sx={{ fontWeight: 700, color: "var(--heading)" }}>{r.by} return · {r.actor}</Box>
+                  <Box sx={{ color: "var(--muted)", overflowWrap: "anywhere" }}>
+                    <span suppressHydrationWarning>{ago(r.ts)}</span>{r.note ? ` — ${r.note}` : " — no note"}
+                  </Box>
+                </Box>
+                <AddToKnowledge roundId={round.id} source={{ event_id: r.id }} label={`${r.by} return`} />
+              </Box>
+            ))}
+          </Box>
+        </Card>
+      )}
     </Box>
   );
 }

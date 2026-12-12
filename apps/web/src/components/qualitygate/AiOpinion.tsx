@@ -3,6 +3,7 @@ import { isRunning, opinionLabel, runProgress } from "@/lib/qgAi";
 import { ago } from "@/lib/qgFormat";
 import type { AiRun, QgCheck } from "@/lib/qgTypes";
 import Chip from "./Chip";
+import KnowledgeRefs from "./KnowledgeRefs";
 
 const COLOR = { PASS: "var(--pass)", FAIL: "var(--fail)", REVIEW: "var(--review)", SKIPPED: "var(--muted)" } as const;
 
@@ -26,6 +27,7 @@ export default function AiOpinion({ check, run }: { check: QgCheck; run: AiRun |
         </Box>
       )}
       {check.ai_compared && <Box sx={{ fontSize: 12, color: "var(--muted)", overflowWrap: "anywhere" }}>Compared: {check.ai_compared}</Box>}
+      <KnowledgeRefs refs={check.ai_knowledge} />
     </Box>
   );
 }

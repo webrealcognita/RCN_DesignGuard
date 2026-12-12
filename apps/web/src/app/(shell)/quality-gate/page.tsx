@@ -40,6 +40,9 @@ export default async function QualityGatePage() {
           <AppButton component={Link} href="/quality-gate/accuracy" startIcon={<Icon name="shieldCheck" size={18} />}>
             AI accuracy
           </AppButton>
+          <AppButton component={Link} href="/quality-gate/knowledge" startIcon={<Icon name="rules" size={18} />}>
+            Knowledge base
+          </AppButton>
           {canIntake && (
             <AppButton variant="primary" component={Link} href="/quality-gate/new" startIcon={<Icon name="upload" size={18} />}>
               New markup round

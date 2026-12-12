@@ -75,6 +75,9 @@ export type PlanPayload = { tasks: PlanTask[]; scope_questions: string[] };
 export type HandoverRisk = { check_ref: string; title: string; result: CheckResult; action: string };
 export type HandoverPayload = { summary: string; risks: HandoverRisk[]; handover: string[] };
 
+/** A reviewed knowledge entry (as it was) that reached the AI. */
+export type KnowledgeRef = { id: string; version: number; title: string };
+
 /** An advisory AI note. STALE: its inputs changed after it was made (it may be saved STALE straight away). */
 export type AiNote<P> = {
   status: "READY" | "STALE";
@@ -84,6 +87,8 @@ export type AiNote<P> = {
   prompt_version: string | null;
   created_at: string;
   created_by_name: string | null;
+  /** Plan: the entries sent with it. Handover: the entries sent with the AI check opinions it read. */
+  knowledge: KnowledgeRef[];
 };
 
 export type RoundAi = {
@@ -149,6 +154,8 @@ export type QgCheck = {
   ai_model: string | null;
   ai_compared: string | null;
   ai_at: string | null;
+  /** Reviewed knowledge sent with the AI check; null when none was. */
+  ai_knowledge: KnowledgeRef[] | null;
 };
 
 export type QgDocument = {
@@ -331,4 +338,60 @@ export type AccuracyRun = {
   totals: AccuracyTotals;
   /** Only on a single run. */
   cases?: AccuracyCase[];
+};
+
+/** Intelligence knowledge base (engine `kb`). */
+export const KB_KINDS = ["CLIENT_STANDARD", "REGIONAL_REQUIREMENT", "INTERNAL_PROCEDURE", "HISTORICAL_ERROR"] as const;
+export type KbKind = (typeof KB_KINDS)[number];
+/** OVERDUE: reviewed, but past its review date (treated as a draft: not sent to the AI). */
+export const KB_STATES = ["DRAFT", "REVIEWED", "OVERDUE", "RETIRED"] as const;
+export type KbState = (typeof KB_STATES)[number];
+
+export type KbEntry = {
+  id: string;
+  kind: KbKind;
+  /** null: every client. */
+  client: string | null;
+  /** null: every region. */
+  region: string | null;
+  title: string;
+  body: string;
+  source: string;
+  owner: string | null;
+  version: number;
+  review_due: string;
+  status: "DRAFT" | "REVIEWED" | "RETIRED";
+  state: KbState;
+  created_by: string;
+  created_at: string;
+  last_edited_by: string;
+  last_edited_by_id: string | null;
+  updated_at: string;
+  reviewed_by: string | null;
+  reviewed_on: string | null;
+  retired_by: string | null;
+  retired_at: string | null;
+};
+
+export type KbFields = Pick<KbEntry, "kind" | "client" | "region" | "title" | "body" | "source" | "owner" | "review_due">;
+
+export type KbHistoryItem = {
+  version: number;
+  action: "created" | "edited" | "reviewed" | "retired";
+  status: KbEntry["status"];
+  changed: (keyof KbFields)[];
+  snapshot: KbFields;
+  by: string;
+  at: string;
+};
+
+/** An installed rule pack file (read-only). `client`/`region` are the file name's slugs. */
+export type RulePack = {
+  file: string;
+  client: string | null;
+  region: string | null;
+  version: string | null;
+  approved: boolean;
+  /** An `.example.json` file: never used. */
+  example: boolean;
 };

@@ -24,7 +24,7 @@ SIGNOFF = ["qg.view", "qg.signoff"]
 INVALID = "The AI answer was incomplete; try again."
 NO_CONSENT = "AI not allowed for this round: the client did not approve AI."
 LOCAL_ONLY = "AI not allowed for this round: the client approved AI on our own machines only."
-NOTE_KEYS = {"status", "payload", "provider", "model", "prompt_version", "created_at", "created_by_name"}
+NOTE_KEYS = {"status", "payload", "provider", "model", "prompt_version", "created_at", "created_by_name", "knowledge"}
 ORDER = {"FAIL": 0, "REVIEW": 1, "PASS": 2}
 
 

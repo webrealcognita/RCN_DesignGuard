@@ -20,3 +20,7 @@ Settings: see `.env.example`. Default provider is `off`.
 Files: keys `jobs/<job_ref>/<id>` read the shared file store; keys `qg-accuracy/<case>/<file>` read the Quality Gate's
 synthetic test set (fictional) under `AI_QG_ACCURACY_DIR` (a read-only mount in Docker). Anything else, or a key that
 resolves outside its root, is refused.
+
+Knowledge: `plan-tasks` and `check-change` take an optional `knowledge` list (`kind`, `title`, `body` up to 1000
+characters, `source`, `version`; at most 30). The rule pack and knowledge together must stay within 20 000 characters
+(422 beyond). The prompt names it reviewed Realcognita knowledge, reference only. Without it, prompts are unchanged.
