@@ -20,9 +20,10 @@ export function useRoundAction(id: string, onRound: (r: RoundDetail) => void) {
     setErrorPath(msg ? path : null);
   }, []);
 
+  /** `tag` names the action for `busy`/`errorPath` when one path serves several buttons (ai/stop by kind). */
   const run = useCallback(
-    async (path: string, body?: unknown, method = "POST"): Promise<RoundDetail | null> => {
-      setBusy(path);
+    async (path: string, body?: unknown, method = "POST", tag = path): Promise<RoundDetail | null> => {
+      setBusy(tag);
       setError(null);
       try {
         const res = await fetch(`/api/quality-gate/rounds/${id}${path ? `/${path}` : ""}`, {
@@ -32,7 +33,7 @@ export function useRoundAction(id: string, onRound: (r: RoundDetail) => void) {
         });
         const out = (await res.json().catch(() => ({}))) as unknown;
         if (!res.ok) {
-          setError((out as { error?: string }).error ?? "That did not work. Try again.", path);
+          setError((out as { error?: string }).error ?? "That did not work. Try again.", tag);
           return null;
         }
         if (isRound(out)) {
@@ -43,7 +44,7 @@ export function useRoundAction(id: string, onRound: (r: RoundDetail) => void) {
         if (isRound(fresh)) onRound(fresh);
         return isRound(fresh) ? fresh : null;
       } catch {
-        setError("Quality Gate could not be reached. Check the connection and try again.", path);
+        setError("Quality Gate could not be reached. Check the connection and try again.", tag);
         return null;
       } finally {
         setBusy(null);

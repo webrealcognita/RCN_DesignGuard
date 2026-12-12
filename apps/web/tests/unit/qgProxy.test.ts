@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { matchRule, type ProxyRule } from "@/lib/dgProxy";
+import { LONG_MS } from "@/lib/designguard";
 import { engineQuery, qgForward, QG_RULES } from "@/lib/qgProxy";
 
 const ID = "0123456789abcdef0123456789abcdef";
@@ -30,6 +31,10 @@ const rows: [string, string, string, ProxyRule["kind"]][] = [
   ["POST", `rounds/${ID}/ai/read`, "qg.intake", "json"],
   ["POST", `rounds/${ID}/ai/check`, "qg.view", "json"],
   ["POST", `rounds/${ID}/ai/stop`, "qg.view", "json"],
+  ["POST", `rounds/${ID}/ai/plan`, "qg.view", "json"],
+  ["POST", `rounds/${ID}/ai/handover`, "qg.lead", "json"],
+  ["GET", "rdms/status", "qg.view", "json"],
+  ["POST", "rdms/retry", "qg.lead", "json"],
   ["POST", `rounds/${ID}/suggestions/${T}/add`, "qg.intake", "json"],
   ["POST", `rounds/${ID}/suggestions/${T}/dismiss`, "qg.intake", "json"],
 ];
@@ -51,6 +56,10 @@ test("uploads, public client routes and job deletes never go through the proxy",
 
 test("AI routes need the right method", () => {
   expect(matchRule(QG_RULES, "GET", ["rounds", ID, "ai", "stop"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "GET", ["rounds", ID, "ai", "plan"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "GET", ["rdms", "retry"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "POST", ["rdms", "status"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "POST", ["rounds", ID, "ai", "summary"])).toBe("not_found");
   expect(matchRule(QG_RULES, "POST", ["rounds", ID, "suggestions", T, "keep"])).toBe("not_found");
 });
 
@@ -99,4 +108,18 @@ test("forward sends the service token and acting user, and maps engine errors to
   expect(new Headers(init.headers).get("X-Service-Token")).toBe("t".repeat(40));
   expect(new Headers(init.headers).get("X-Acting-User")).toBeTruthy();
   expect(init.body).toBe('{"reconciled":true}');
+});
+
+test("stop passes its kind through, and an RDMS retry gets the long timeout", async () => {
+  fetchMock.mockImplementation(async () => new Response(JSON.stringify({ sent: 0, failed: 0 }), { status: 200 }));
+  const stop = matchRule(QG_RULES, "POST", ["rounds", ID, "ai", "stop"]) as ProxyRule;
+  const req = new Request(`http://x/api/quality-gate/rounds/${ID}/ai/stop`, { method: "POST", body: '{"kind":"plan"}' });
+  await qgForward(req, { id: "u", name: "U", permissions: [] }, `/api/rounds/${ID}/ai/stop`, stop);
+  expect(fetchMock.mock.calls[0][1].body).toBe('{"kind":"plan"}');
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  const retry = matchRule(QG_RULES, "POST", ["rdms", "retry"]) as ProxyRule;
+  const res = await qgForward(new Request("http://x/api/quality-gate/rdms/retry", { method: "POST" }), { id: "u", name: "U", permissions: [] }, "/api/rdms/retry", retry);
+  expect(await res.json()).toEqual({ sent: 0, failed: 0 });
+  expect(timeout).toHaveBeenLastCalledWith(LONG_MS);
+  timeout.mockRestore();
 });

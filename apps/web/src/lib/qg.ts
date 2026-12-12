@@ -1,7 +1,7 @@
 import "server-only";
 import { EngineError, ENGINE_TIMEOUT } from "@/lib/designguard";
 import { encodeActingUser, type ActingUser } from "@/lib/engine";
-import type { AiStatus, QgMetrics, RoundDetail, RoundSummary } from "@/lib/qgTypes";
+import type { AiStatus, QgMetrics, RdmsStatus, RoundDetail, RoundSummary } from "@/lib/qgTypes";
 
 /** Client approval link token: `secrets.token_urlsafe(36)` = 48 URL-safe characters (some slack either side). */
 export const CLIENT_TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/;
@@ -70,6 +70,16 @@ export async function getAiStatus(user: ActingUser): Promise<AiStatus | null> {
     return await qgJson<AiStatus>("/api/ai/status", user);
   } catch (e) {
     console.error("Quality Gate AI status failed", e);
+    return null;
+  }
+}
+
+/** RDMS sync mode and queue for the home page; null when the engine cannot say. */
+export async function getRdmsStatus(user: ActingUser): Promise<RdmsStatus | null> {
+  try {
+    return await qgJson<RdmsStatus>("/api/rdms/status", user);
+  } catch (e) {
+    console.error("Quality Gate RDMS status failed", e);
     return null;
   }
 }

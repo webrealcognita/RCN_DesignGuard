@@ -84,6 +84,9 @@ export default defineConfig({
         QG_DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
         QG_FILE_STORE: FILE_STORE,
         QG_PUBLIC_BASE_URL: "http://127.0.0.1:3100",
+        // AI off and RDMS in CSV mode, whatever the developer's shell has set.
+        QG_AI_GATEWAY_URL: "",
+        QG_RDMS_WEBHOOK_URL: "",
       },
     },
   ],

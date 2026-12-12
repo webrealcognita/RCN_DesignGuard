@@ -30,6 +30,12 @@ test("a markup round goes from intake to client approval, drafting, sign-off and
 
   await page.getByRole("button", { name: "Scan markups" }).click();
   await expect(main(page).getByText(/^0 of \d+ changes done$/)).toBeVisible();
+
+  // AI is off: the task plan panel says so and offers nothing to run.
+  const plan = main(page).getByRole("region", { name: "AI task plan" });
+  await expect(plan.getByText("AI suggestion — a person decides. It never changes the client-approved scope.")).toBeVisible();
+  await expect(plan.getByText("AI assist: not connected")).toBeVisible();
+  await expect(plan.getByRole("button")).toHaveCount(0);
   await page.getByRole("button", { name: "Request client approval" }).click();
   const ask = page.getByRole("dialog");
   await ask.getByLabel(/I checked every sheet/).check();
@@ -100,6 +106,15 @@ test("a markup round goes from intake to client approval, drafting, sign-off and
   const pdf = await page.request.get(`/api/quality-gate/rounds/${id}/report.pdf`);
   expect(pdf.status()).toBe(200);
   expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+});
+
+test("the home page shows RDMS sync in CSV export mode", async ({ page }) => {
+  await signInAs(page, "manager@rcn.test");
+  await page.goto("/quality-gate");
+  const card = main(page).getByRole("region", { name: "RDMS sync" });
+  await expect(card.getByText("CSV export", { exact: true })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Export RDMS CSV" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Retry sending" })).toHaveCount(0);
 });
 
 test("a drafter cannot open a round that is still with intake", async ({ page }) => {

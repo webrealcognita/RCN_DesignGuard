@@ -24,7 +24,8 @@ export const QG_RULES: ProxyRule[] = [
   rule("GET", R, "qg.view"),
   rule("GET", "ai/status", "qg.view"),
   rule("POST", `${R}/ai/read`, "qg.intake"),
-  rule("POST", `${R}/ai/(check|stop)`, "qg.view"),
+  rule("POST", `${R}/ai/(check|stop|plan)`, "qg.view"),
+  rule("POST", `${R}/ai/handover`, "qg.lead"),
   rule("POST", `${R}/suggestions/${ID}/(add|dismiss)`, "qg.intake"),
   rule("POST", `${R}/scan`, "qg.intake"),
   rule("POST", `${R}/tasks`, "qg.intake"),
@@ -41,6 +42,8 @@ export const QG_RULES: ProxyRule[] = [
   rule("GET", `${R}/documents/${ID}`, "qg.view", "binary"),
   rule("GET", `${R}/report\\.(csv|pdf)`, "qg.view", "binary"),
   rule("GET", "rdms/export\\.csv", "qg.lead", "binary"),
+  rule("GET", "rdms/status", "qg.view"),
+  rule("POST", "rdms/retry", "qg.lead"),
 ];
 
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -66,7 +69,8 @@ export async function qgForward(req: Request, user: ActingUser, enginePath: stri
     const text = await req.text();
     if (text) Object.assign(init, { headers: { "Content-Type": "application/json" }, body: text });
   }
-  const long = rule.kind === "binary" || /\/(scan|verify)$/.test(enginePath);
+  // An RDMS retry sends up to 100 entries, each with its own 10 s limit on the engine.
+  const long = rule.kind === "binary" || /\/(scan|verify)$/.test(enginePath) || enginePath === "/api/rdms/retry";
   const res = await qgCall(enginePath + engineQuery(enginePath, req.url), user, init, long ? LONG_MS : undefined);
   if (!res.ok) return error(await qgDetail(res), res.status);
   if (rule.kind === "binary") {

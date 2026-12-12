@@ -1,4 +1,4 @@
-import type { AiOpinionResult, AiRun, AiStatus, ConsentScope, RoundAi } from "@/lib/qgTypes";
+import type { AiOpinionResult, AiRun, AiStatus, ConsentScope, PlanRisk, PlanTask, RoundAi, RoundDetail, RoundStatus } from "@/lib/qgTypes";
 
 export type AiNoticeTone = "off" | "local" | "claude";
 
@@ -46,15 +46,77 @@ const OPINION: Record<AiOpinionResult, string> = {
 };
 export const opinionLabel = (r: AiOpinionResult): string => OPINION[r];
 
-/** "AI reading page 3 of 12": the step being worked on, never past the total. */
+/** "AI reading page 3 of 12": the step being worked on, never past the total. Plan and handover are one step. */
 export function runProgress(run: AiRun): string {
+  if (run.kind === "PLAN") return "AI is drafting the task plan";
+  if (run.kind === "HANDOVER") return "AI is writing the handover";
   const n = Math.min(run.done + 1, Math.max(run.total, 1));
   return run.kind === "READ_REDLINES" ? `AI reading page ${n} of ${run.total}` : `AI checking change ${n} of ${run.total}`;
 }
 
 export const isRunning = (run: AiRun | null | undefined): boolean => run?.status === "RUNNING";
 
-export const anyRunning = (ai: RoundAi | undefined): boolean => isRunning(ai?.runs.read) || isRunning(ai?.runs.check);
+/** Any AI run going on for the round: the screen polls while this is true. */
+export const anyRunning = (ai: RoundAi | undefined): boolean =>
+  !!ai && Object.values(ai.runs).some((r) => isRunning(r));
+
+const RISK: Record<PlanRisk, { label: string; color: string }> = {
+  LOW: { label: "Low risk", color: "var(--pass)" },
+  MEDIUM: { label: "Medium risk", color: "var(--verify)" },
+  HIGH: { label: "High risk", color: "var(--fail)" },
+};
+export const riskChip = (r: PlanRisk): { label: string; color: string } => RISK[r] ?? RISK.MEDIUM;
+
+export type AiNoteKind = "plan" | "handover";
+
+/** The badge on a note whose inputs changed after it was made (the engine's `status: "STALE"`). */
+export const staleText = (kind: AiNoteKind): string =>
+  kind === "plan" ? "Out of date: the change list changed. Regenerate." : "Out of date: the checks changed. Regenerate.";
+
+/** "#1, #2": a planned change's dependencies by the plan's own change numbers; "—" for none, "#?" for an unknown id. */
+export function dependsOn(deps: string[], tasks: PlanTask[]): string {
+  if (deps.length === 0) return "—";
+  const seq = new Map(tasks.map((t) => [t.task_id, t.seq]));
+  return deps
+    .map((d) => seq.get(d))
+    .sort((a, b) => (a ?? Infinity) - (b ?? Infinity))
+    .map((n) => (n == null ? "#?" : `#${n}`))
+    .join(", ");
+}
+
+/** Statuses at which the AI task plan can be made (intake to drafting). */
+export const PLAN_STATUSES: RoundStatus[] = ["INTAKE_REVIEW", "AWAITING_CLIENT_APPROVAL", "APPROVED_FOR_DRAFTING", "IN_PROGRESS"];
+
+/** generate: Generate / Regenerate; stop: Stop the running run; offNotice: AI is off or not allowed, for someone who could otherwise generate. */
+export type NoteControls = { generate: boolean; stop: boolean; offNotice: boolean };
+
+type NoteRound = Pick<RoundDetail, "status" | "tasks" | "checks" | "ai">;
+
+function controls(allowed: boolean, atStatus: boolean, inputs: boolean, ai: RoundAi, run: AiRun | null): NoteControls {
+  const running = isRunning(run);
+  return {
+    generate: allowed && atStatus && inputs && ai.available && !running,
+    stop: allowed && running,
+    offNotice: allowed && atStatus && !ai.available,
+  };
+}
+
+/** AI task plan: intake or the Team Leader, from intake to drafting, with changes in the register. Drafters only read it. */
+export const planControls = (r: NoteRound, perms: string[]): NoteControls =>
+  controls(perms.includes("qg.intake") || perms.includes("qg.lead"), PLAN_STATUSES.includes(r.status),
+    r.tasks.length > 0, r.ai, r.ai.runs.plan);
+
+/** AI Team Leader handover: the Team Leader, at Team Leader review, once the quality check has run. */
+export const handoverControls = (r: NoteRound, perms: string[]): NoteControls =>
+  controls(perms.includes("qg.lead"), r.status === "READY_FOR_LEAD", r.checks.length > 0, r.ai, r.ai.runs.handover);
+
+/** The plan panel shows from intake to drafting, and later whenever a plan or a plan run exists. */
+export const showPlan = (r: Pick<NoteRound, "status" | "ai">): boolean =>
+  PLAN_STATUSES.includes(r.status) || !!r.ai.notes.plan || !!r.ai.runs.plan;
+
+/** The handover panel shows at Team Leader review, and later whenever a handover or a handover run exists. */
+export const showHandover = (r: Pick<NoteRound, "status" | "ai">): boolean =>
+  r.status === "READY_FOR_LEAD" || !!r.ai.notes.handover || !!r.ai.runs.handover;
 
 export const confidenceLabel = (c: number | null): string => (c != null && c >= 0.8 ? "High" : c != null && c >= 0.5 ? "Medium" : "Low");
 

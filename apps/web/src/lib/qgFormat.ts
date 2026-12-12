@@ -83,8 +83,24 @@ const EVENT_TEXT: Record<string, string> = {
   notification_sent: "recorded a client message as sent",
   round_closed: "closed the round",
   rdms_exported: "exported time to RDMS",
+  rdms_sent: "sent time entries to RDMS",
+  ai_plan_ready: "AI task plan ready (advisory)",
+  ai_handover_ready: "AI Team Leader handover ready (advisory)",
 };
 
 export function eventText(kind: string): string {
   return EVENT_TEXT[kind] ?? kind.replace(/_/g, " ");
+}
+
+export const rdmsModeLabel = (mode: "webhook" | "csv"): string => (mode === "webhook" ? "Webhook" : "CSV export");
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** What an RDMS retry did, from the engine's `{sent, failed}`. */
+export function retryMessage(sent: number, failed: number): string {
+  if (sent === 0 && failed === 0) return "Nothing was waiting to send.";
+  const parts: string[] = [];
+  if (sent > 0) parts.push(`Sent ${count(sent, "time entry", "time entries")} to RDMS.`);
+  if (failed > 0) parts.push(`RDMS did not accept ${count(failed, "entry", "entries")}. Unsent entries stay queued; try again later.`);
+  return parts.join(" ");
 }

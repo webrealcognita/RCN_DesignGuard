@@ -32,7 +32,7 @@ export default function AiSuggestions({ round, perms, act }: PanelProps) {
 
   const canDecide = round.status === "INTAKE_REVIEW" && has(perms, "qg.intake");
   const canRead = ai.available && canDecide && !running;
-  const showError = !!act.error && (act.errorPath?.startsWith("ai/") || act.errorPath?.startsWith("suggestions/"));
+  const showError = !!act.error && (act.errorPath === "ai/read" || act.errorPath === "ai/stop:read" || act.errorPath?.startsWith("suggestions/"));
   const decide = (id: string, verb: "add" | "dismiss") => act.run(`suggestions/${id}/${verb}`);
 
   return (
@@ -43,7 +43,8 @@ export default function AiSuggestions({ round, perms, act }: PanelProps) {
           <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>The AI may be wrong. Add only what you checked on the sheet.</Box>
         </Box>
         {running && (
-          <AppButton size="small" loading={act.busy === "ai/stop"} onClick={() => act.run("ai/stop")} startIcon={<Icon name="x" size={15} />}>Stop</AppButton>
+          <AppButton size="small" loading={act.busy === "ai/stop:read"} onClick={() => act.run("ai/stop", { kind: "read" }, "POST", "ai/stop:read")}
+            startIcon={<Icon name="x" size={15} />}>Stop</AppButton>
         )}
         {canRead && (
           <AppButton size="small" loading={act.busy === "ai/read"} onClick={() => act.run("ai/read")} startIcon={<Icon name="play" size={14} />}>

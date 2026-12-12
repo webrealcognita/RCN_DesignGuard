@@ -6,10 +6,12 @@ import { useEffect, useState } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
+import { showPlan } from "@/lib/qgAi";
 import { ago, elapsed } from "@/lib/qgFormat";
 import type { QgTask } from "@/lib/qgTypes";
 import ActionDialog from "./ActionDialog";
 import AiSuggestions from "./AiSuggestions";
+import AiTaskPlan from "./AiTaskPlan";
 import Chip from "./Chip";
 import { Field } from "./inputs";
 import ProgressBar from "./ProgressBar";
@@ -181,6 +183,8 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
           })}
         </Box>
       )}
+
+      {showPlan(round) && <AiTaskPlan round={round} perms={perms} userId={userId} userName={userName} act={act} />}
 
       <ActionDialog
         open={dialog?.kind === "add" || dialog?.kind === "edit"}

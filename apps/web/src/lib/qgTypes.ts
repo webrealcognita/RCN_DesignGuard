@@ -28,7 +28,7 @@ export type AiStatus = {
 
 export type AiRun = {
   id: string;
-  kind: "READ_REDLINES" | "CHECK_CHANGES";
+  kind: "READ_REDLINES" | "CHECK_CHANGES" | "PLAN" | "HANDOVER";
   status: "RUNNING" | "DONE" | "FAILED" | "STOPPED";
   total: number;
   done: number;
@@ -54,15 +54,52 @@ export type AiSuggestion = {
   task_id: string | null;
 };
 
+export type PlanRisk = "LOW" | "MEDIUM" | "HIGH";
+
+/** One change in the AI task plan; `seq` and `description` are a snapshot from when the AI read the list. */
+export type PlanTask = {
+  task_id: string;
+  seq: number;
+  description: string;
+  discipline: string;
+  action: string;
+  acceptance: string;
+  /** task_ids of other changes in this plan. */
+  dependencies: string[];
+  clarification: string;
+  risk: PlanRisk;
+};
+export type PlanPayload = { tasks: PlanTask[]; scope_questions: string[] };
+
+/** One line per open check; `check_ref` is C1..Cn in the report's order (FAIL, REVIEW, PASS, each by seq). */
+export type HandoverRisk = { check_ref: string; title: string; result: CheckResult; action: string };
+export type HandoverPayload = { summary: string; risks: HandoverRisk[]; handover: string[] };
+
+/** An advisory AI note. STALE: its inputs changed after it was made (it may be saved STALE straight away). */
+export type AiNote<P> = {
+  status: "READY" | "STALE";
+  payload: P;
+  provider: string | null;
+  model: string | null;
+  prompt_version: string | null;
+  created_at: string;
+  created_by_name: string | null;
+};
+
 export type RoundAi = {
   available: boolean;
   provider: string | null;
   model: string | null;
   location: "LOCAL" | "EXTERNAL" | null;
   reason: string | null;
-  runs: { read: AiRun | null; check: AiRun | null };
+  /** The latest run of each kind. */
+  runs: { read: AiRun | null; check: AiRun | null; plan: AiRun | null; handover: AiRun | null };
   suggestions: AiSuggestion[];
+  notes: { plan: AiNote<PlanPayload> | null; handover: AiNote<HandoverPayload> | null };
 };
+
+/** `GET rdms/status`: where stopped timers go, and the queue. `failing` = queued entries already tried and refused. */
+export type RdmsStatus = { mode: "webhook" | "csv"; pending: number; failing: number };
 
 export type RoundSummary = {
   id: string;

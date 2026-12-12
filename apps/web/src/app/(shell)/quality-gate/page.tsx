@@ -7,6 +7,7 @@ import AiStatusNotice from "@/components/qualitygate/AiStatusNotice";
 import GateSteps from "@/components/qualitygate/GateSteps";
 import PipelineBoard from "@/components/qualitygate/PipelineBoard";
 import QgStatusTag from "@/components/qualitygate/QgStatusTag";
+import RdmsSyncCard from "@/components/qualitygate/RdmsSyncCard";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
@@ -15,10 +16,10 @@ import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { actingUser } from "@/lib/engine";
 import { can } from "@/lib/permissions";
-import { getAiStatus, getMetrics, listRounds } from "@/lib/qg";
+import { getAiStatus, getMetrics, getRdmsStatus, listRounds } from "@/lib/qg";
 import { ago, hours } from "@/lib/qgFormat";
 import { roundLabel } from "@/lib/qgSteps";
-import type { AiStatus, QgMetrics, RoundSummary } from "@/lib/qgTypes";
+import type { AiStatus, QgMetrics, RdmsStatus, RoundSummary } from "@/lib/qgTypes";
 
 export const metadata = { title: "Quality Gate · RDMS Modules" };
 export const dynamic = "force-dynamic";
@@ -47,8 +48,9 @@ export default async function QualityGatePage() {
   let rounds: RoundSummary[] | null = null;
   let metrics: QgMetrics | null = null;
   let aiStatus: AiStatus | null = null;
+  let rdms: RdmsStatus | null = null;
   try {
-    [rounds, metrics, aiStatus] = await Promise.all([listRounds(user), getMetrics(user), getAiStatus(user)]);
+    [rounds, metrics, aiStatus, rdms] = await Promise.all([listRounds(user), getMetrics(user), getAiStatus(user), getRdmsStatus(user)]);
   } catch (e) {
     console.error("Quality Gate home load failed", e);
   }
@@ -140,6 +142,7 @@ export default async function QualityGatePage() {
                 </Box>
               )}
             </SectionCard>
+            <RdmsSyncCard initial={rdms} canLead={can(s, "qg.lead")} />
             <AiStatusNotice status={aiStatus} />
           </Box>
         </Box>

@@ -9,7 +9,7 @@ function round(over: Partial<RoundDetail> = {}): RoundDetail {
     id: "a".repeat(32), job_ref: "A1-0001-26", round_no: 1, client: "C", job_name: "J", region: "VIC",
     status: "INTAKE_REVIEW", due_date: null, task_count: 0, done_count: 0, created_at: "", updated_at: "",
     client_email: "c@x.com", rdms_job_id: null, ai_consent_scope: "NONE",
-    ai: { available: false, provider: null, model: null, location: null, reason: null, runs: { read: null, check: null }, suggestions: [] }, scan_mode: "RULES_ONLY", scanned_at: null,
+    ai: { available: false, provider: null, model: null, location: null, reason: null, runs: { read: null, check: null, plan: null, handover: null }, suggestions: [], notes: { plan: null, handover: null } }, scan_mode: "RULES_ONLY", scanned_at: null,
     reconciled: false, client_comment: null, documents: [], tasks: [], checks: [], notifications: [], time_entries: [], events: [],
     lead: null, qa: null, checklist: [], ...over,
   };

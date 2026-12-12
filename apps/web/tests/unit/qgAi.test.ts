@@ -1,13 +1,17 @@
 import { expect, test } from "vitest";
-import { aiNotice, anyRunning, opinionLabel, runProgress, scopeLabel, sendWarning } from "@/lib/qgAi";
-import type { AiRun, RoundAi } from "@/lib/qgTypes";
+import {
+  aiNotice, anyRunning, dependsOn, handoverControls, opinionLabel, planControls, riskChip, runProgress, scopeLabel,
+  sendWarning, showHandover, showPlan, staleText,
+} from "@/lib/qgAi";
+import type { AiNote, AiRun, HandoverPayload, PlanPayload, PlanTask, RoundAi, RoundDetail, RoundStatus } from "@/lib/qgTypes";
 
 const run = (over: Partial<AiRun> = {}): AiRun => ({
   id: "r", kind: "READ_REDLINES", status: "RUNNING", total: 12, done: 2, provider: "local", model: "m", error: null,
   started_by: "u", started_at: "", finished_at: null, ...over,
 });
-const ai = (read: AiRun | null, check: AiRun | null = null): RoundAi => ({
-  available: true, provider: "local", model: "m", location: "LOCAL", reason: null, runs: { read, check }, suggestions: [],
+const ai = (read: AiRun | null, check: AiRun | null = null, over: Partial<RoundAi> = {}): RoundAi => ({
+  available: true, provider: "local", model: "m", location: "LOCAL", reason: null,
+  runs: { read, check, plan: null, handover: null }, suggestions: [], notes: { plan: null, handover: null }, ...over,
 });
 
 test("not connected, with and without a reason", () => {
@@ -47,6 +51,94 @@ test("progress and running", () => {
   expect(anyRunning(ai(null))).toBe(false);
   expect(anyRunning(ai(run({ status: "DONE" })))).toBe(false);
   expect(anyRunning(ai(null, run({ kind: "CHECK_CHANGES" })))).toBe(true);
+});
+
+test("plan and handover runs: progress, and polling keeps going while they run", () => {
+  expect(runProgress(run({ kind: "PLAN", total: 1, done: 0 }))).toBe("AI is drafting the task plan");
+  expect(runProgress(run({ kind: "HANDOVER", total: 1, done: 0 }))).toBe("AI is writing the handover");
+  const plan = run({ kind: "PLAN", total: 1, done: 0 });
+  expect(anyRunning(ai(null, null, { runs: { read: null, check: null, plan, handover: null } }))).toBe(true);
+  const handover = run({ kind: "HANDOVER", total: 1, done: 0 });
+  expect(anyRunning(ai(null, null, { runs: { read: null, check: null, plan: null, handover } }))).toBe(true);
+  expect(anyRunning(ai(null, null, { runs: { read: null, check: null, plan: { ...plan, status: "FAILED" }, handover: null } }))).toBe(false);
+});
+
+test("risk label and colour", () => {
+  expect(riskChip("LOW")).toEqual({ label: "Low risk", color: "var(--pass)" });
+  expect(riskChip("MEDIUM")).toEqual({ label: "Medium risk", color: "var(--verify)" });
+  expect(riskChip("HIGH")).toEqual({ label: "High risk", color: "var(--fail)" });
+});
+
+test("stale text", () => {
+  expect(staleText("plan")).toBe("Out of date: the change list changed. Regenerate.");
+  expect(staleText("handover")).toBe("Out of date: the checks changed. Regenerate.");
+});
+
+const ptask = (task_id: string, seq: number, dependencies: string[] = []): PlanTask => ({
+  task_id, seq, description: `change ${seq}`, discipline: "Architectural", action: "a", acceptance: "b",
+  dependencies, clarification: "", risk: "LOW",
+});
+
+test("dependencies are shown by the plan's own change numbers", () => {
+  const tasks = [ptask("t1", 1), ptask("t2", 2, ["t1"]), ptask("t3", 3, ["t2", "t1"])];
+  expect(dependsOn(tasks[0].dependencies, tasks)).toBe("—");
+  expect(dependsOn(tasks[1].dependencies, tasks)).toBe("#1");
+  expect(dependsOn(tasks[2].dependencies, tasks)).toBe("#1, #2");
+  expect(dependsOn(["gone"], tasks)).toBe("#?");
+});
+
+const ALL = ["qg.view", "qg.intake", "qg.draft", "qg.lead", "qg.signoff"];
+const note = <P,>(payload: P): AiNote<P> => ({
+  status: "READY", payload, provider: "local", model: "m", prompt_version: "v1", created_at: "", created_by_name: "U",
+});
+type Rnd = Pick<RoundDetail, "status" | "tasks" | "checks" | "ai">;
+const rnd = (status: RoundStatus, over: Partial<Rnd> = {}): Rnd => ({
+  status, tasks: [{} as RoundDetail["tasks"][number]], checks: [{} as RoundDetail["checks"][number]], ai: ai(null), ...over,
+});
+
+test("plan buttons: intake or Team Leader, intake to drafting, AI ready, changes to plan", () => {
+  for (const s of ["INTAKE_REVIEW", "AWAITING_CLIENT_APPROVAL", "APPROVED_FOR_DRAFTING", "IN_PROGRESS"] as const) {
+    expect(planControls(rnd(s), ["qg.view", "qg.intake"]).generate).toBe(true);
+    expect(planControls(rnd(s), ["qg.view", "qg.lead"]).generate).toBe(true);
+    expect(planControls(rnd(s), ["qg.view", "qg.draft"])).toEqual({ generate: false, stop: false, offNotice: false });
+    expect(showPlan(rnd(s))).toBe(true);
+  }
+  for (const s of ["READY_FOR_LEAD", "READY_FOR_QA", "READY_TO_NOTIFY", "CLOSED"] as const) {
+    expect(planControls(rnd(s), ALL).generate).toBe(false);
+    expect(planControls(rnd(s), ALL).offNotice).toBe(false);
+    expect(showPlan(rnd(s))).toBe(false);
+  }
+  expect(showPlan(rnd("CLOSED", { ai: ai(null, null, { notes: { plan: note({ tasks: [], scope_questions: [] } as PlanPayload), handover: null } }) }))).toBe(true);
+  expect(planControls(rnd("INTAKE_REVIEW", { tasks: [] }), ALL).generate).toBe(false);
+  // AI off or no consent: the AI-off notice instead of Generate.
+  const off = planControls(rnd("INTAKE_REVIEW", { ai: ai(null, null, { available: false, reason: "AI is not connected to this engine." }) }), ALL);
+  expect(off).toEqual({ generate: false, stop: false, offNotice: true });
+  // While it runs: Stop for those who may start it, no Generate.
+  const plan = run({ kind: "PLAN", total: 1, done: 0 });
+  const running = rnd("INTAKE_REVIEW", { ai: ai(null, null, { runs: { read: null, check: null, plan, handover: null } }) });
+  expect(planControls(running, ["qg.intake"])).toEqual({ generate: false, stop: true, offNotice: false });
+  expect(planControls(running, ["qg.draft"]).stop).toBe(false);
+});
+
+test("handover buttons: Team Leader only, at Team Leader review, with checks", () => {
+  expect(handoverControls(rnd("READY_FOR_LEAD"), ["qg.view", "qg.lead"]).generate).toBe(true);
+  for (const p of [["qg.intake"], ["qg.draft"], ["qg.signoff"], ["qg.view"]]) {
+    expect(handoverControls(rnd("READY_FOR_LEAD"), p)).toEqual({ generate: false, stop: false, offNotice: false });
+  }
+  for (const s of ["IN_PROGRESS", "READY_FOR_QA", "CLOSED"] as const) {
+    expect(handoverControls(rnd(s), ALL).generate).toBe(false);
+    expect(showHandover(rnd(s))).toBe(false);
+  }
+  expect(showHandover(rnd("READY_FOR_LEAD"))).toBe(true);
+  const h = note({ summary: "s", risks: [], handover: [] } as HandoverPayload);
+  expect(showHandover(rnd("READY_FOR_QA", { ai: ai(null, null, { notes: { plan: null, handover: h } }) }))).toBe(true);
+  expect(handoverControls(rnd("READY_FOR_LEAD", { checks: [] }), ALL).generate).toBe(false);
+  const off = handoverControls(rnd("READY_FOR_LEAD", { ai: ai(null, null, { available: false }) }), ALL);
+  expect(off).toEqual({ generate: false, stop: false, offNotice: true });
+  const handover = run({ kind: "HANDOVER", total: 1, done: 0 });
+  const running = rnd("READY_FOR_LEAD", { ai: ai(null, null, { runs: { read: null, check: null, plan: null, handover } }) });
+  expect(handoverControls(running, ["qg.lead"])).toEqual({ generate: false, stop: true, offNotice: false });
+  expect(handoverControls(running, ["qg.draft"]).stop).toBe(false);
 });
 
 test("sendWarning builds the text from both facts", () => {
