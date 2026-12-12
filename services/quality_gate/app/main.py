@@ -8,13 +8,14 @@ import mimetypes
 import re
 from contextlib import asynccontextmanager, contextmanager
 from datetime import date
+from typing import Literal
 
-from fastapi import FastAPI, Query
+from fastapi import BackgroundTasks, FastAPI, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
-from . import ai, ai_client, ai_worker, db, reports, rounds, service_auth
+from . import ai, ai_client, ai_notes, ai_worker, db, rdms, reports, rounds, service_auth
 from .config import VERSION
 from .identity import require, require_any
 
@@ -215,6 +216,10 @@ class SentIn(BaseModel):
         return _text(v, 3, 500)
 
 
+class StopIn(BaseModel):
+    kind: Literal["read", "check", "plan", "handover"] | None = None   # None: the latest running run
+
+
 # ------------------------------------------------------------------ routes
 
 @app.get("/api/health")
@@ -288,8 +293,12 @@ def clock_start(rid: str, tid: str, user=require("qg.draft")):
 
 
 @app.post("/api/rounds/{rid}/tasks/{tid}/clock/stop")
-def clock_stop(rid: str, tid: str, user=require("qg.draft")):
-    return _then_detail(user, rid, rounds.clock_stop, tid)
+def clock_stop(rid: str, tid: str, background: BackgroundTasks, user=require("qg.draft")):
+    """The stop commits first; with an RDMS webhook the queued entries are then sent after the response (best effort)."""
+    out = _then_detail(user, rid, rounds.clock_stop, tid)
+    if rdms.mode() == "webhook":
+        background.add_task(rdms.push_after_stop, user)
+    return out
 
 
 @app.post("/api/rounds/{rid}/revisions")
@@ -333,10 +342,22 @@ def ai_check(rid: str, user=require_any("qg.draft", "qg.lead")):
     return _then_detail(user, rid, ai.check_again)
 
 
+@app.post("/api/rounds/{rid}/ai/plan")
+def ai_plan(rid: str, user=require_any("qg.intake", "qg.lead")):
+    return _then_detail(user, rid, ai_notes.start_plan)
+
+
+@app.post("/api/rounds/{rid}/ai/handover")
+def ai_handover(rid: str, user=require("qg.lead")):
+    return _then_detail(user, rid, ai_notes.start_handover)
+
+
 @app.post("/api/rounds/{rid}/ai/stop")
-def ai_stop(rid: str, user=require_any("qg.intake", "qg.draft", "qg.lead")):
-    """A read run needs qg.intake, a check run qg.draft or qg.lead (ai.stop)."""
-    return _then_detail(user, rid, ai.stop)
+def ai_stop(rid: str, body: StopIn | None = None, user=require_any("qg.intake", "qg.draft", "qg.lead")):
+    """Stops the running run of `kind` (else the latest). Read needs qg.intake, check qg.draft or qg.lead, plan
+    qg.intake or qg.lead, handover qg.lead (ai.stop)."""
+    kind = ai.KINDS[body.kind] if body and body.kind else None
+    return _then_detail(user, rid, ai.stop, kind)
 
 
 @app.post("/api/rounds/{rid}/suggestions/{sid}/add")
@@ -383,6 +404,21 @@ def rdms_export(user=require("qg.lead")):
         entries = rounds.rdms_export(conn, user)
     return Response(reports.rdms_csv(entries), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="rdms_time_entries.csv"'})
+
+
+@app.get("/api/rdms/status")
+def rdms_status(user=require_any("qg.view", "qg.intake", "qg.draft", "qg.lead", "qg.signoff")):
+    with _tx() as conn:
+        return rdms.status(conn)
+
+
+@app.post("/api/rdms/retry")
+def rdms_retry(user=require("qg.lead")):
+    """Send the queued entries now (webhook mode only); returns {sent, failed}."""
+    if rdms.mode() != "webhook":
+        raise rounds.Conflict(rdms.NOT_SET_UP)
+    with _tx() as conn:
+        return rdms.push_pending(conn, user=user)
 
 
 @app.get("/api/ai/status")

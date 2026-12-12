@@ -191,10 +191,29 @@ rdms_sync = sa.Table(
     sa.Column("payload", JSONB, nullable=False),
     sa.Column("created_at", TS, nullable=False),
     sa.Column("exported_at", TS, nullable=True),
+    sa.Column("attempts", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("last_error", sa.Text, nullable=True),
+    sa.Column("sent_at", TS, nullable=True),
+)
+
+ai_notes = sa.Table(
+    "ai_notes", metadata,
+    sa.Column("id", sa.Text, primary_key=True),
+    sa.Column("round_id", sa.Text, _round_fk(), nullable=False),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("status", sa.Text, nullable=False),
+    sa.Column("payload", JSONB, nullable=False),
+    sa.Column("provider", sa.Text, nullable=True),
+    sa.Column("model", sa.Text, nullable=True),
+    sa.Column("prompt_version", sa.Text, nullable=True),
+    sa.Column("created_by_id", sa.Text, nullable=True),
+    sa.Column("created_by_name", sa.Text, nullable=False),
+    sa.Column("created_at", TS, nullable=False),
+    sa.UniqueConstraint("round_id", "kind", name="ai_notes_round_id_kind_key"),
 )
 
 TABLES = ("rounds", "documents", "tasks", "checks", "time_entries", "events", "notifications", "rdms_sync",
-          "ai_runs", "ai_suggestions")
+          "ai_runs", "ai_suggestions", "ai_notes")
 
 
 def normalise_url(url: str) -> str:

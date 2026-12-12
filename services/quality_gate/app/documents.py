@@ -251,14 +251,33 @@ def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", (s or "").lower()).strip("_")[:60]
 
 
+def _load_pack(client: str, region: str) -> tuple[Path, bytes, dict | None]:
+    """The exact client/region pack file: (path, raw bytes, parsed pack). The pack is None when there is no file and
+    {"approved": False} when it can't be read; nothing is borrowed from another client or region."""
+    path = RULE_PACKS_DIR / f"{_slug(client)}__{_slug(region)}.json"
+    try:
+        raw = path.read_bytes() if path.is_file() else b""
+        pack = json.loads(raw.decode("utf-8")) if raw else None
+    except (OSError, ValueError):
+        raw, pack = b"", {"approved": False}
+    return path, raw, pack if pack is None or isinstance(pack, dict) else {"approved": False}
+
+
+def approved_pack(client: str, region: str) -> dict:
+    """AI context from the exact client/region pack (v0.4 `approved_pack`): only an approved, versioned pack counts.
+    {"status": "NO_APPROVED_PACK"} or {"status": "APPROVED_PACK", version, sha256, references[:30], text_checks[:30]}."""
+    _, raw, pack = _load_pack(client, region)
+    if not pack or pack.get("approved") is not True or not pack.get("version"):
+        return {"status": "NO_APPROVED_PACK"}
+    first30 = lambda value: value[:30] if isinstance(value, list) else []
+    return {"status": "APPROVED_PACK", "version": pack["version"], "sha256": hashlib.sha256(raw).hexdigest(),
+            "references": first30(pack.get("references")), "text_checks": first30(pack.get("text_checks"))}
+
+
 def region_pack_checks(texts: list[str], client: str, region: str) -> list[dict]:
     """Approved client/region rule packs only (rule_packs/<client>__<region>.json with approved: true).
     A text match shows only that the text exists; it is never a statement that a drawing meets a code."""
-    path = RULE_PACKS_DIR / f"{_slug(client)}__{_slug(region)}.json"
-    try:
-        pack = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-    except (OSError, ValueError):
-        pack = {"approved": False}
+    path, _, pack = _load_pack(client, region)
     if pack is None or pack.get("approved") is not True:
         why = (f"{client} / {region}: no client-approved, version-controlled regional rule pack installed. Qualified "
                "regional reviewer must verify applicable codes, local amendments, developer requirements and client "

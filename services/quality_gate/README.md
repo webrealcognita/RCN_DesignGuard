@@ -30,6 +30,8 @@ python -m pytest -q              # needs QG_TEST_DATABASE_URL (a database ending
 | `QG_FILE_STORE` | Shared file store root (blank = `<repo>/data/files`); keys `jobs/<job_ref>/<id>` |
 | `QG_PUBLIC_BASE_URL` | Web address used in client approval links (default `http://127.0.0.1:3000`) |
 | `QG_HOST`, `QG_PORT` | Bind address (default `127.0.0.1`) and port (default `8770`) |
+| `QG_RDMS_WEBHOOK_URL` | Blank = CSV export only. `https://` (or `http://` to localhost/127.0.0.1): stopped timers are POSTed with `Idempotency-Key`; failures stay queued for `POST /api/rdms/retry` |
+| `QG_RDMS_API_TOKEN` | Bearer token for the RDMS webhook; never logged, stored or returned |
 
 ## Workflow
 

@@ -1,4 +1,5 @@
-"""AI assist for a round: read redlines (suggestions for the change register) and check changes (AI opinions).
+"""AI assist for a round: read redlines (suggestions for the change register), check changes (AI opinions), and
+the advisory task plan and Team Leader handover notes (ai_notes).
 
 AI never decides. A suggestion joins the register only when a person clicks Add, and an opinion sits beside a
 change check without touching its result. Every call goes through the AI gateway (`ai_client`), only when the
@@ -18,18 +19,22 @@ import sqlalchemy as sa
 from . import ai_client, config, db, filestore, identity, rounds, sheets
 from .rounds import Conflict, Forbidden, NotFound
 
-READ, CHECK = "READ_REDLINES", "CHECK_CHANGES"
+READ, CHECK, PLAN, HANDOVER = "READ_REDLINES", "CHECK_CHANGES", "PLAN", "HANDOVER"
+KINDS = {"read": READ, "check": CHECK, "plan": PLAN, "handover": HANDOVER}   # run kinds by their detail key
 RUNNING, DONE, FAILED, STOPPED = "RUNNING", "DONE", "FAILED", "STOPPED"
 MODULE = "quality_gate"
 IMAGES = (".png", ".jpg", ".jpeg")
 RESULTS = ("PASS", "FAIL", "REVIEW")
-STOP_PERMS = {READ: ("qg.intake",), CHECK: ("qg.draft", "qg.lead")}
+STOP_PERMS = {READ: ("qg.intake",), CHECK: ("qg.draft", "qg.lead"), PLAN: ("qg.intake", "qg.lead"),
+              HANDOVER: ("qg.lead",)}
 
 NO_CONSENT = "AI not allowed for this round: the client did not approve AI."
 LOCAL_ONLY = "AI not allowed for this round: the client approved AI on our own machines only."
 NOT_READY = "AI is not ready."
 NOTHING_TO_READ = "There are no PDF or image pages in the markups for AI to read."
 NOTHING_TO_CHECK = "There are no change checks for AI to compare."
+NOTHING = {READ: NOTHING_TO_READ, CHECK: NOTHING_TO_CHECK, PLAN: "There are no changes to plan.",
+           HANDOVER: "There are no checks to hand over."}
 NOT_SCANNED = "Scan the markups before reading them with AI."
 NO_RUN = "No AI run is going on for this round."
 DECIDED = "This suggestion was already decided."
@@ -67,15 +72,17 @@ def _blocked(rnd: dict, status: dict) -> str | None:
 
 
 def round_ai(conn, rnd: dict) -> dict:
-    """The `ai` block of the round detail: availability, the latest run of each kind and every suggestion."""
+    """The `ai` block of the round detail: availability, the latest run of each kind, every suggestion and the
+    plan and handover notes."""
+    from . import ai_notes  # ai_notes imports this module
     status = ai_client.status()
     reason = _blocked(rnd, status)
     rows = conn.execute(sa.select(SU).where(SU.c.round_id == rnd["id"])
                         .order_by(SU.c.source_file, SU.c.page, SU.c.created_at, SU.c.id)).mappings()
     return {"available": reason is None, "provider": status.get("provider"), "model": status.get("model"),
             "location": status.get("location"), "reason": reason,
-            "runs": {"read": _latest(conn, rnd["id"], READ), "check": _latest(conn, rnd["id"], CHECK)},
-            "suggestions": [_suggestion_out(s) for s in rows]}
+            "runs": {key: _latest(conn, rnd["id"], kind) for key, kind in KINDS.items()},
+            "suggestions": [_suggestion_out(s) for s in rows], "notes": ai_notes.notes_out(conn, rnd["id"])}
 
 
 def _latest(conn, rid: str, kind: str) -> dict | None:
@@ -139,7 +146,7 @@ def _start(conn, user: dict | None, rnd: dict, kind: str, total: int, auto: bool
     status = ai_client.status()
     reason = _blocked(rnd, status)
     if reason is None and not total:
-        reason = NOTHING_TO_READ if kind == READ else NOTHING_TO_CHECK
+        reason = NOTHING[kind]
     if reason and kind == CHECK:
         _stop_running(conn, user, rnd["id"], kind)  # the old check is superseded even when AI can't run now
     if reason:
@@ -183,11 +190,13 @@ def _stop_running(conn, user: dict | None, rid: str, kind: str) -> None:
         rounds._event(conn, rid, user, "ai_stopped", run_id=run_id, kind=kind)
 
 
-def stop(conn, user: dict | None, rid: str) -> None:
-    """Stop the round's running AI run. The worker drops a result that arrives after this."""
+def stop(conn, user: dict | None, rid: str, kind: str | None = None) -> None:
+    """Stop the round's running AI run (of `kind`, else the latest). The worker drops a result arriving after this."""
     rounds._load(conn, user, rid, lock=True)
-    run = conn.execute(sa.select(RU).where(RU.c.round_id == rid, RU.c.status == RUNNING)
-                       .order_by(RU.c.started_at.desc()).limit(1).with_for_update()).mappings().first()
+    q = sa.select(RU).where(RU.c.round_id == rid, RU.c.status == RUNNING)
+    if kind:
+        q = q.where(RU.c.kind == kind)
+    run = conn.execute(q.order_by(RU.c.started_at.desc()).limit(1).with_for_update()).mappings().first()
     if run is None:
         raise Conflict(NO_RUN)
     allowed = STOP_PERMS[run["kind"]]
@@ -243,6 +252,7 @@ def add_suggestion(conn, user: dict | None, rid: str, sid: str) -> None:
     tid = rounds._insert_task(conn, rid, "ai", sug["source_file"][:250], sug["page"], sug["description"],
                               sug["evidence"] or "", _confidence(sug["confidence"]))
     rounds._renumber(conn, rid)
+    rounds._stale(conn, rid, PLAN)
     _decide(conn, user, sug, "ADDED", tid)
     rounds._event(conn, rid, user, "suggestion_added", suggestion_id=sid, task_id=tid, description=sug["description"])
 
@@ -282,7 +292,7 @@ def _execute(run_id: str) -> None:
         if run is None or run["status"] != RUNNING:
             return
         rnd = dict(conn.execute(sa.select(R).where(R.c.id == run["round_id"])).mappings().one())
-        steps = _read_work(conn, run_id, rnd) if run["kind"] == READ else _check_work(conn, rnd)
+        steps = _work(conn, dict(run), rnd)
     gw = ai_client.gateway()
     if gw is None:
         raise ai_client.GatewayError(ai_client.NOT_CONNECTED)
@@ -297,6 +307,16 @@ def _execute(run_id: str) -> None:
             write(conn)
             conn.execute(RU.update().where(RU.c.id == run_id).values(done=RU.c.done + 1))
     _end(run_id, DONE)
+
+
+def _work(conn, run: dict, rnd: dict) -> list:
+    """The run's steps; each is called with (gateway, actor) and returns its write(conn)."""
+    if run["kind"] == READ:
+        return _read_work(conn, run["id"], rnd)
+    if run["kind"] == CHECK:
+        return _check_work(conn, rnd)
+    from . import ai_notes
+    return ai_notes.work(conn, run, rnd)
 
 
 def _is_running(run_id: str) -> bool:
@@ -390,7 +410,11 @@ def _revised_pages(docs: list[dict]) -> list[dict]:
 def _check_change(rnd: dict, check_id: str, task: dict | None, originals: dict, revised: list[dict], gw,
                   actor: dict):
     values = _opinion(rnd, task, originals, revised, gw, actor) | {"ai_at": rounds._now()}
-    return lambda conn: conn.execute(C.update().where(C.c.id == check_id).values(**values))
+
+    def write(conn) -> None:
+        conn.execute(C.update().where(C.c.id == check_id).values(**values))
+        rounds._stale(conn, rnd["id"], HANDOVER)  # the handover read these opinions
+    return write
 
 
 def _opinion(rnd: dict, task: dict | None, originals: dict, revised: list[dict], gw, actor: dict) -> dict:

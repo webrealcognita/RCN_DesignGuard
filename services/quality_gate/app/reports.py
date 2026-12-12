@@ -26,9 +26,20 @@ STATUS_LABEL = {"INTAKE_REVIEW": "Intake review", "AWAITING_CLIENT_APPROVAL": "A
 # ------------------------------------------------------------------ CSV
 
 CSV_HEADER = ["client", "job_ref", "round", "region", "status", "change_no", "sheet", "source_file", "change", "done",
-              "done_by", "done_at", "minutes", "completion_note"]
+              "done_by", "done_at", "minutes", "completion_note",
+              "record", "ai_detail", "ai_status", "ai_model", "ai_prompt_version", "ai_created_at"]
 RDMS_HEADER = ["entry_id", "rdms_job_id", "job_ref", "round_no", "task_seq", "task_description", "user", "user_id",
                "started_at", "stopped_at", "minutes"]
+RESULT_ORDER = {"FAIL": 0, "REVIEW": 1, "PASS": 2}
+
+
+def ordered_checks(checks: list[dict]) -> list[dict]:
+    """FAIL, then REVIEW, then PASS, each in check order: the report's order, numbered C1..Cn (as the AI handover)."""
+    return sorted(checks, key=lambda c: RESULT_ORDER.get(c["result"], 3))
+
+
+def _notes(d: dict) -> dict:
+    return (d.get("ai") or {}).get("notes") or {}
 
 
 def _cell(value) -> str:
@@ -46,10 +57,39 @@ def _csv(header: list[str], rows: list[list]) -> bytes:
 
 
 def csv_bytes(d: dict) -> bytes:
-    rows = [[d["client"], d["job_ref"], f"R{d['round_no']}", d["region"], STATUS_LABEL[d["status"]], t["seq"],
-             t["page"], t["source_file"], t["description"], "yes" if t["done"] else "no", t["done_by"], t["done_at"],
-             t["minutes"], t["done_note"]] for t in d["tasks"]]
+    """One `change` row per change, then `ai_plan` and `ai_handover` rows for the advisory AI notes."""
+    head = [d["client"], d["job_ref"], f"R{d['round_no']}", d["region"], STATUS_LABEL[d["status"]]]
+    rows = [head + [t["seq"], t["page"], t["source_file"], t["description"], "yes" if t["done"] else "no",
+                    t["done_by"], t["done_at"], t["minutes"], t["done_note"], "change", "", "", "", "", ""]
+            for t in d["tasks"]]
+    notes = _notes(d)
+    for kind, lines in (("ai_plan", _plan_lines), ("ai_handover", _handover_lines)):
+        note = notes.get(kind.removeprefix("ai_"))
+        if note:
+            meta = [note["status"], note["model"], note["prompt_version"], note["created_at"]]
+            rows += [head + [no, "", "", change, "", "", "", "", "", kind, detail] + meta
+                     for no, change, detail in lines(note["payload"])]
     return _csv(CSV_HEADER, rows)
+
+
+def _deps(plan: dict, seq_of: dict) -> str:
+    return ", ".join(f"#{seq_of.get(x, '?')}" for x in plan.get("dependencies") or [])
+
+
+def _plan_lines(p: dict) -> list[tuple]:
+    seq_of = {t["task_id"]: t["seq"] for t in p["tasks"]}
+    out = []
+    for t in p["tasks"]:
+        parts = [("Discipline", t.get("discipline")), ("Instruction", t.get("action")),
+                 ("Done when", t.get("acceptance")), ("Depends on", _deps(t, seq_of)), ("Risk", t.get("risk")),
+                 ("Question", t.get("clarification"))]
+        out.append((t["seq"], t["description"], "; ".join(f"{k}: {v}" for k, v in parts if v)))
+    return out + [("", "Question for the client or Team Leader", q) for q in p.get("scope_questions") or []]
+
+
+def _handover_lines(p: dict) -> list[tuple]:
+    return ([("", "Summary", p["summary"])] + [(r["check_ref"], r["title"], r["action"]) for r in p["risks"]]
+            + [("", "Handover", line) for line in p.get("handover") or []])
 
 
 def rdms_csv(entries: list[dict]) -> bytes:
@@ -86,6 +126,7 @@ S_CAPTION = _style("caption", 8.2, MUTED, spaceAfter=6)
 S_LABEL = _style("label", 6.8, MUTED, bold=True)
 S_VALUE = _style("value", 10, INK, bold=True)
 S_KPI = _style("kpi", 19, NAVY, bold=True, leading=22)
+S_STALE = _style("stale", 8.2, colors.HexColor("#92400E"), bold=True, spaceAfter=4)
 
 
 def _p(text, style=S_BODY) -> Paragraph:
@@ -276,15 +317,64 @@ def _checks(d: dict) -> list:
                                     "QA/QC reviewer's own evidence.")
     if not d["checks"]:
         return out + [_p("The quality check has not been run for this round.", S_SMALL)]
-    order = {"FAIL": 0, "REVIEW": 1, "PASS": 2}
     head = [_p(h, S_HEAD) for h in ("Result", "Check", "QA/QC evidence")]
     rows = [head]
-    for c in sorted(d["checks"], key=lambda c: order.get(c["result"], 3)):
-        check = Paragraph(f"<b>{escape(c['title'])}</b><br/><font color='#64748B'>{escape(c['explanation'])}</font>",
-                          S_BODY)
+    for n, c in enumerate(ordered_checks(d["checks"]), start=1):
+        check = Paragraph(f"<b>C{n} · {escape(c['title'])}</b><br/>"
+                          f"<font color='#64748B'>{escape(c['explanation'])}</font>", S_BODY)
         evidence = c["qa_evidence"] and f"{c['qa_evidence']}\n— {c['qa_by']}, {_date(c['qa_at'])}"
         rows.append([_tag(c["result"]), check, _p(evidence or "—")])
     return out + [_table(rows, [22 * mm, 88 * mm, 64 * mm])]
+
+
+AI_PLAN_CAPTION = "AI suggestion — a person decides. It never changes the client-approved scope."
+AI_HANDOVER_CAPTION = "AI suggestion — a person decides. It never changes a check result or approves the round."
+
+
+def _ai_meta(note: dict, stale: str) -> list:
+    meta = (f"Model {note['model'] or '—'} · prompt {note['prompt_version'] or '—'} · {_date(note['created_at'])} · "
+            f"requested by {note['created_by_name']}")
+    return [_p(meta, S_SMALL)] + ([_p(stale, S_STALE)] if note["status"] == "STALE" else []) + [Spacer(1, 2 * mm)]
+
+
+def _bullets(title: str, lines: list[str]) -> list:
+    if not lines:
+        return []
+    return [Spacer(1, 3 * mm), _p(title.upper(), S_LABEL)] + [_p(f"• {line}") for line in lines]
+
+
+def _ai_plan(d: dict) -> list:
+    note = _notes(d).get("plan")
+    if not note:
+        return []
+    p = note["payload"]
+    out = _section("AI task plan (advisory)", AI_PLAN_CAPTION)
+    out += _ai_meta(note, "Out of date: the change list changed after this plan was made.")
+    seq_of = {t["task_id"]: t["seq"] for t in p["tasks"]}
+    head = [_p(h, S_HEAD) for h in ("No.", "Change and instruction", "Done when", "Depends on", "Risk")]
+    rows = [head]
+    for t in p["tasks"]:
+        text = f"<b>{escape(t['description'])}</b><br/>{escape(t.get('discipline') or '')}: {escape(t['action'])}"
+        if t.get("clarification"):
+            text += f"<br/><font color='#64748B'>Question: {escape(t['clarification'])}</font>"
+        rows.append([_p(t["seq"]), Paragraph(text, S_BODY), _p(t["acceptance"]), _p(_deps(t, seq_of) or "—"),
+                     _p(t.get("risk") or "—")])
+    out.append(_table(rows, [10 * mm, 84 * mm, 48 * mm, 16 * mm, 16 * mm]))
+    return out + _bullets("Questions for the client or Team Leader", p.get("scope_questions") or [])
+
+
+def _ai_handover(d: dict) -> list:
+    note = _notes(d).get("handover")
+    if not note:
+        return []
+    p = note["payload"]
+    out = _section("AI Team Leader handover (advisory)", AI_HANDOVER_CAPTION)
+    out += _ai_meta(note, "Out of date: the checks changed after this handover was made.") + [_p(p["summary"])]
+    if p["risks"]:
+        rows = [[_p(h, S_HEAD) for h in ("Ref", "Check", "Action")]]
+        rows += [[_p(r["check_ref"]), _p(f"{r['title']} ({r['result']})"), _p(r["action"])] for r in p["risks"]]
+        out += [Spacer(1, 3 * mm), _table(rows, [14 * mm, 70 * mm, 90 * mm])]
+    return out + _bullets("Handover", p.get("handover") or [])
 
 
 def _signoff_card(title: str, who: dict | None, empty: str, verb: str = "Signed") -> Table:
@@ -321,6 +411,8 @@ ABOUT = ("This report records the documentation-control steps for this markup ro
          "approved, drafting completion notes, the rules-only quality check and the Team Leader and QA/QC sign-offs. "
          "REVIEW checks were confirmed by a person, whose evidence is shown. AI assist is not connected. This record "
          "does not certify that the drawings meet any building code or standard.")
+ABOUT_AI = ABOUT.replace("AI assist is not connected.", "AI notes in this report are advisory suggestions; people "
+                                                        "made every decision.")
 
 
 def pdf_bytes(d: dict) -> bytes:
@@ -329,7 +421,7 @@ def pdf_bytes(d: dict) -> bytes:
                             bottomMargin=20 * mm, title=f"Completion report {d['job_ref']} R{d['round_no']}",
                             author="Realcognita", subject="RCN AI Quality Gate completion report")
     story = [Spacer(1, BAND_H - 20 * mm + 6 * mm), _facts(d), Spacer(1, 6 * mm), _kpis(d)]
-    story += _register(d) + _checks(d) + _signoffs(d)
-    story += [Spacer(1, 8 * mm), _p(ABOUT, S_SMALL)]
+    story += _register(d) + _ai_plan(d) + _checks(d) + _ai_handover(d) + _signoffs(d)
+    story += [Spacer(1, 8 * mm), _p(ABOUT_AI if any(_notes(d).values()) else ABOUT, S_SMALL)]
     doc.build(story, onFirstPage=_first_page(d), onLaterPages=_later_pages(d), canvasmaker=_NumberedCanvas)
     return buf.getvalue()

@@ -125,6 +125,13 @@ def _update(conn, rid: str, **values) -> None:
     conn.execute(R.update().where(R.c.id == rid).values(updated_at=_now(), **values))
 
 
+def _stale(conn, rid: str, kind: str) -> None:
+    """The round's AI note of this kind is out of date: PLAN when the change list changes, HANDOVER when the
+    checks are written again (ai_notes)."""
+    conn.execute(db.ai_notes.update().where(db.ai_notes.c.round_id == rid, db.ai_notes.c.kind == kind,
+                                            db.ai_notes.c.status == "READY").values(status="STALE"))
+
+
 def _tasks(conn, rid: str) -> list[dict]:
     return [dict(r) for r in conn.execute(sa.select(T).where(T.c.round_id == rid).order_by(T.c.seq)).mappings()]
 
@@ -262,6 +269,7 @@ def scan(conn, user: dict | None, rid: str) -> None:
             page=item["page"], description=item["description"], evidence=item["evidence"][:1500],
             confidence=item["confidence"], done=False, created_at=now))
     _renumber(conn, rid)
+    _stale(conn, rid, "PLAN")
     _update(conn, rid, scanned_at=now, scan_mode="RULES_ONLY")
     _event(conn, rid, user, "scanned", extracted=count, mode="RULES_ONLY", pdf_pages=pages)
     from . import ai  # ai imports this module
@@ -274,6 +282,7 @@ def add_task(conn, user: dict | None, rid: str, body: dict) -> None:
     tid = _insert_task(conn, rid, "manual", (body.get("source_file") or "").strip() or "Client instruction",
                        body["page"], body["description"].strip(),
                        (body.get("evidence") or "").strip() or "Manually entered by intake reviewer")
+    _stale(conn, rid, "PLAN")
     _update(conn, rid)
     _event(conn, rid, user, "task_added", task_id=tid, description=body["description"].strip())
 
@@ -301,6 +310,7 @@ def _edit_task(conn, user, rid: str, task: dict, body: dict) -> None:
     if not values:
         raise Invalid("Nothing to change: send a new description or sheet number.")
     conn.execute(T.update().where(T.c.id == task["id"]).values(**values))
+    _stale(conn, rid, "PLAN")
     _update(conn, rid)
     _event(conn, rid, user, "task_updated", task_id=task["id"], seq=task["seq"], **values)
 
@@ -330,6 +340,7 @@ def delete_task(conn, user: dict | None, rid: str, tid: str) -> None:
     task = _task(conn, rid, tid)
     conn.execute(T.delete().where(T.c.id == tid))
     _renumber(conn, rid)
+    _stale(conn, rid, "PLAN")
     _update(conn, rid)
     _event(conn, rid, user, "task_removed", task_id=tid, seq=task["seq"], description=task["description"])
 
@@ -489,6 +500,7 @@ def add_revisions(conn, user: dict | None, rid: str, files: list[dict]) -> None:
     prepared = prepare_files(rnd["job_ref"], files, "revised files")
     conn.execute(D.update().where(D.c.round_id == rid, D.c.kind == "REVISED").values(superseded=True))
     conn.execute(C.delete().where(C.c.round_id == rid))
+    _stale(conn, rid, "HANDOVER")
     _insert_docs(conn, rid, "REVISED", prepared, user)
     _update(conn, rid)
     _event(conn, rid, user, "revisions_uploaded", files=[p["filename"] for p in prepared])
@@ -523,6 +535,7 @@ def verify(conn, user: dict | None, rid: str) -> None:
     for n, f in enumerate(found, start=1):
         conn.execute(C.insert().values(id=_new_id(), round_id=rid, seq=n, task_id=f.get("task_id"), kind=f["kind"],
                                        result=f["result"], title=f["title"], explanation=f["explanation"]))
+    _stale(conn, rid, "HANDOVER")
     _update(conn, rid, status="READY_FOR_LEAD")
     results = [f["result"] for f in found]
     _event(conn, rid, user, "verified", checks=len(found), fail=results.count("FAIL"),

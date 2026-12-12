@@ -125,7 +125,8 @@ def test_read_stops_at_max_pages(platform, store_file, fake_gateway, monkeypatch
 def test_scan_no_read_without_consent(platform, store_file, fake_gateway):
     rnd = _scanned(platform, store_file, scope="NONE")
     assert rnd["ai"]["available"] is False and rnd["ai"]["reason"] == NO_CONSENT
-    assert rnd["ai"]["runs"] == {"read": None, "check": None} and rnd["ai"]["suggestions"] == []
+    assert rnd["ai"]["runs"] == {"read": None, "check": None, "plan": None, "handover": None}
+    assert rnd["ai"]["suggestions"] == []
     assert fake_gateway.calls == [] and rnd["scan_mode"] == "RULES_ONLY"
 
 

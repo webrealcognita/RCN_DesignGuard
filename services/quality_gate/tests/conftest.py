@@ -104,8 +104,8 @@ def _ai_off_and_sync(monkeypatch):
 class FakeGateway:
     """Stands in for the AI gateway: a configurable status, queued answers and a record of every call.
 
-    Queued answers (`reads`, `checks`) are used first, oldest first: a dict is returned, an exception is raised and a
-    callable is called with the payload (its return value is then treated the same way).
+    Queued answers (`reads`, `checks`, `plans`, `handovers`) are used first, oldest first: a dict is returned, an
+    exception is raised and a callable is called with the payload (its return value is then treated the same way).
     """
 
     def __init__(self):
@@ -113,6 +113,8 @@ class FakeGateway:
         self.items_per_page = 2
         self.reads: list = []
         self.checks: list = []
+        self.plans: list = []
+        self.handovers: list = []
         self.calls: list[tuple[str, dict, dict | None]] = []
         self.check_default = {"result": "FAIL", "explanation": "Door not moved",
                               "evidence": ["Original (original_markup_DEMO.pdf p.1): door clouded",
@@ -145,6 +147,34 @@ class FakeGateway:
     def check_change(self, payload: dict, actor: dict | None) -> dict:
         self.calls.append(("check", payload, actor))
         return self._answer(self.checks, self.check_default, payload)
+
+    def plan_tasks(self, payload: dict, actor: dict | None) -> dict:
+        self.calls.append(("plan", payload, actor))
+        return self._answer(self.plans, plan_answer(payload), payload)
+
+    def handover(self, payload: dict, actor: dict | None) -> dict:
+        self.calls.append(("handover", payload, actor))
+        return self._answer(self.handovers, handover_answer(payload), payload)
+
+
+def plan_answer(payload: dict, questions=("Confirm the new door width with the client.",)) -> dict:
+    """A valid plan-tasks answer for the request: one plan per task, the second depending on the first."""
+    ids = [t["id"] for t in payload["tasks"]]
+    return {"tasks": [{"task_id": t["id"], "discipline": "Architectural", "action": f"Redraw: {t['description']}",
+                       "acceptance": f"Sheet {t['page']} shows the change", "dependencies": ids[:1] if i else [],
+                       "clarification": "" if i else "Which door schedule applies?",
+                       "risk": "MEDIUM" if i else "LOW"} for i, t in enumerate(payload["tasks"])],
+            "scope_questions": list(questions), "prompt_version": "rcn-qg-ai-1.0", "provider": "local",
+            "model": "fake-vl"}
+
+
+def handover_answer(payload: dict) -> dict:
+    """A valid handover answer: one risk line for every FAIL or REVIEW check."""
+    return {"summary": "Changes are drafted; the open checks need a person.",
+            "risks": [{"check_ref": c["ref"], "action": f"Confirm on the drawings: {c['description']}"}
+                      for c in payload["checks"] if c["result"] != "PASS"],
+            "handover": ["Compare each change with the client redline."], "prompt_version": "rcn-qg-ai-1.0",
+            "provider": "local", "model": "fake-vl"}
 
 
 @pytest.fixture

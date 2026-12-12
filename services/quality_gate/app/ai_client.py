@@ -10,11 +10,16 @@ from . import config, service_auth
 NOT_CONNECTED = "AI is not connected to this engine."
 NOT_REACHABLE = "The AI gateway is not reachable."
 STATUS_TTL = 30.0
-TIMEOUTS = {"status": 10.0, "read": 700.0, "check": 1300.0}
+TIMEOUTS = {"status": 10.0, "read": 700.0, "check": 1300.0, "plan": 600.0, "handover": 600.0}
 
 
 class GatewayError(Exception):
-    """The gateway refused or could not be reached. The message is a plain sentence for the user."""
+    """The gateway refused or could not be reached. The message is a plain sentence for the user; `status` is the
+    gateway's HTTP status (None when it was not reached). 502 = the provider failed or its answer was not valid."""
+
+    def __init__(self, msg: str = "", status: int | None = None):
+        super().__init__(msg)
+        self.status = status
 
 
 class Gateway:
@@ -42,11 +47,12 @@ class Gateway:
                 detail = r.json().get("detail")
             except (ValueError, AttributeError):
                 pass
-            raise GatewayError(detail if isinstance(detail, str) and detail else "The AI gateway refused the request.")
+            raise GatewayError(detail if isinstance(detail, str) and detail else "The AI gateway refused the request.",
+                               status=r.status_code)
         try:
             return r.json()
         except ValueError:
-            raise GatewayError("The AI gateway sent an unreadable answer.") from None
+            raise GatewayError("The AI gateway sent an unreadable answer.", status=r.status_code) from None
 
     def status(self) -> dict:
         return self._call("GET", "/api/status", TIMEOUTS["status"])
@@ -56,6 +62,12 @@ class Gateway:
 
     def check_change(self, payload: dict, actor: dict | None) -> dict:
         return self._call("POST", "/api/jobs/check-change", TIMEOUTS["check"], actor, payload)
+
+    def plan_tasks(self, payload: dict, actor: dict | None) -> dict:
+        return self._call("POST", "/api/jobs/plan-tasks", TIMEOUTS["plan"], actor, payload)
+
+    def handover(self, payload: dict, actor: dict | None) -> dict:
+        return self._call("POST", "/api/jobs/handover", TIMEOUTS["handover"], actor, payload)
 
 
 def gateway() -> Gateway | None:

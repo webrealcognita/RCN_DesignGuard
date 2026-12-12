@@ -77,6 +77,8 @@ services:
       QG_FILE_STORE: /data/files
       QG_PUBLIC_BASE_URL: http://127.0.0.1:3000
       QG_AI_GATEWAY_URL: http://ai_gateway:8780
+      QG_RDMS_WEBHOOK_URL: ${QG_RDMS_WEBHOOK_URL:-}
+      QG_RDMS_API_TOKEN: ${QG_RDMS_API_TOKEN:-}
     volumes:
       - files:/data/files:ro
     depends_on:
