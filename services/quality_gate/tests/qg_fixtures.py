@@ -53,7 +53,7 @@ MARKUP = ["REV A | SHEET A101 | SCALE 1:100", "REDLINE: Move bedroom 2 door 250 
 def round_body(store_file, job_ref=JOB, files=None, **over) -> dict:
     files = files if files is not None else [("markup.pdf", make_pdf([MARKUP]))]
     body = {"job_ref": job_ref, "client": "Demo Homes (fictional)", "job_name": "Lot 12 Sample Street",
-            "region": "VIC", "client_email": "client@example.com", "ai_consent": False,
+            "region": "VIC", "client_email": "client@example.com",
             "files": [{"key": store_file(job_ref, data), "filename": name} for name, data in files]}
     return body | over
 

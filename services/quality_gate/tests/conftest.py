@@ -90,3 +90,9 @@ def store_file():
         path.write_bytes(data)
         return key
     return put
+
+
+@pytest.fixture(autouse=True)
+def _clear_ai_cache():
+    from app import ai_client
+    ai_client.clear_cache()

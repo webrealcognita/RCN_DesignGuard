@@ -232,7 +232,7 @@ def test_round_detail_shape(platform, store_file):
     rnd = create_round(platform, store_file, due_date="2026-12-31", rdms_job_id="RDMS-42")
     summary_keys = {"id", "job_ref", "round_no", "client", "job_name", "region", "status", "due_date", "task_count",
                     "done_count", "created_at", "updated_at"}
-    assert summary_keys | {"client_email", "rdms_job_id", "ai_consent", "scan_mode", "scanned_at", "reconciled",
+    assert summary_keys | {"client_email", "rdms_job_id", "ai_consent_scope", "scan_mode", "scanned_at", "reconciled",
                            "documents", "tasks", "checks", "notifications", "time_entries", "events", "lead", "qa",
                            "checklist"} <= set(rnd)
     assert rnd["due_date"] == "2026-12-31" and rnd["rdms_job_id"] == "RDMS-42"

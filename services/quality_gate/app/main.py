@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
-from . import db, reports, rounds, service_auth
+from . import ai_client, db, reports, rounds, service_auth
 from .config import VERSION
 from .identity import require, require_any
 
@@ -22,7 +22,7 @@ app = FastAPI(title="RCN AI Quality Gate", version=VERSION)
 JOB_REF = re.compile(r"^[A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?$")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 FIELD_LABELS = {"job_ref": "Job ref", "job_name": "Job name", "client_email": "Client email", "due_date": "Due date",
-                "rdms_job_id": "RDMS job id", "ai_consent": "AI consent", "source_file": "Sheet file",
+                "rdms_job_id": "RDMS job id", "ai_consent_scope": "AI consent", "source_file": "Sheet file",
                 "review_evidence": "QA/QC evidence"}
 
 
@@ -90,7 +90,8 @@ class RoundIn(BaseModel):
     client_email: str
     due_date: date | None = None
     rdms_job_id: str | None = Field(None, max_length=100)
-    ai_consent: bool = False
+    ai_consent: bool = False   # legacy: true means LOCAL
+    ai_consent_scope: str | None = None
     files: list[FileIn]
 
     @field_validator("job_ref")
@@ -104,6 +105,13 @@ class RoundIn(BaseModel):
     @classmethod
     def _names(cls, v):
         return _text(v, 1, 150)
+
+    @field_validator("ai_consent_scope")
+    @classmethod
+    def _scope(cls, v):
+        if v is not None and v not in ("NONE", "LOCAL", "EXTERNAL"):
+            raise ValueError("choose NONE, LOCAL or EXTERNAL")
+        return v
 
     @field_validator("client_email")
     @classmethod
@@ -329,6 +337,11 @@ def rdms_export(user=require("qg.lead")):
         entries = rounds.rdms_export(conn, user)
     return Response(reports.rdms_csv(entries), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="rdms_time_entries.csv"'})
+
+
+@app.get("/api/ai/status")
+def ai_status(user=require("qg.view")):
+    return ai_client.status()
 
 
 @app.get("/api/metrics")

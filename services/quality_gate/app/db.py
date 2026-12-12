@@ -29,7 +29,7 @@ rounds = sa.Table(
     sa.Column("rdms_job_id", sa.Text, nullable=True),
     sa.Column("due_date", sa.Date, nullable=True),
     sa.Column("status", sa.Text, nullable=False),
-    sa.Column("ai_consent", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("ai_consent_scope", sa.Text, nullable=False, server_default="NONE"),
     sa.Column("reconciled", sa.Boolean, nullable=False, server_default=sa.false()),
     sa.Column("scan_mode", sa.Text, nullable=False, server_default="RULES_ONLY"),
     sa.Column("scanned_at", TS, nullable=True),
@@ -100,6 +100,48 @@ checks = sa.Table(
     sa.Column("qa_evidence", sa.Text, nullable=True),
     sa.Column("qa_by", sa.Text, nullable=True),
     sa.Column("qa_at", TS, nullable=True),
+    sa.Column("ai_result", sa.Text, nullable=True),
+    sa.Column("ai_explanation", sa.Text, nullable=True),
+    sa.Column("ai_evidence", sa.Text, nullable=True),
+    sa.Column("ai_model", sa.Text, nullable=True),
+    sa.Column("ai_compared", sa.Text, nullable=True),
+    sa.Column("ai_at", TS, nullable=True),
+)
+
+ai_runs = sa.Table(
+    "ai_runs", metadata,
+    sa.Column("id", sa.Text, primary_key=True),
+    sa.Column("round_id", sa.Text, _round_fk(), nullable=False, index=True),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("status", sa.Text, nullable=False),
+    sa.Column("total", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("done", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("provider", sa.Text, nullable=True),
+    sa.Column("model", sa.Text, nullable=True),
+    sa.Column("error", sa.Text, nullable=True),
+    sa.Column("started_by", sa.Text, nullable=False),
+    sa.Column("started_by_id", sa.Text, nullable=True),
+    sa.Column("started_at", TS, nullable=False),
+    sa.Column("finished_at", TS, nullable=True),
+)
+
+ai_suggestions = sa.Table(
+    "ai_suggestions", metadata,
+    sa.Column("id", sa.Text, primary_key=True),
+    sa.Column("round_id", sa.Text, _round_fk(), nullable=False, index=True),
+    sa.Column("run_id", sa.Text, nullable=False),
+    sa.Column("source_file", sa.Text, nullable=False),
+    sa.Column("page", sa.Integer, nullable=False),
+    sa.Column("description", sa.Text, nullable=False),
+    sa.Column("evidence", sa.Text, nullable=True),
+    sa.Column("location", sa.Text, nullable=True),
+    sa.Column("confidence", sa.Text, nullable=True),
+    sa.Column("status", sa.Text, nullable=False, server_default="PENDING"),
+    sa.Column("decided_by", sa.Text, nullable=True),
+    sa.Column("decided_by_id", sa.Text, nullable=True),
+    sa.Column("decided_at", TS, nullable=True),
+    sa.Column("task_id", sa.Text, nullable=True),
+    sa.Column("created_at", TS, nullable=False),
 )
 
 time_entries = sa.Table(
@@ -151,7 +193,8 @@ rdms_sync = sa.Table(
     sa.Column("exported_at", TS, nullable=True),
 )
 
-TABLES = ("rounds", "documents", "tasks", "checks", "time_entries", "events", "notifications", "rdms_sync")
+TABLES = ("rounds", "documents", "tasks", "checks", "time_entries", "events", "notifications", "rdms_sync",
+          "ai_runs", "ai_suggestions")
 
 
 def normalise_url(url: str) -> str:

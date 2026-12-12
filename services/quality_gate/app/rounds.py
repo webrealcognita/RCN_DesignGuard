@@ -216,14 +216,15 @@ def create(conn, user: dict | None, body: dict) -> str:
     last = conn.execute(sa.select(sa.func.max(R.c.round_no)).where(R.c.job_ref == job_ref)).scalar()
     rid, now = _new_id(), _now()
     uid, name = _who(user)
+    scope = body.get("ai_consent_scope") or ("LOCAL" if body.get("ai_consent") else "NONE")
     conn.execute(R.insert().values(
         id=rid, job_ref=job_ref, round_no=(last or 0) + 1, client=body["client"], job_name=body["job_name"],
         region=body["region"], client_email=body["client_email"], rdms_job_id=body.get("rdms_job_id") or None,
-        due_date=body.get("due_date"), status="INTAKE_REVIEW", ai_consent=bool(body.get("ai_consent")),
+        due_date=body.get("due_date"), status="INTAKE_REVIEW", ai_consent_scope=scope,
         reconciled=False, scan_mode="RULES_ONLY", created_by=name, created_by_id=uid, created_at=now, updated_at=now))
     _insert_docs(conn, rid, "ORIGINAL", prepared, user)
     _event(conn, rid, user, "round_created", files=[p["filename"] for p in prepared],
-           ai_consent=bool(body.get("ai_consent")))
+           ai_consent_scope=scope)
     return rid
 
 
@@ -726,7 +727,7 @@ def detail(conn, user: dict | None, rid: str) -> dict:
     seq_of = {t["id"]: t["seq"] for t in tasks}
     out = _summary(rnd, len(tasks), sum(t["done"] for t in tasks))
     out |= {
-        "client_email": rnd["client_email"], "rdms_job_id": rnd["rdms_job_id"], "ai_consent": rnd["ai_consent"],
+        "client_email": rnd["client_email"], "rdms_job_id": rnd["rdms_job_id"], "ai_consent_scope": rnd["ai_consent_scope"],
         "scan_mode": rnd["scan_mode"], "scanned_at": _iso(rnd["scanned_at"]), "reconciled": rnd["reconciled"],
         "scan_note": SCAN_NOTE if rnd["scanned_at"] else None,
         "created_by": rnd["created_by"], "closed_at": _iso(rnd["closed_at"]),
