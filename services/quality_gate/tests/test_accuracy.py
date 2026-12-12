@@ -53,28 +53,44 @@ def test_captured_needs_every_keyword_in_one_item_description():
 
 
 def test_a_low_confidence_item_flags_an_uncaptured_redline():
-    assert outcomes([R()], [I("Mark near the top left window", conf=0.4)]) == ["flagged"]
-    assert outcomes([R()], [I("Mark near the top left window", conf=0.6)]) == ["silent_miss"]
+    assert outcomes([R(kind="unclear")], [I("Mark near the top left window", conf=0.4)]) == ["flagged"]
+    assert outcomes([R(kind="unclear")], [I("Mark near the top left window", conf=0.6)]) == ["silent_miss"]
+    assert outcomes([R()], [I("Not sure about W01 here", conf=0.4)]) == ["flagged"]   # names the redline's keyword
 
 
 @pytest.mark.parametrize("text", ["Unclear mark near the bedroom", "Illegible handwritten note",
                                   "Two conflicting notes on one window", "Ambiguous arrow, needs clarification"])
 def test_flag_words_flag_an_uncaptured_redline(text):
-    assert outcomes([R()], [I(text, conf=0.95)]) == ["flagged"]
+    assert outcomes([R(kind="unclear")], [I(text, conf=0.95)]) == ["flagged"]
+    assert outcomes([R()], [I(text + " at W01", conf=0.95)]) == ["flagged"]
+
+
+def test_an_unrelated_flag_does_not_hide_a_silent_miss():
+    lines = [R("w", kw=("W02", "1800")), R("d", kw=("D01", "920"))]
+    items = [I("W02 to 1800", conf=0.9), I("Some note near the title block", conf=0.4)]
+    assert outcomes(lines, items) == ["captured", "silent_miss"]
+    page = accuracy.score_page(lines, items)["redlines"]
+    t = accuracy.summarise([{"kind": "read", "page": 1, "seconds": 1.0, "items": [], "error": None, "redlines": page}],
+                           "DONE")
+    assert t["silent_misses"] == 1 and not t["gate_met"]
+    # a flag that names D01 does cover it; any flag covers an unclear mark
+    assert outcomes(lines, [I("W02 to 1800"), I("Door D01 unclear", conf=0.4)]) == ["captured", "flagged"]
+    assert outcomes([R("u", kind="unclear", kw=())], [I("odd scribble", conf=0.2)]) == ["flagged"]
 
 
 def test_a_low_confidence_capture_does_not_flag_a_different_redline():
     lines = [R("r1"), R("r2", kw=("D05", "870"))]
     assert outcomes(lines, [I("Change W01 to 1500", conf=0.5)]) == ["captured", "silent_miss"]
-    # an item that names a conflict flags the rest of the page even when it captured one side of it
-    assert outcomes(lines, [I("W01 to 1500, conflicts with another note", conf=0.9)]) == ["captured", "flagged"]
+    # an item that names a conflict covers a redline it names, even when it captured one side of it
+    assert outcomes(lines, [I("W01 to 1500, conflicts with D05 note", conf=0.9)]) == ["captured", "flagged"]
+    assert outcomes(lines, [I("W01 to 1500, conflicts with another note", conf=0.9)]) == ["captured", "silent_miss"]
 
 
 def test_items_get_a_role_and_redlines_say_what_found_them():
     out = accuracy.score_page([R("r1"), R("r2", kw=("D05", "870"))],
-                              [I("W01 to 1500"), I("Unclear scribble", conf=0.3), I("Title block text")])
+                              [I("W01 to 1500"), I("Unclear scribble D05", conf=0.3), I("Title block text")])
     assert [i["role"] for i in out["items"]] == ["captured", "flag", "other"]
-    assert [r["found_as"] for r in out["redlines"]] == ["W01 to 1500", "Unclear scribble"]
+    assert [r["found_as"] for r in out["redlines"]] == ["W01 to 1500", "Unclear scribble D05"]
 
 
 @pytest.mark.parametrize("revised,result,verdict", [

@@ -329,7 +329,7 @@ def _ai_planned(conn, rid: str, tid: str) -> bool:
 
 def _tick_task(conn, user, rid: str, task: dict, body: dict) -> None:
     """Done: the completion note, and for a change with an AI instruction whether it needed rewriting (pilot measure
-    "Task accuracy"; None for a change without one). Reopen clears all of it."""
+    "Task accuracy"; None for a change without one, or when the field was not sent: not answered). Reopen clears all of it."""
     if body.get("description") is not None or body.get("page") is not None:
         raise Conflict("The change list is locked once the client has approved it.")
     if body.get("done") is None:
@@ -342,7 +342,8 @@ def _tick_task(conn, user, rid: str, task: dict, body: dict) -> None:
         if body.get("ai_rewrite") and not planned:
             raise Conflict(NO_AI_INSTRUCTION)
         values = {"done": True, "done_note": (body.get("note") or "").strip() or None, "done_by": name,
-                  "done_at": _now(), "ai_rewrite": bool(body.get("ai_rewrite")) if planned else None}
+                  "done_at": _now(), "ai_rewrite": None if not planned or body.get("ai_rewrite") is None
+                  else bool(body["ai_rewrite"])}
     else:
         values = {"done": False, "done_note": None, "done_by": None, "done_at": None, "ai_rewrite": None}
     conn.execute(T.update().where(T.c.id == task["id"]).values(**values))

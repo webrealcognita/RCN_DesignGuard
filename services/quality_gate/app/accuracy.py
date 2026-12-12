@@ -81,6 +81,17 @@ def _names_a_problem(item: dict) -> bool:
     return bool(_FLAG_WORDS.search(normalise(f"{item.get('description')} {item.get('evidence')}")))
 
 
+def _names_keyword(item: dict, keywords: list[str]) -> bool:
+    text = " " + normalise(" ".join(str(item.get(k) or "") for k in ("description", "evidence"))) + " "
+    return any(w and f" {w} " in text for w in map(normalise, keywords))
+
+
+def _covers(item: dict, redline: dict) -> bool:
+    """A flag item covers a redline when it names one of its keywords (its element id, say). Marks the answer key
+    calls unclear or illegible may have unreadable keywords, so any flag on the page covers those."""
+    return redline["kind"] in ("unclear", "illegible") or _names_keyword(item, redline["keywords"])
+
+
 def score_page(redlines: list[dict], items: list[dict]) -> dict:
     """One markup page: each expected redline's `outcome` (captured | flagged | silent_miss) and `found_as` (the item
     that captured or flagged it), and each AI item's `role` (captured | flag | other)."""
@@ -95,8 +106,8 @@ def score_page(redlines: list[dict], items: list[dict]) -> dict:
     for n, r in enumerate(redlines):
         if n in caught:
             outcome, found = "captured", items[caught[n]]["description"]
-        elif flags:
-            outcome, found = "flagged", items[flags[0]]["description"]
+        elif (cover := next((i for i in flags if _covers(items[i], r)), None)) is not None:
+            outcome, found = "flagged", items[cover]["description"]
         else:
             outcome, found = "silent_miss", None
         lines.append({**r, "outcome": outcome, "found_as": found})

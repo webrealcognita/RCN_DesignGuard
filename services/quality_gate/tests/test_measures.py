@@ -417,7 +417,7 @@ def test_ai_instruction_rating_on_completion(platform, platform_as, store_file, 
 
     first, second = scanned[0]["id"], scanned[1]["id"]
     assert tick(first, ai_rewrite=True).status_code == 200
-    assert tick(second).status_code == 200                       # not ticked: the instruction was fine
+    assert tick(second, ai_rewrite=False).status_code == 200      # answered: the instruction was fine
     no_plan = tick(manual["id"], ai_rewrite=True)                # added after the plan: nothing to rate
     assert no_plan.status_code == 409 and no_plan.json()["detail"] == "This change has no AI instruction to rate."
     body = tick(manual["id"]).json()
@@ -429,4 +429,7 @@ def test_ai_instruction_rating_on_completion(platform, platform_as, store_file, 
     assert (x["n"], x["of"], x["value"]) == (1, 2, 0.5)
     reopened = drafter.patch(f"/api/rounds/{rid}/tasks/{first}", json={"done": False}).json()
     assert next(t for t in reopened["tasks"] if t["id"] == first)["ai_rewrite"] is None
+    assert m(platform, "task_accuracy")["of"] == 1
+    unanswered = tick(first).json()                              # field missing: not answered, not "no rewrite"
+    assert next(t for t in unanswered["tasks"] if t["id"] == first)["ai_rewrite"] is None
     assert m(platform, "task_accuracy")["of"] == 1
