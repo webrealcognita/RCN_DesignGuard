@@ -117,3 +117,18 @@ def test_check_change_combines(client, fake_provider):
 def test_check_change_pass_needs_both_sides(client, fake_provider):
     fake_provider(queue=[chk("PASS", ["O"]), chk("PASS", ["O"])])
     assert client.post("/api/jobs/check-change", json=CHECK).json()["result"] == "REVIEW"
+
+
+def test_explanation_from_deciding_check(client, fake_provider):
+    first = res({"result": "FAIL", "explanation": "Door not moved", "evidence": [{"image": "O", "note": "n"}]})
+    fake_provider(queue=[first, chk("PASS", ["O", "R1"])])
+    j = client.post("/api/jobs/check-change", json=CHECK).json()
+    assert j["result"] == "FAIL" and j["explanation"] == "Door not moved"
+
+
+def test_downgrade_explanation(client, fake_provider):
+    fake_provider(queue=[chk("PASS", ["O"]), chk("PASS", ["O"])])
+    j = client.post("/api/jobs/check-change", json=CHECK).json()
+    assert j["result"] == "REVIEW"
+    assert j["explanation"] == ("Unsure: the AI did not cite evidence from both the original markup and the "
+                                "revised drawing.")

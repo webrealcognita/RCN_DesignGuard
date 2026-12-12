@@ -156,7 +156,13 @@ def check_change(body: dict, user: dict | None) -> dict:
             if line not in evidence:
                 evidence.append(line)
         short = lambda c: {"result": c["result"], "explanation": c["explanation"]}
-        return {"result": validate.combine(first, second), "explanation": second["explanation"] or first["explanation"],
+        result = validate.combine(first, second)
+        if result == "REVIEW" and first["result"] == second["result"] == "PASS":
+            explanation = ("Unsure: the AI did not cite evidence from both the original markup and the "
+                           "revised drawing.")
+        else:
+            explanation = (first if first["result"] == result else second)["explanation"]
+        return {"result": result, "explanation": explanation,
                 "evidence": evidence, "first": short(first), "second": short(second)}
 
     return _run(b, "check-change", user, refs, calls)
