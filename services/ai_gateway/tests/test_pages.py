@@ -42,3 +42,21 @@ def test_render_rejects_xlsx():
         pages.page_count(x, x.name)
     with pytest.raises(pages.PageError):
         pages.render(x, x.name, 1, 1280)
+
+
+def test_transparent_png_flattens_to_white(tmp_path):
+    import io
+    p = tmp_path / "t.png"
+    Image.new("RGBA", (10, 10), (0, 0, 0, 0)).save(p)
+    out = Image.open(io.BytesIO(pages.render(p, "t.png", 1, 100)))
+    assert out.mode == "RGB" and out.getpixel((5, 5)) == (255, 255, 255)
+
+
+def test_exif_orientation_is_applied(tmp_path):
+    import io
+    p = tmp_path / "phone.jpg"
+    img = Image.new("RGB", (40, 20), "white")
+    exif = Image.Exif()
+    exif[0x0112] = 6  # rotate 90 degrees to display
+    img.save(p, exif=exif)
+    assert _size(pages.render(p, "phone.jpg", 1, 100)) == (20, 40)

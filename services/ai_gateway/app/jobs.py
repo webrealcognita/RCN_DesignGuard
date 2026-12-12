@@ -113,8 +113,10 @@ def _run(body: dict, job: str, user: dict | None, refs: list[dict], make_calls):
     try:
         payload = make_calls(p, images, results)
     except ProviderError as exc:
-        _log(body, job, user, p, "error", started, pages_n=len(images), sha=shas,
-             tokens=(sum(r.tokens_in for r in results), sum(r.tokens_out for r in results)), error=str(exc))
+        # Calls that finished before the failure were billed: count them toward the cap.
+        used_in, used_out = sum(r.tokens_in for r in results), sum(r.tokens_out for r in results)
+        _log(body, job, user, p, "error", started, pages_n=len(images), sha=shas, tokens=(used_in, used_out),
+             cost=providers.cost_usd(s, p, used_in, used_out), error=str(exc))
         raise Refused(502, str(exc))
     t_in, t_out = sum(r.tokens_in for r in results), sum(r.tokens_out for r in results)
     _log(body, job, user, p, "ok", started, pages_n=len(images), sha=shas, tokens=(t_in, t_out),

@@ -132,3 +132,11 @@ def test_downgrade_explanation(client, fake_provider):
     assert j["result"] == "REVIEW"
     assert j["explanation"] == ("Unsure: the AI did not cite evidence from both the original markup and the "
                                 "revised drawing.")
+
+
+def test_partial_failure_still_costs_tokens(client, fake_provider):
+    fake_provider(location="EXTERNAL", paid=True, queue=[chk("PASS", ["O", "R1"]), ProviderError("boom")])
+    r = client.post("/api/jobs/check-change", json={**CHECK, "consent_scope": "EXTERNAL"})
+    assert r.status_code == 502
+    (row,) = rows()
+    assert row["outcome"] == "error" and row["tokens_in"] == 10 and row["cost_usd"] > 0

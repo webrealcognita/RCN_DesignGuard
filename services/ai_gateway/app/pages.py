@@ -3,7 +3,7 @@ import io
 from pathlib import Path
 
 import pypdfium2 as pdfium
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg"}
 
@@ -36,6 +36,17 @@ def render(path: Path, filename: str, page: int, long_edge: int) -> bytes:
         raise PageError(f"{filename} could not be read.") from exc
 
 
+def _flatten(img: Image.Image) -> Image.Image:
+    """RGB with any transparency shown on white (black markup stays readable)."""
+    if img.mode == "P" and "transparency" in img.info:
+        img = img.convert("RGBA")
+    if img.mode in ("RGBA", "LA"):
+        base = Image.new("RGB", img.size, "white")
+        base.paste(img, mask=img.getchannel("A"))
+        return base
+    return img.convert("RGB")
+
+
 def _render(path: Path, filename: str, page: int, long_edge: int) -> bytes:
     count = page_count(path, filename)
     if not 1 <= page <= count:
@@ -51,7 +62,7 @@ def _render(path: Path, filename: str, page: int, long_edge: int) -> bytes:
     else:
         img = Image.open(path)
         img.load()
-    img = img.convert("RGB")
+    img = _flatten(ImageOps.exif_transpose(img))
     img.thumbnail((long_edge, long_edge))
     out = io.BytesIO()
     img.save(out, format="PNG")
