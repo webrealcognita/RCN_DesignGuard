@@ -6,12 +6,16 @@ Text matches are evidence for a human reviewer, never a statement that a drawing
 import csv
 import hashlib
 import io
+import json
 import re
 import zipfile
+from datetime import date, datetime
 from pathlib import Path
 
 import openpyxl
 from pypdf import PdfReader
+
+from .config import RULE_PACKS_DIR
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_PDF_PAGES = 80
@@ -115,6 +119,162 @@ def scan_pdf(data: bytes, filename: str) -> list[dict]:
             if match and match.group(1).strip():
                 found.append({"page": n, "description": match.group(1).strip()[:2000],
                               "evidence": line.strip()[:300], "confidence": 0.75})
+    return found
+
+
+# ------------------------------------------------------------------ quality check (v0.4 rules())
+
+def _finding(kind: str, result: str, title: str, explanation: str) -> dict:
+    return {"kind": kind, "result": result, "title": title, "explanation": explanation}
+
+
+def checks(docs: list[dict], client: str = "", region: str = "") -> list[dict]:
+    """Deterministic checks of the revised files ({filename, data}): drawing labels, BOQ and schedule
+    spreadsheets, approved client/region rule packs. Each item is {kind, result, title, explanation}."""
+    found, texts = [], []
+    for d in docs:
+        ext = Path(d["filename"]).suffix.lower()
+        if ext in (".csv", ".xlsx"):
+            found += spreadsheet_checks(d["data"], d["filename"])
+        elif ext == ".pdf":
+            pages = pdf_text(d["data"])
+            texts += pages
+            found += _drawing_checks(d["filename"], " ".join(pages).lower())
+    return found + region_pack_checks(texts, client, region)
+
+
+def _drawing_checks(name: str, text: str) -> list[dict]:
+    found = []
+    if not text.strip():
+        found.append(_finding("searchable_text", "REVIEW", "No selectable text",
+                              f"{name}: no selectable text. Visual inspection is required."))
+    if "revision" not in text and not re.search(r"\brev\s*[a-z0-9]+\b", text):
+        found.append(_finding("revision_control", "REVIEW", "Revision label not found",
+                              f"{name}: revision indicator not found in extracted text; visually check the title block."))
+    if not re.search(r"\b(scale|nts|not to scale)\b", text):
+        found.append(_finding("drawing_scale", "REVIEW", "Drawing scale not found",
+                              f"{name}: drawing scale not located in extracted text; check each sheet manually."))
+    return found
+
+
+def _normalised(x) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(x or "").lower())
+
+
+def _column(header: list, names: list[str]) -> int | None:
+    look = {_normalised(v): i for i, v in enumerate(header)}
+    return next((look[_normalised(n)] for n in names if _normalised(n) in look), None)
+
+
+def _number(x) -> float | None:
+    if isinstance(x, (int, float)) and not isinstance(x, bool):
+        return float(x)
+    if x is None:
+        return None
+    s = str(x).replace(",", "").replace("$", "").replace("AUD", "").replace("USD", "").strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _date(x) -> date | None:
+    if isinstance(x, datetime):
+        return x.date()
+    if isinstance(x, date):
+        return x
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%b-%Y"):
+        try:
+            return datetime.strptime(str(x or "").strip(), fmt).date()
+        except ValueError:
+            pass
+    return None
+
+
+def _cell(line: list, i: int):
+    return line[i] if i < len(line) else None
+
+
+def _estimate_checks(name: str, sheet: str, rows: list[list], q: int, r: int, a: int) -> list[dict]:
+    found = []
+    for n, line in enumerate(rows[1:], start=2):
+        qty, rate, amount = _number(_cell(line, q)), _number(_cell(line, r)), _number(_cell(line, a))
+        if qty is None or rate is None or amount is None:
+            continue
+        expected = round(qty * rate, 2)
+        if abs(expected - amount) > max(.02, abs(expected) * .001):
+            found.append(_finding("estimate_arithmetic", "FAIL", "Quantity × rate does not match the amount",
+                                  f"{name} / {sheet} row {n}: quantity × rate = {expected:,.2f}; amount = {amount:,.2f}."))
+    found.append(_finding("estimate_structure", "PASS", "Estimate columns mapped",
+                          f"{name} / {sheet}: quantity, rate and amount columns mapped; arithmetic mismatches "
+                          "separately flagged."))
+    return found
+
+
+def _schedule_checks(name: str, sheet: str, rows: list[list], s: int, f: int) -> list[dict]:
+    found = []
+    for n, line in enumerate(rows[1:], start=2):
+        start, finish = _date(_cell(line, s)), _date(_cell(line, f))
+        if start and finish and finish < start:
+            found.append(_finding("schedule_date_order", "FAIL", "Finish date is before the start date",
+                                  f"{name} / {sheet} row {n}: finish date precedes start date."))
+    found.append(_finding("schedule_structure", "PASS", "Schedule columns mapped",
+                          f"{name} / {sheet}: start and finish columns mapped; date-order mismatches separately flagged."))
+    return found
+
+
+def spreadsheet_checks(data: bytes, filename: str) -> list[dict]:
+    """BOQ / estimate (quantity × rate = amount) and schedule (finish not before start) checks."""
+    found, mapped = [], False
+    for sheet, rows in sheet_rows(data, filename):
+        if not rows:
+            continue
+        header = [str(x or "") for x in rows[0]]
+        q = _column(header, ["quantity", "qty"])
+        r = _column(header, ["unit rate", "rate", "unit cost", "unit price"])
+        a = _column(header, ["amount", "total", "extended cost", "extended price", "line total"])
+        if None not in (q, r, a):
+            mapped = True
+            found += _estimate_checks(filename, sheet, rows, q, r, a)
+        s = _column(header, ["start date", "start", "planned start"])
+        f = _column(header, ["finish date", "finish", "planned finish", "end date"])
+        if s is not None and f is not None:
+            mapped = True
+            found += _schedule_checks(filename, sheet, rows, s, f)
+    if not mapped:
+        found.append(_finding("unmapped_spreadsheet", "REVIEW", "Spreadsheet columns not recognised",
+                              f"{filename}: no approved schedule/estimate column map. Manual check required."))
+    return found
+
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", (s or "").lower()).strip("_")[:60]
+
+
+def region_pack_checks(texts: list[str], client: str, region: str) -> list[dict]:
+    """Approved client/region rule packs only (rule_packs/<client>__<region>.json with approved: true).
+    A text match shows only that the text exists; it is never a statement that a drawing meets a code."""
+    path = RULE_PACKS_DIR / f"{_slug(client)}__{_slug(region)}.json"
+    try:
+        pack = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    except (OSError, ValueError):
+        pack = {"approved": False}
+    if pack is None or pack.get("approved") is not True:
+        why = (f"{client} / {region}: no client-approved, version-controlled regional rule pack installed. Qualified "
+               "regional reviewer must verify applicable codes, local amendments, developer requirements and client "
+               "standards.") if pack is None else f"{path.name}: rule pack is not client-approved; human review mandatory."
+        return [_finding("regional_standard", "REVIEW", "No approved client/region rule pack", why)]
+    text, version = "\n".join(texts), pack.get("version", "unversioned")
+    found = []
+    for rule in pack.get("text_checks", []):
+        present = bool(re.search(rule["required_pattern"], text, re.I))
+        found.append(_finding("regional_" + re.sub(r"\W+", "_", rule["name"].lower())[:30],
+                              "PASS" if present else "REVIEW", rule["name"],
+                              f"{rule['name']}: {'matched' if present else 'not detected'} in PDF extracted text. "
+                              f"Pack {version} — verify against drawings."))
+    found.append(_finding("regional_scope", "REVIEW", "Rule pack applied: confirm against the drawings",
+                          f"Rule pack {version} is applied; manual verification of actual regulatory compliance "
+                          "is required."))
     return found
 
 

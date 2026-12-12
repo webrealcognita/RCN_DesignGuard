@@ -4,15 +4,16 @@ Browsers never call this engine: the web app calls it server-side with X-Service
 Client approval routes (/api/client/...) need the service token only; they never return notification bodies,
 email addresses, files or internal notes.
 """
+import mimetypes
 import re
 from datetime import date
 
 from fastapi import FastAPI, Query
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
-from . import db, rounds, service_auth
+from . import db, reports, rounds, service_auth
 from .config import VERSION
 from .identity import require, require_any
 
@@ -151,6 +152,41 @@ class ClientDecision(BaseModel):
     comment: str = Field("", max_length=3000)
 
 
+class FilesIn(BaseModel):
+    files: list[FileIn]
+
+
+class LeadDecision(BaseModel):
+    approved: bool
+    note: str = Field("", max_length=3000)
+
+
+class QaDecision(BaseModel):
+    approved: bool
+    note: str = Field("", max_length=3000)
+    review_evidence: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("review_evidence")
+    @classmethod
+    def _evidence(cls, v):
+        if len(v) > 500 or any(len(k) > 64 or len(t) > 3000 for k, t in v.items()):
+            raise ValueError("keep each entry under 3000 characters")
+        return v
+
+
+class NoteIn(BaseModel):
+    note: str = Field("", max_length=3000)
+
+
+class SentIn(BaseModel):
+    note: str
+
+    @field_validator("note")
+    @classmethod
+    def _note(cls, v):
+        return _text(v, 3, 500)
+
+
 # ------------------------------------------------------------------ routes
 
 @app.get("/api/health")
@@ -211,6 +247,102 @@ def request_approval(rid: str, body: ApprovalRequest, user=require("qg.intake"))
     with _tx() as conn:
         link = rounds.request_approval(conn, user, rid, body.reconciled, body.note)
         return rounds.detail(conn, user, rid) | {"approval_link": link}
+
+
+@app.post("/api/rounds/{rid}/start")
+def start_drafting(rid: str, user=require("qg.draft")):
+    return _then_detail(user, rid, rounds.start)
+
+
+@app.post("/api/rounds/{rid}/tasks/{tid}/clock/start")
+def clock_start(rid: str, tid: str, user=require("qg.draft")):
+    return _then_detail(user, rid, rounds.clock_start, tid)
+
+
+@app.post("/api/rounds/{rid}/tasks/{tid}/clock/stop")
+def clock_stop(rid: str, tid: str, user=require("qg.draft")):
+    return _then_detail(user, rid, rounds.clock_stop, tid)
+
+
+@app.post("/api/rounds/{rid}/revisions")
+def add_revisions(rid: str, body: FilesIn, user=require("qg.draft")):
+    return _then_detail(user, rid, rounds.add_revisions, [f.model_dump() for f in body.files])
+
+
+@app.post("/api/rounds/{rid}/verify")
+def verify(rid: str, user=require("qg.draft")):
+    return _then_detail(user, rid, rounds.verify)
+
+
+@app.post("/api/rounds/{rid}/lead-decision")
+def lead_decision(rid: str, body: LeadDecision, user=require("qg.lead")):
+    return _then_detail(user, rid, rounds.lead_decision, body.approved, body.note)
+
+
+@app.post("/api/rounds/{rid}/qa-decision")
+def qa_decision(rid: str, body: QaDecision, user=require("qg.signoff")):
+    return _then_detail(user, rid, rounds.qa_decision, body.approved, body.note, body.review_evidence)
+
+
+@app.post("/api/rounds/{rid}/notify-client")
+def notify_client(rid: str, body: NoteIn | None = None, user=require_any("qg.signoff", "qg.lead")):
+    return _then_detail(user, rid, rounds.notify_client, body.note if body else "")
+
+
+@app.post("/api/rounds/{rid}/notifications/{nid}/sent")
+def notification_sent(rid: str, nid: str, body: SentIn, user=require_any("qg.intake", "qg.signoff", "qg.lead")):
+    """qg.intake may record a client_approval message; client_completion needs qg.signoff or qg.lead (rounds.py)."""
+    return _then_detail(user, rid, rounds.mark_sent, nid, body.note)
+
+
+@app.get("/api/rounds/{rid}/documents/{docid}")
+def download_document(rid: str, docid: str, user=require("qg.view")):
+    with _tx() as conn:
+        path, filename = rounds.document_file(conn, user, rid, docid)
+    media = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    return FileResponse(path, media_type=media, filename=filename)
+
+
+def _report_name(d: dict, ext: str) -> str:
+    return f"quality_gate_{d['job_ref']}_R{d['round_no']}.{ext}"
+
+
+@app.get("/api/rounds/{rid}/report.csv")
+def report_csv(rid: str, user=require("qg.view")):
+    with _tx() as conn:
+        d = rounds.detail(conn, user, rid)
+    return Response(reports.csv_bytes(d), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{_report_name(d, "csv")}"'})
+
+
+@app.get("/api/rounds/{rid}/report.pdf")
+def report_pdf(rid: str, user=require("qg.view")):
+    with _tx() as conn:
+        d = rounds.detail(conn, user, rid)
+    return Response(reports.pdf_bytes(d), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{_report_name(d, "pdf")}"'})
+
+
+@app.get("/api/rdms/export.csv")
+def rdms_export(user=require("qg.lead")):
+    with _tx() as conn:
+        entries = rounds.rdms_export(conn, user)
+    return Response(reports.rdms_csv(entries), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="rdms_time_entries.csv"'})
+
+
+@app.get("/api/metrics")
+def metrics(user=require("qg.view")):
+    with _tx() as conn:
+        return rounds.metrics(conn, user)
+
+
+@app.delete("/api/jobs/{job_ref}/rounds")
+def delete_job_rounds(job_ref: str, user=require("jobs.delete")):
+    if not JOB_REF.fullmatch(job_ref):
+        raise rounds.Invalid("Job ref: use the RDMS format, for example A1-0001-26.")
+    with _tx() as conn:
+        return rounds.delete_job_rounds(conn, user, job_ref)
 
 
 @app.get("/api/client/rounds/{token}")

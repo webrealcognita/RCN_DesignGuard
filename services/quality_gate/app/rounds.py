@@ -4,6 +4,7 @@ Functions take an open SQLAlchemy connection (one transaction per request) and t
 standalone mode). Problems are raised as `Problem` subclasses; main.py turns them into HTTP errors.
 """
 import hashlib
+import math
 import re
 import secrets
 import uuid
@@ -402,6 +403,283 @@ def client_decide(conn, token: str, approved: bool, comment: str = "") -> str:
     return "approved" if approved else "changes_requested"
 
 
+# ------------------------------------------------------------------ drafting
+
+def start(conn, user: dict | None, rid: str) -> None:
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "APPROVED_FOR_DRAFTING")
+    _update(conn, rid, status="IN_PROGRESS")
+    _event(conn, rid, user, "drafting_started")
+
+
+def _my_open_entry(conn, user: dict | None, task_id: str | None = None) -> dict | None:
+    """The acting user's running timer (anywhere, or on one change)."""
+    uid, name = _who(user)
+    q = sa.select(TE).where(TE.c.stopped_at.is_(None))
+    q = q.where(TE.c.user_id == uid) if uid else q.where(TE.c.user_id.is_(None), TE.c.user_name == name)
+    if task_id:
+        q = q.where(TE.c.task_id == task_id)
+    row = conn.execute(q.with_for_update()).mappings().first()
+    return dict(row) if row else None
+
+
+def _running_message(conn, entry: dict) -> str:
+    where = conn.execute(sa.select(T.c.seq, R.c.job_ref, R.c.round_no).select_from(T.join(R, T.c.round_id == R.c.id))
+                         .where(T.c.id == entry["task_id"])).mappings().one()
+    return (f"You already have a timer running on change {where['seq']} of {where['job_ref']} R{where['round_no']}. "
+            "Stop it before starting another.")
+
+
+def clock_start(conn, user: dict | None, rid: str, tid: str) -> None:
+    """One running timer per person (by user id), on a change that is not ticked off yet."""
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "IN_PROGRESS")
+    task = _task(conn, rid, tid)
+    if task["done"]:
+        raise Conflict("This change is already ticked off. Reopen it before timing more work.")
+    uid, name = _who(user)
+    conn.execute(sa.text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"quality_gate:timer:{uid or name}"})
+    running = _my_open_entry(conn, user)
+    if running:
+        raise Conflict(_running_message(conn, running))
+    eid = _new_id()
+    conn.execute(TE.insert().values(id=eid, round_id=rid, task_id=tid, user_id=uid, user_name=name, started_at=_now()))
+    _update(conn, rid)
+    _event(conn, rid, user, "clock_started", task_id=tid, seq=task["seq"], time_entry_id=eid)
+
+
+def clock_stop(conn, user: dict | None, rid: str, tid: str) -> None:
+    """Stop the caller's timer on this change; minutes are rounded up and queued for RDMS (PENDING)."""
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "IN_PROGRESS")
+    task = _task(conn, rid, tid)
+    entry = _my_open_entry(conn, user, task_id=tid)
+    if entry is None:
+        raise Conflict("You have no timer running on this change.")
+    now = _now()
+    minutes = max(0, math.ceil((now - entry["started_at"]).total_seconds() / 60))
+    conn.execute(TE.update().where(TE.c.id == entry["id"]).values(stopped_at=now, minutes=minutes))
+    payload = {"schema": "rcn.quality_gate.time_entry.v1", "time_entry_id": entry["id"],
+               "rdms_job_id": rnd["rdms_job_id"], "job_ref": rnd["job_ref"], "round_no": rnd["round_no"],
+               "task_seq": task["seq"], "task_description": task["description"], "user": entry["user_name"],
+               "user_id": entry["user_id"], "minutes": minutes, "started_at": _iso(entry["started_at"]),
+               "stopped_at": _iso(now)}
+    conn.execute(RS.insert().values(id=_new_id(), round_id=rid, time_entry_id=entry["id"], status="PENDING",
+                                    payload=payload, created_at=now))
+    _update(conn, rid)
+    _event(conn, rid, user, "clock_stopped", task_id=tid, seq=task["seq"], minutes=minutes)
+
+
+def add_revisions(conn, user: dict | None, rid: str, files: list[dict]) -> None:
+    """A complete revised set: supersedes the previous revised files and clears the quality check."""
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "IN_PROGRESS")
+    prepared = prepare_files(rnd["job_ref"], files, "revised files")
+    conn.execute(D.update().where(D.c.round_id == rid, D.c.kind == "REVISED").values(superseded=True))
+    conn.execute(C.delete().where(C.c.round_id == rid))
+    _insert_docs(conn, rid, "REVISED", prepared, user)
+    _update(conn, rid)
+    _event(conn, rid, user, "revisions_uploaded", files=[p["filename"] for p in prepared])
+
+
+REDLINE_CHECK = ("Automated visual comparison not run. Qualified checker must compare revised drawings with the "
+                 "original client redlines.")
+
+
+def verify(conn, user: dict | None, rid: str) -> None:
+    """Quality check: replaces the checks and sends the round to the Team Leader."""
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "IN_PROGRESS")
+    if _open_entries(conn, round_id=rid):
+        raise Conflict("Stop every running timer before running the quality check.")
+    tasks = _tasks(conn, rid)
+    if not tasks or not all(t["done"] for t in tasks):
+        raise Conflict("Tick off every change before running the quality check.")
+    revised = _docs(conn, rid, "REVISED", current=True)
+    if not revised:
+        raise Conflict("Upload the revised drawings before running the quality check.")
+    found = documents.checks([{"filename": d["filename"], "data": _read(d)} for d in revised],
+                             rnd["client"], rnd["region"])
+    originals = {d["sha256"] for d in _docs(conn, rid, "ORIGINAL")}
+    found += [{"kind": "unchanged_original", "result": "REVIEW", "title": "Revised file is identical to an original",
+               "explanation": f"{d['filename']} is byte-identical to an original file. Confirm whether it is "
+                              "legitimately unchanged."} for d in revised if d["sha256"] in originals]
+    found += [{"kind": "redline_verification", "result": "REVIEW", "task_id": t["id"],
+               "title": f"Change {t['seq']}: compare with the client redline", "explanation": REDLINE_CHECK}
+              for t in tasks]
+    conn.execute(C.delete().where(C.c.round_id == rid))
+    for n, f in enumerate(found, start=1):
+        conn.execute(C.insert().values(id=_new_id(), round_id=rid, seq=n, task_id=f.get("task_id"), kind=f["kind"],
+                                       result=f["result"], title=f["title"], explanation=f["explanation"]))
+    _update(conn, rid, status="READY_FOR_LEAD")
+    results = [f["result"] for f in found]
+    _event(conn, rid, user, "verified", checks=len(found), fail=results.count("FAIL"),
+           review=results.count("REVIEW"), passed=results.count("PASS"))
+
+
+# ------------------------------------------------------------------ sign-off and close
+
+_CLEAR_LEAD = {"lead_by": None, "lead_by_id": None, "lead_at": None, "lead_note": None}
+_CLEAR_QA = {"qa_by": None, "qa_by_id": None, "qa_at": None, "qa_note": None}
+
+
+def _has_fail(conn, rid: str) -> bool:
+    return conn.execute(sa.select(C.c.id).where(C.c.round_id == rid, C.c.result == "FAIL").limit(1)).first() is not None
+
+
+def lead_decision(conn, user: dict | None, rid: str, approved: bool, note: str = "") -> None:
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "READY_FOR_LEAD")
+    note = (note or "").strip()
+    if approved:
+        if _has_fail(conn, rid):
+            raise Conflict("Resolve the FAIL checks first: return the round to drafting, fix them and run the "
+                           "quality check again.")
+        uid, name = _who(user)
+        _update(conn, rid, status="READY_FOR_QA", lead_by=name, lead_by_id=uid, lead_at=_now(), lead_note=note or None)
+    else:
+        _update(conn, rid, status="IN_PROGRESS", **_CLEAR_LEAD)
+    _event(conn, rid, user, "lead_approved" if approved else "lead_returned", note=note)
+
+
+def _check_evidence(checks: list[dict], evidence: dict[str, str]) -> dict[str, str]:
+    required = {c["id"] for c in checks if c["result"] == "REVIEW"}
+    given = {k: (v or "").strip() for k, v in evidence.items()}
+    if set(given) - required:
+        raise Conflict("QA/QC evidence was given for a check that is not under review. Reload the round and try again.")
+    missing = required - set(given)
+    if missing:
+        raise Conflict(f"Give QA/QC evidence for every REVIEW check ({len(missing)} still missing).")
+    if any(len(v) < 12 for v in given.values()):
+        raise Conflict("QA/QC evidence must be at least 12 characters for each REVIEW check.")
+    return given
+
+
+def qa_decision(conn, user: dict | None, rid: str, approved: bool, note: str = "",
+                evidence: dict[str, str] | None = None) -> None:
+    """Independent QA/QC: no FAIL, evidence for every REVIEW check, and not the Team Leader who approved."""
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "READY_FOR_QA")
+    note = (note or "").strip()
+    if not approved:
+        _update(conn, rid, status="IN_PROGRESS", **_CLEAR_LEAD, **_CLEAR_QA)
+        _event(conn, rid, user, "qa_returned", note=note)
+        return
+    checks = [dict(r) for r in conn.execute(sa.select(C).where(C.c.round_id == rid)).mappings()]
+    if any(c["result"] == "FAIL" for c in checks):
+        raise Conflict("FAIL checks must be corrected and checked again before QA/QC sign-off.")
+    uid, name = _who(user)
+    if uid is not None and uid == rnd["lead_by_id"]:
+        raise Conflict("QA/QC must be independent of the Team Leader who approved this round.")
+    given = _check_evidence(checks, evidence or {})
+    now = _now()
+    for cid, text in given.items():
+        conn.execute(C.update().where(C.c.id == cid).values(qa_evidence=text, qa_by=name, qa_at=now))
+    _update(conn, rid, status="READY_TO_NOTIFY", qa_by=name, qa_by_id=uid, qa_at=now, qa_note=note or None)
+    _event(conn, rid, user, "qa_approved", note=note, review_evidence=given)
+
+
+def notify_client(conn, user: dict | None, rid: str, note: str = "") -> None:
+    """Prepare the completion message (outbox preview). The round closes when it is recorded as sent."""
+    rnd = _load(conn, user, rid, lock=True)
+    _need(rnd, "READY_TO_NOTIFY")
+    tasks = _tasks(conn, rid)
+    summary = "\n".join(f"- Sheet {t['page']}: {t['description']} — completed" for t in tasks)
+    body = ("Dear client,\n\nThe approved revision work is complete and has passed RCN team leader and QA/QC review.\n\n"
+            f"Client: {rnd['client']}\nJob: {rnd['job_ref']} R{rnd['round_no']} - {rnd['job_name']}\n"
+            f"Region: {rnd['region']}\nCompleted items ({len(tasks)}):\n{summary}\n\n"
+            "Our QA/QC review is an internal documentation-control process; it does not substitute for statutory "
+            f"certification.\nAdditional note: {(note or '').strip()}\n\nRegards,\nRealcognita")
+    _notify(conn, rid, "client_completion", rnd["client_email"],
+            f"Completed & QA checked — {rnd['job_ref']} R{rnd['round_no']}", body)
+    _update(conn, rid)
+    _event(conn, rid, user, "client_notification_prepared", note=(note or "").strip())
+
+
+def mark_sent(conn, user: dict | None, rid: str, nid: str, note: str) -> None:
+    """Record how a message was sent (no mail server). A sent completion message closes the round."""
+    rnd = _load(conn, user, rid, lock=True)
+    row = conn.execute(sa.select(N).where(N.c.id == nid, N.c.round_id == rid)).mappings().first()
+    if row is None:
+        raise NotFound("Message not found.")
+    completion = row["kind"] == "client_completion"
+    allowed = ("qg.signoff", "qg.lead") if completion else ("qg.intake", "qg.signoff", "qg.lead")
+    if not identity.has_any(user, allowed):
+        raise Forbidden(f"Missing permission: one of {', '.join(allowed)}")
+    if completion:
+        _need(rnd, "READY_TO_NOTIFY")
+    if row["status"] == "SENT":
+        raise Conflict("This message is already recorded as sent.")
+    _, name = _who(user)
+    now = _now()
+    conn.execute(N.update().where(N.c.id == nid).values(status="SENT", sent_note=note.strip(), sent_by=name, sent_at=now))
+    _event(conn, rid, user, "notification_sent", notification_id=nid, notification_kind=row["kind"],
+           note=note.strip())
+    if completion:
+        _update(conn, rid, status="CLOSED", closed_at=now)
+        _event(conn, rid, user, "round_closed")
+    else:
+        _update(conn, rid)
+
+
+# ------------------------------------------------------------------ files, exports, metrics, job delete
+
+def document_file(conn, user: dict | None, rid: str, docid: str) -> tuple[Path, str]:
+    _load(conn, user, rid)
+    row = conn.execute(sa.select(D).where(D.c.id == docid, D.c.round_id == rid)).mappings().first()
+    if row is None:
+        raise NotFound("File not found.")
+    path = filestore.path_for(row["file_key"])
+    if not path.is_file():
+        raise NotFound("The file is no longer in the file store.")
+    return path, row["filename"]
+
+
+def rdms_export(conn, user: dict | None) -> list[dict]:
+    """Every PENDING time entry, marked EXPORTED. A second export only holds entries queued since."""
+    rows = [dict(r) for r in conn.execute(sa.select(RS).where(RS.c.status == "PENDING")
+                                          .order_by(RS.c.created_at).with_for_update()).mappings()]
+    if not rows:
+        return []
+    now = _now()
+    conn.execute(RS.update().where(RS.c.id.in_([r["id"] for r in rows])).values(status="EXPORTED", exported_at=now))
+    per_round: dict[str, int] = {}
+    for r in rows:
+        per_round[r["round_id"]] = per_round.get(r["round_id"], 0) + 1
+    for round_id, n in per_round.items():
+        _event(conn, round_id, user, "rdms_exported", entries=n)
+    return [r["payload"] | {"entry_id": r["id"]} for r in rows]
+
+
+def metrics(conn, user: dict | None) -> dict:
+    rows = conn.execute(sa.select(R.c.status, R.c.closed_at)).mappings().all()
+    seen = [r for r in rows if visible(user, r["status"])]
+    by_status = {s: 0 for s in STATUSES}
+    for r in seen:
+        by_status[r["status"]] += 1
+    since = _now() - timedelta(days=30)
+    minutes = conn.execute(sa.select(R.c.status, sa.func.coalesce(sa.func.sum(TE.c.minutes), 0).label("m"))
+                           .select_from(TE.join(R, TE.c.round_id == R.c.id))
+                           .where(TE.c.stopped_at.is_not(None)).group_by(R.c.status)).mappings().all()
+    return {"active": len(seen) - by_status["CLOSED"],
+            "awaiting_client": by_status["AWAITING_CLIENT_APPROVAL"],
+            "drafting": by_status["APPROVED_FOR_DRAFTING"] + by_status["IN_PROGRESS"],
+            "awaiting_signoff": by_status["READY_FOR_LEAD"] + by_status["READY_FOR_QA"],
+            "closed_30d": sum(1 for r in seen if r["status"] == "CLOSED" and r["closed_at"] and r["closed_at"] >= since),
+            "minutes_captured": int(sum(m["m"] for m in minutes if visible(user, m["status"]))),
+            "by_status": by_status}
+
+
+def delete_job_rounds(conn, user: dict | None, job_ref: str) -> dict:
+    """Remove every round of a job (rows cascade). The web deletes the returned file keys from the store."""
+    ids = list(conn.execute(sa.select(R.c.id).where(R.c.job_ref == job_ref).with_for_update()).scalars())
+    keys = sorted(set(conn.execute(sa.select(D.c.file_key).where(D.c.round_id.in_(ids))).scalars())) if ids else []
+    if ids:
+        conn.execute(R.delete().where(R.c.id.in_(ids)))
+        _event(conn, None, user, "rounds_deleted", job_ref=job_ref, deleted=len(ids))
+    return {"deleted": len(ids), "file_keys": keys}
+
+
 # ------------------------------------------------------------------ reading
 
 def _summary(rnd: dict, task_count: int, done_count: int) -> dict:
@@ -462,11 +740,18 @@ def detail(conn, user: dict | None, rid: str) -> dict:
         "time_entries": [_entry_out(e, seq_of) for e in entries],
         "events": [{"id": e["id"], "ts": _iso(e["ts"]), "actor_id": e["actor_id"], "actor_name": e["actor_name"],
                     "kind": e["kind"], "detail": e["detail"]} for e in events],
-        "lead": {"by": rnd["lead_by"], "at": _iso(rnd["lead_at"])} if rnd["lead_at"] else None,
-        "qa": {"by": rnd["qa_by"], "at": _iso(rnd["qa_at"])} if rnd["qa_at"] else None,
+        "lead": _signoff(rnd, "lead"),
+        "qa": _signoff(rnd, "qa"),
     }
     out["checklist"] = checklist(rnd, tasks, entries, docs, checks, notes)
     return out
+
+
+def _signoff(rnd: dict, who: str) -> dict | None:
+    if not rnd[f"{who}_at"]:
+        return None
+    return {"by": rnd[f"{who}_by"], "by_id": rnd[f"{who}_by_id"], "at": _iso(rnd[f"{who}_at"]),
+            "note": rnd[f"{who}_note"]}
 
 
 def _doc_out(d: dict) -> dict:
