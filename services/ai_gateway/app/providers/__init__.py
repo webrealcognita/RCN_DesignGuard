@@ -30,4 +30,14 @@ class Provider(Protocol):
 def get_provider(s: Settings) -> Provider | None:
     if s.provider == "off":
         return None
-    raise NotImplementedError(f"Provider {s.provider!r} is added in a later task")
+    if s.provider == "local":
+        from .ollama import OllamaProvider
+        return OllamaProvider(s.local_url, s.local_model, s.local_timeout_s)
+    from .claude import ClaudeProvider
+    return ClaudeProvider(s.claude_model, s.claude_via, s.aws_region)
+
+
+def cost_usd(s: Settings, p: Provider, tokens_in: int, tokens_out: int) -> float:
+    if not p.paid:
+        return 0.0
+    return (tokens_in * s.price_in + tokens_out * s.price_out) / 1e6
