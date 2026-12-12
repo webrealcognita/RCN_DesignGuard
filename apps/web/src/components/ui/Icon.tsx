@@ -25,6 +25,7 @@ export const ICONS = {
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   chevronDown: "m6 9 6 6 6-6",
   layers: "m12 3 9 5-9 5-9-5z m-9 9 9 5 9-5 M3 16l9 5 9-5",
+  pin: "M12 21s-7-6.1-7-11.3a7 7 0 0 1 14 0C19 14.9 12 21 12 21z M12 7.6a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z",
 } as const;
 
 export type IconName = keyof typeof ICONS;

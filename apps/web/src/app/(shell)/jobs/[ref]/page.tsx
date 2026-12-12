@@ -75,7 +75,7 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
   return (
     <Box>
       <PageHeader
-        eyebrow={job.jobRef} title={job.title} subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`}
+        eyebrow={job.jobRef} title={job.title} subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`} subtitleIcon="pin"
         actions={can(s, "jobs.delete") ? <DeleteJobButton jobRef={job.jobRef} title={job.title} userName={s.name} /> : undefined}
       />
       <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>

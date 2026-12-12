@@ -74,7 +74,7 @@ export default async function DesignGuardWorkspacePage({ params }: { params: { r
     <PageHeader
       eyebrow={job.jobRef}
       title="DesignGuard assessment"
-      subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`}
+      subtitle={`${job.address}, ${job.suburb} ${job.state} ${job.postcode}`} subtitleIcon="pin"
       actions={
         <AppButton component={NextLink} href={`/jobs/${job.jobRef}`} size="small" startIcon={<Icon name="back" size={16} />}>
           Back to job
