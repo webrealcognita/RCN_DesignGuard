@@ -93,6 +93,66 @@ def store_file():
 
 
 @pytest.fixture(autouse=True)
-def _clear_ai_cache():
-    from app import ai_client
+def _ai_off_and_sync(monkeypatch):
+    """No real gateway in tests, a fresh status cache, and AI runs executed inline (no worker thread)."""
+    from app import ai_client, ai_worker
+    monkeypatch.delenv("QG_AI_GATEWAY_URL", raising=False)
+    monkeypatch.setattr(ai_worker, "SYNC", True)
     ai_client.clear_cache()
+
+
+class FakeGateway:
+    """Stands in for the AI gateway: a configurable status, queued answers and a record of every call.
+
+    Queued answers (`reads`, `checks`) are used first, oldest first: a dict is returned, an exception is raised and a
+    callable is called with the payload (its return value is then treated the same way).
+    """
+
+    def __init__(self):
+        self.location, self.ready = "LOCAL", True
+        self.items_per_page = 2
+        self.reads: list = []
+        self.checks: list = []
+        self.calls: list[tuple[str, dict, dict | None]] = []
+        self.check_default = {"result": "FAIL", "explanation": "Door not moved",
+                              "evidence": ["Original (original_markup_DEMO.pdf p.1): door clouded",
+                                           "Revised (revised_DEMO.pdf p.1): door in the old place"],
+                              "first": {"result": "FAIL", "explanation": "Door not moved"},
+                              "second": {"result": "REVIEW", "explanation": "Unclear"},
+                              "provider": "local", "model": "fake-vl"}
+
+    def status(self) -> dict:
+        return {"provider": "local" if self.location == "LOCAL" else "claude", "model": "fake-vl",
+                "location": self.location, "ready": self.ready,
+                "reason": None if self.ready else "The local model is not downloaded yet."}
+
+    def _answer(self, queue: list, default: dict, payload: dict) -> dict:
+        answer = queue.pop(0) if queue else default
+        if callable(answer):
+            answer = answer(payload)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def read_redlines(self, payload: dict, actor: dict | None) -> dict:
+        self.calls.append(("read", payload, actor))
+        n = sum(1 for kind, _, _ in self.calls if kind == "read")
+        default = {"items": [{"description": f"Read {n}: move door D0{i} 250 mm east", "evidence": "Cloud at door",
+                              "location": "grid B2", "confidence": 0.8} for i in range(1, self.items_per_page + 1)],
+                   "provider": "local", "model": "fake-vl"}
+        return self._answer(self.reads, default, payload)
+
+    def check_change(self, payload: dict, actor: dict | None) -> dict:
+        self.calls.append(("check", payload, actor))
+        return self._answer(self.checks, self.check_default, payload)
+
+
+@pytest.fixture
+def fake_gateway(monkeypatch):
+    """The AI gateway replaced by a FakeGateway (ready, local). Set its attributes before the first request."""
+    from app import ai_client, ai_worker
+    fake = FakeGateway()
+    monkeypatch.setattr(ai_client, "gateway", lambda: fake)
+    monkeypatch.setattr(ai_worker, "SYNC", True)
+    ai_client.clear_cache()
+    return fake

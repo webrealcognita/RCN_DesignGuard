@@ -6,6 +6,7 @@ email addresses, files or internal notes.
 """
 import mimetypes
 import re
+from contextlib import asynccontextmanager, contextmanager
 from datetime import date
 
 from fastapi import FastAPI, Query
@@ -13,11 +14,21 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
-from . import ai_client, db, reports, rounds, service_auth
+from . import ai, ai_client, ai_worker, db, reports, rounds, service_auth
 from .config import VERSION
 from .identity import require, require_any
 
-app = FastAPI(title="RCN AI Quality Gate", version=VERSION)
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    """Runs left RUNNING by a stopped engine are marked FAILED, then the AI worker thread starts."""
+    with db.get_engine().begin() as conn:
+        ai.recover(conn)
+    ai_worker.start()
+    yield
+
+
+app = FastAPI(title="RCN AI Quality Gate", version=VERSION, lifespan=_lifespan)
 
 JOB_REF = re.compile(r"^[A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?$")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -64,8 +75,17 @@ async def _invalid(request, exc: RequestValidationError):
     return JSONResponse({"detail": _readable(exc.errors())}, status_code=422)
 
 
+@contextmanager
 def _tx():
-    return db.get_engine().begin()
+    """One transaction per request. AI runs started in it (ai.start_*) go to the worker only after it commits,
+    so the worker always sees their rows."""
+    with db.get_engine().begin() as conn:
+        try:
+            yield conn
+        finally:
+            started = conn.info.pop("ai_submit", [])  # conn.info outlives the checkout: always clear it
+    for run_id in started:
+        ai_worker.submit(run_id)
 
 
 # ------------------------------------------------------------------ request bodies
@@ -123,7 +143,7 @@ class RoundIn(BaseModel):
 
 
 class ScanIn(BaseModel):
-    use_ai: bool = False   # accepted for v0.4 compatibility; AI is not connected, the scan is always rules-only
+    use_ai: bool = False   # accepted for v0.4 compatibility and ignored: the AI read follows consent and the gateway
 
 
 class TaskIn(BaseModel):
@@ -301,6 +321,32 @@ def notify_client(rid: str, body: NoteIn | None = None, user=require_any("qg.sig
 def notification_sent(rid: str, nid: str, body: SentIn, user=require_any("qg.intake", "qg.signoff", "qg.lead")):
     """qg.intake may record a client_approval message; client_completion needs qg.signoff or qg.lead (rounds.py)."""
     return _then_detail(user, rid, rounds.mark_sent, nid, body.note)
+
+
+@app.post("/api/rounds/{rid}/ai/read")
+def ai_read(rid: str, user=require("qg.intake")):
+    return _then_detail(user, rid, ai.read_again)
+
+
+@app.post("/api/rounds/{rid}/ai/check")
+def ai_check(rid: str, user=require_any("qg.draft", "qg.lead")):
+    return _then_detail(user, rid, ai.check_again)
+
+
+@app.post("/api/rounds/{rid}/ai/stop")
+def ai_stop(rid: str, user=require_any("qg.intake", "qg.draft", "qg.lead")):
+    """A read run needs qg.intake, a check run qg.draft or qg.lead (ai.stop)."""
+    return _then_detail(user, rid, ai.stop)
+
+
+@app.post("/api/rounds/{rid}/suggestions/{sid}/add")
+def add_suggestion(rid: str, sid: str, user=require("qg.intake")):
+    return _then_detail(user, rid, ai.add_suggestion, sid)
+
+
+@app.post("/api/rounds/{rid}/suggestions/{sid}/dismiss")
+def dismiss_suggestion(rid: str, sid: str, user=require("qg.intake")):
+    return _then_detail(user, rid, ai.dismiss_suggestion, sid)
 
 
 @app.get("/api/rounds/{rid}/documents/{docid}")

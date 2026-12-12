@@ -92,7 +92,7 @@ def _who(user: dict | None) -> tuple[str | None, str]:
     return (a["id"], a["name"]) if a else (None, "Local user")
 
 
-def _event(conn, rid: str | None, user: dict | None, kind: str, actor_name: str | None = None, **detail) -> None:
+def _event(conn, rid: str | None, user: dict | None, kind: str, /, actor_name: str | None = None, **detail) -> None:
     uid, name = _who(user)
     conn.execute(EV.insert().values(round_id=rid, ts=_now(), actor_id=uid, actor_name=actor_name or name,
                                     kind=kind, detail=detail))
@@ -152,8 +152,19 @@ def _read(doc: dict) -> bytes:
         raise Conflict(f"{doc['filename']} is missing from the file store.") from exc
 
 
+def _insert_task(conn, rid: str, source: str, source_file: str, page: int, description: str, evidence: str,
+                 confidence: float | None = None) -> str:
+    """A new change at the end of the register (manual or added from an AI suggestion). Returns its id."""
+    last = conn.execute(sa.select(sa.func.max(T.c.seq)).where(T.c.round_id == rid)).scalar() or 0
+    tid = _new_id()
+    conn.execute(T.insert().values(id=tid, round_id=rid, seq=last + 1, source=source, source_file=source_file,
+                                   page=page, description=description, evidence=evidence, confidence=confidence,
+                                   done=False, created_at=_now()))
+    return tid
+
+
 def _renumber(conn, rid: str) -> None:
-    """Scanned changes first (scan order), then manual changes in the order they were added: 1..n."""
+    """Scanned changes first (scan order), then manual and AI changes in the order they were added: 1..n."""
     rows = conn.execute(sa.select(T.c.id, T.c.seq, T.c.source, T.c.created_at)
                         .where(T.c.round_id == rid)).mappings().all()
     scanned = sorted((r for r in rows if r["source"] == "scan"), key=lambda r: r["seq"])
@@ -253,19 +264,16 @@ def scan(conn, user: dict | None, rid: str) -> None:
     _renumber(conn, rid)
     _update(conn, rid, scanned_at=now, scan_mode="RULES_ONLY")
     _event(conn, rid, user, "scanned", extracted=count, mode="RULES_ONLY", pdf_pages=pages)
+    from . import ai  # ai imports this module
+    ai.start_read(conn, user, rnd, auto=True)
 
 
 def add_task(conn, user: dict | None, rid: str, body: dict) -> None:
     rnd = _load(conn, user, rid, lock=True)
     _need(rnd, "INTAKE_REVIEW")
-    last = conn.execute(sa.select(sa.func.max(T.c.seq)).where(T.c.round_id == rid)).scalar() or 0
-    tid = _new_id()
-    conn.execute(T.insert().values(
-        id=tid, round_id=rid, seq=last + 1, source="manual",
-        source_file=(body.get("source_file") or "").strip() or "Client instruction", page=body["page"],
-        description=body["description"].strip(),
-        evidence=(body.get("evidence") or "").strip() or "Manually entered by intake reviewer",
-        confidence=None, done=False, created_at=_now()))
+    tid = _insert_task(conn, rid, "manual", (body.get("source_file") or "").strip() or "Client instruction",
+                       body["page"], body["description"].strip(),
+                       (body.get("evidence") or "").strip() or "Manually entered by intake reviewer")
     _update(conn, rid)
     _event(conn, rid, user, "task_added", task_id=tid, description=body["description"].strip())
 
@@ -343,6 +351,8 @@ def request_approval(conn, user: dict | None, rid: str, reconciled: bool, note: 
         raise Conflict("Add at least one change to the register before asking the client to approve.")
     if not reconciled:
         raise Conflict("Confirm that every sheet was reconciled against the markups before asking the client.")
+    from . import ai
+    ai.close_pending(conn, user, rid)
     token = secrets.token_urlsafe(36)
     link = f"{public_base_url()}/client/approve/{token}"
     _update(conn, rid, status="AWAITING_CLIENT_APPROVAL", reconciled=True, token_hash=_hash(token),
@@ -516,6 +526,8 @@ def verify(conn, user: dict | None, rid: str) -> None:
     results = [f["result"] for f in found]
     _event(conn, rid, user, "verified", checks=len(found), fail=results.count("FAIL"),
            review=results.count("REVIEW"), passed=results.count("PASS"))
+    from . import ai
+    ai.start_check(conn, user, rnd, auto=True)
 
 
 # ------------------------------------------------------------------ sign-off and close
@@ -744,6 +756,8 @@ def detail(conn, user: dict | None, rid: str) -> dict:
         "lead": _signoff(rnd, "lead"),
         "qa": _signoff(rnd, "qa"),
     }
+    from . import ai
+    out["ai"] = ai.round_ai(conn, rnd)
     out["checklist"] = checklist(rnd, tasks, entries, docs, checks, notes)
     return out
 
@@ -776,7 +790,9 @@ def _task_out(t: dict, entries: list[dict], uid: str | None) -> dict:
 def _check_out(c: dict, seq_of: dict) -> dict:
     return {"id": c["id"], "task_id": c["task_id"], "task_seq": seq_of.get(c["task_id"]), "kind": c["kind"],
             "result": c["result"], "title": c["title"], "explanation": c["explanation"],
-            "qa_evidence": c["qa_evidence"], "qa_by": c["qa_by"], "qa_at": _iso(c["qa_at"])}
+            "qa_evidence": c["qa_evidence"], "qa_by": c["qa_by"], "qa_at": _iso(c["qa_at"]),
+            "ai_result": c["ai_result"], "ai_explanation": c["ai_explanation"], "ai_evidence": c["ai_evidence"],
+            "ai_model": c["ai_model"], "ai_compared": c["ai_compared"], "ai_at": _iso(c["ai_at"])}
 
 
 def _note_out(n: dict) -> dict:
