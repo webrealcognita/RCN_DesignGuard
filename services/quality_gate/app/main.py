@@ -1,17 +1,231 @@
-"""RCN AI Quality Gate engine - FastAPI routes. Business rules live in rounds.py."""
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+"""RCN AI Quality Gate engine - FastAPI routes. Business rules live in rounds.py.
 
-from . import service_auth
+Browsers never call this engine: the web app calls it server-side with X-Service-Token and X-Acting-User.
+Client approval routes (/api/client/...) need the service token only; they never return notification bodies,
+email addresses, files or internal notes.
+"""
+import re
+from datetime import date
+
+from fastapi import FastAPI, Query
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+
+from . import db, rounds, service_auth
 from .config import VERSION
+from .identity import require, require_any
 
 app = FastAPI(title="RCN AI Quality Gate", version=VERSION)
 
+JOB_REF = re.compile(r"^[A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?$")
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+FIELD_LABELS = {"job_ref": "Job ref", "job_name": "Job name", "client_email": "Client email", "due_date": "Due date",
+                "rdms_job_id": "RDMS job id", "ai_consent": "AI consent", "source_file": "Sheet file",
+                "review_evidence": "QA/QC evidence"}
+
+
+# ------------------------------------------------------------------ errors
+
+@app.exception_handler(rounds.Problem)
+async def _problem(request, exc: rounds.Problem):
+    return JSONResponse({"detail": exc.msg}, status_code=exc.status)
+
+
+def _error_text(err: dict) -> str:
+    kind, ctx = str(err.get("type", "")), err.get("ctx") or {}
+    if kind == "missing":
+        return "this field is required"
+    if kind.startswith("date") or kind.startswith("datetime"):
+        return "use the format YYYY-MM-DD"
+    if kind in ("greater_than_equal", "less_than_equal"):
+        return f"must be at {'least' if kind == 'greater_than_equal' else 'most'} {ctx.get('ge', ctx.get('le'))}"
+    msg = str(err.get("msg", "is not valid")).removeprefix("Value error, ")
+    return msg[0].lower() + msg[1:] if len(msg) > 1 and msg[1].islower() else msg
+
+
+def _readable(errors: list[dict]) -> str:
+    """First validation error as one plain sentence, e.g. 'Description: use 3 to 2000 characters.'"""
+    if not errors:
+        return "The request is not valid."
+    err = errors[0]
+    if err.get("type") == "json_invalid":
+        return "The request body is not valid JSON."
+    parts = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path")]
+    names = [p for p in parts if not p.isdigit()]
+    field = names[-1] if names else ""
+    label = FIELD_LABELS.get(field, field.replace("_", " ").capitalize()) or "Request"
+    return f"{label}: {_error_text(err).rstrip('.')}."
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid(request, exc: RequestValidationError):
+    return JSONResponse({"detail": _readable(exc.errors())}, status_code=422)
+
+
+def _tx():
+    return db.get_engine().begin()
+
+
+# ------------------------------------------------------------------ request bodies
+
+def _text(value: str, lo: int, hi: int) -> str:
+    value = (value or "").strip()
+    if not lo <= len(value) <= hi:
+        raise ValueError(f"use {lo} to {hi} characters")
+    return value
+
+
+class FileIn(BaseModel):
+    key: str = Field(max_length=200)
+    filename: str = Field(max_length=250)
+
+
+class RoundIn(BaseModel):
+    job_ref: str
+    client: str
+    job_name: str
+    region: str
+    client_email: str
+    due_date: date | None = None
+    rdms_job_id: str | None = Field(None, max_length=100)
+    ai_consent: bool = False
+    files: list[FileIn]
+
+    @field_validator("job_ref")
+    @classmethod
+    def _job_ref(cls, v):
+        if not JOB_REF.fullmatch(v or ""):
+            raise ValueError("use the RDMS format, for example A1-0001-26")
+        return v
+
+    @field_validator("client", "job_name", "region")
+    @classmethod
+    def _names(cls, v):
+        return _text(v, 1, 150)
+
+    @field_validator("client_email")
+    @classmethod
+    def _email(cls, v):
+        v = (v or "").strip()
+        if not EMAIL.fullmatch(v) or len(v) > 254:
+            raise ValueError("enter a valid email address")
+        return v
+
+
+class ScanIn(BaseModel):
+    use_ai: bool = False   # accepted for v0.4 compatibility; AI is not connected, the scan is always rules-only
+
+
+class TaskIn(BaseModel):
+    page: int = Field(ge=1, le=1000)
+    description: str
+    source_file: str | None = Field(None, max_length=250)
+    evidence: str | None = Field(None, max_length=1500)
+
+    @field_validator("description")
+    @classmethod
+    def _description(cls, v):
+        return _text(v, 3, 2000)
+
+
+class TaskPatch(BaseModel):
+    description: str | None = None
+    page: int | None = Field(None, ge=1, le=1000)
+    done: bool | None = None
+    note: str | None = Field(None, max_length=2000)
+
+    @field_validator("description")
+    @classmethod
+    def _description(cls, v):
+        return None if v is None else _text(v, 3, 2000)
+
+
+class ApprovalRequest(BaseModel):
+    reconciled: bool = False
+    note: str = Field("", max_length=3000)
+
+
+class ClientDecision(BaseModel):
+    approved: bool
+    comment: str = Field("", max_length=3000)
+
+
+# ------------------------------------------------------------------ routes
 
 @app.get("/api/health")
 def health():
     return {"ok": True, "service": "quality_gate", "version": VERSION}
 
+
+@app.get("/api/rounds")
+def list_rounds(job_ref: str | None = Query(None, max_length=40), status: str | None = Query(None),
+                user=require("qg.view")):
+    if status and status not in rounds.STATUSES:
+        raise rounds.Invalid(f"Unknown status: {status}.")
+    with _tx() as conn:
+        return rounds.list_rounds(conn, user, job_ref or None, status or None)
+
+
+@app.post("/api/rounds", status_code=201)
+def create_round(body: RoundIn, user=require("qg.intake")):
+    with _tx() as conn:
+        rid = rounds.create(conn, user, body.model_dump())
+        return rounds.detail(conn, user, rid)
+
+
+@app.get("/api/rounds/{rid}")
+def get_round(rid: str, user=require("qg.view")):
+    with _tx() as conn:
+        return rounds.detail(conn, user, rid)
+
+
+def _then_detail(user, rid: str, action, *args) -> dict:
+    with _tx() as conn:
+        action(conn, user, rid, *args)
+        return rounds.detail(conn, user, rid)
+
+
+@app.post("/api/rounds/{rid}/scan")
+def scan_round(rid: str, body: ScanIn | None = None, user=require("qg.intake")):
+    return _then_detail(user, rid, rounds.scan)
+
+
+@app.post("/api/rounds/{rid}/tasks")
+def add_task(rid: str, body: TaskIn, user=require("qg.intake")):
+    return _then_detail(user, rid, rounds.add_task, body.model_dump())
+
+
+@app.patch("/api/rounds/{rid}/tasks/{tid}")
+def update_task(rid: str, tid: str, body: TaskPatch, user=require_any("qg.intake", "qg.draft")):
+    return _then_detail(user, rid, rounds.update_task, tid, body.model_dump())
+
+
+@app.delete("/api/rounds/{rid}/tasks/{tid}")
+def delete_task(rid: str, tid: str, user=require("qg.intake")):
+    return _then_detail(user, rid, rounds.delete_task, tid)
+
+
+@app.post("/api/rounds/{rid}/request-approval")
+def request_approval(rid: str, body: ApprovalRequest, user=require("qg.intake")):
+    with _tx() as conn:
+        link = rounds.request_approval(conn, user, rid, body.reconciled, body.note)
+        return rounds.detail(conn, user, rid) | {"approval_link": link}
+
+
+@app.get("/api/client/rounds/{token}")
+def client_view(token: str):
+    with _tx() as conn:
+        return rounds.client_view(conn, token)
+
+
+@app.post("/api/client/rounds/{token}/decision")
+def client_decision(token: str, body: ClientDecision):
+    with _tx() as conn:
+        return {"state": rounds.client_decide(conn, token, body.approved, body.comment)}
+
+
+# ------------------------------------------------------------------ service token guard
 
 service_auth.configured_token()  # a too-short QG_SERVICE_TOKEN stops startup
 
