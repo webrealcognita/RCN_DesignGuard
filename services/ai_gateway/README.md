@@ -16,3 +16,7 @@ python -m pytest -q              # needs AI_TEST_DATABASE_URL (a database ending
 
 `GET /api/health` (no token) and `GET /api/status` (provider, model, location, ready, reason, month spend, cap).
 Settings: see `.env.example`. Default provider is `off`.
+
+Files: keys `jobs/<job_ref>/<id>` read the shared file store; keys `qg-accuracy/<case>/<file>` read the Quality Gate's
+synthetic test set (fictional) under `AI_QG_ACCURACY_DIR` (a read-only mount in Docker). Anything else, or a key that
+resolves outside its root, is refused.

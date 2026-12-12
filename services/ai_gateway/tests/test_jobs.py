@@ -140,3 +140,30 @@ def test_partial_failure_still_costs_tokens(client, fake_provider):
     assert r.status_code == 502
     (row,) = rows()
     assert row["outcome"] == "error" and row["tokens_in"] == 10 and row["cost_usd"] > 0
+
+
+ACCURACY = {"module": "quality_gate.accuracy", "job_ref": "ACCURACY", "consent_scope": "EXTERNAL",
+            "file_key": "qg-accuracy/c01-clear/markup.pdf", "filename": "markup_C01.pdf", "page": 1}
+
+
+def test_read_redlines_reads_the_synthetic_set(client, fake_provider, monkeypatch, tmp_path):
+    import shutil
+    (tmp_path / "c01-clear").mkdir()
+    shutil.copy(SAMPLE_PDF, tmp_path / "c01-clear" / "markup.pdf")
+    monkeypatch.setenv("AI_QG_ACCURACY_DIR", str(tmp_path))
+    fake_provider(queue=[res({"items": []})])
+    r = client.post("/api/jobs/read-redlines", json=ACCURACY)
+    assert r.status_code == 200, r.text
+    (row,) = rows()
+    assert (row["module"], row["job_ref"], row["outcome"]) == ("quality_gate.accuracy", "ACCURACY", "ok")
+    assert row["file_sha256"] == [hashlib.sha256(SAMPLE_PDF.read_bytes()).hexdigest()]
+
+
+def test_synthetic_set_keys_cannot_leave_their_root(client, fake_provider, monkeypatch, tmp_path):
+    monkeypatch.setenv("AI_QG_ACCURACY_DIR", str(tmp_path / "set"))
+    (tmp_path / "x.pdf").write_bytes(SAMPLE_PDF.read_bytes())
+    fake_provider(queue=[res({"items": []})] * 2)
+    for key in ("qg-accuracy/../x.pdf", "qg-accuracy/c01/../../x.pdf"):
+        r = client.post("/api/jobs/read-redlines", json={**ACCURACY, "file_key": key})
+        assert r.status_code == 400
+    assert {row["outcome"] for row in rows()} == {"refused"}

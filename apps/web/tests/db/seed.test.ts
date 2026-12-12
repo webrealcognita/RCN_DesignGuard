@@ -12,7 +12,7 @@ test("seed is idempotent", async () => {
   await seed(db, PW);
   expect(await db.job.count()).toBe(10);
   expect(await db.user.count()).toBe(7);
-  expect(await db.permission.count()).toBe(18);
+  expect(await db.permission.count()).toBe(19);
 });
 
 test("every seeded name is labelled training", async () => {
@@ -37,7 +37,7 @@ test("job refs are RDMS format and revisions link", async () => {
 test("role permissions match the brief", async () => {
   const roles = await db.role.findMany({ include: { permissions: true } });
   const by = Object.fromEntries(roles.map((r) => [r.key, r.permissions.map((p) => p.permissionKey).sort()]));
-  expect(by.reviewer).toHaveLength(18);
+  expect(by.reviewer).toHaveLength(19);
   expect(by.drafter).toEqual(["designguard.assess", "designguard.library.view", "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.draft", "qg.view"]);
   expect(by.estimator).toEqual(["jobs.view"]);
   // Team roles: each does its part of the flow only.
@@ -45,7 +45,9 @@ test("role permissions match the brief", async () => {
   expect(by["design-manager"]).toEqual(["audit.view", "designguard.assess", "designguard.guide.verify", "designguard.library.view",
     "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.intake", "qg.lead", "qg.view"]);
   expect(by["qa-reviewer"]).toEqual(["audit.view", "designguard.accuracy.run", "designguard.action.signoff", "designguard.assess", "designguard.guide.publish",
-    "designguard.guide.verify", "designguard.library.view", "designguard.rules.validate", "designguard.view", "jobs.view", "qg.signoff", "qg.view"]);
+    "designguard.guide.verify", "designguard.library.view", "designguard.rules.validate", "designguard.view", "jobs.view", "qg.accuracy.run", "qg.signoff", "qg.view"]);
+  // Only the QA Reviewer (and the administrator) runs the Quality Gate AI accuracy check.
+  for (const k of ["drafter", "estimator", "drafting-team", "design-manager", "intake-coordinator"]) expect(by[k]).not.toContain("qg.accuracy.run");
   // Quality Gate intake: logs client redlines and gets client approval; nothing else.
   expect(by["intake-coordinator"]).toEqual(["jobs.view", "qg.intake", "qg.view"]);
   for (const k of ["drafting-team", "design-manager"]) {

@@ -243,3 +243,92 @@ export type ClientView = {
   tasks: ClientTask[];
   state: "open";
 };
+
+/** AI accuracy check on the synthetic test set (engine `accuracy/runs`). Rates are 0..1, null when nothing to measure. */
+export type AccuracyTotals = {
+  redlines: number;
+  captured: number;
+  flagged: number;
+  silent_misses: number;
+  /** Captured, or flagged when the redline is unclear, conflicting or illegible. */
+  handled: number;
+  capture_rate: number | null;
+  changes: number;
+  /** Changes missed or drawn wrong in the revision, that the AI check should not PASS. */
+  to_catch: number;
+  caught: number;
+  false_passes: number;
+  false_alarms: number;
+  unsure: number;
+  confirmed: number;
+  catch_rate: number | null;
+  errors: number;
+  steps: number;
+  read_seconds: number | null;
+  check_seconds: number | null;
+  wall_seconds: number;
+  complete: boolean;
+  gate_met: boolean;
+};
+
+export type AccuracyStatus = "RUNNING" | "DONE" | "FAILED" | "STOPPED";
+export type RedlineKind = "clear" | "unclear" | "conflict" | "illegible";
+export type RedlineOutcome = "captured" | "flagged" | "silent_miss" | "error";
+export type ChangeVerdict = "confirmed" | "caught" | "false_pass" | "false_alarm" | "unsure" | "error";
+
+export type AccuracyRedline = {
+  id: string;
+  page: number;
+  kind: RedlineKind;
+  description: string;
+  keywords: string[];
+  outcome: RedlineOutcome;
+  /** The AI item that captured or flagged it. */
+  found_as: string | null;
+};
+
+export type AccuracyFound = {
+  page: number;
+  description: string;
+  evidence: string;
+  location: string;
+  confidence: number | null;
+  role: "captured" | "flag" | "other";
+};
+
+export type AccuracyChange = {
+  redline_id: string;
+  description: string;
+  page: number;
+  revised: "done" | "missed" | "wrong";
+  ai_result: "PASS" | "FAIL" | "REVIEW" | null;
+  verdict: ChangeVerdict;
+  explanation: string;
+};
+
+export type AccuracyCase = {
+  id: string;
+  title: string;
+  redlines: AccuracyRedline[];
+  found: AccuracyFound[];
+  changes: AccuracyChange[];
+  errors: string[];
+  seconds: number;
+};
+
+export type AccuracyRun = {
+  id: string;
+  label: string;
+  status: AccuracyStatus;
+  total: number;
+  done: number;
+  provider: string | null;
+  model: string | null;
+  error: string | null;
+  started_by: string;
+  started_at: string;
+  ended_at: string | null;
+  totals: AccuracyTotals;
+  /** Only on a single run. */
+  cases?: AccuracyCase[];
+};

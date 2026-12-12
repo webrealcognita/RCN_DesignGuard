@@ -40,6 +40,7 @@ services:
       AI_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
       AI_DATABASE_URL: postgresql://rcn:${POSTGRES_PASSWORD}@db:5432/rcn
       AI_FILE_STORE: /data/files
+      AI_QG_ACCURACY_DIR: /opt/qg-accuracy
       AI_PROVIDER: ${AI_PROVIDER:-off}
       AI_LOCAL_URL: http://ollama:11434
       AI_LOCAL_MODEL: ${AI_LOCAL_MODEL:-qwen3-vl:4b-instruct}
@@ -52,6 +53,8 @@ services:
       AWS_REGION: ${AWS_REGION:-}
     volumes:
       - files:/data/files:ro
+      # The Quality Gate's synthetic test set (fictional) for the AI accuracy check, read-only.
+      - ./services/quality_gate/accuracy:/opt/qg-accuracy:ro
     depends_on:
       db:
         condition: service_healthy

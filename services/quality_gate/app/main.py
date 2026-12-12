@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
-from . import ai, ai_client, ai_notes, ai_worker, db, rdms, reports, rounds, service_auth
+from . import accuracy, ai, ai_client, ai_notes, ai_worker, db, rdms, reports, rounds, service_auth
 from .config import VERSION
 from .identity import require, require_any
 
@@ -25,6 +25,7 @@ async def _lifespan(_app: FastAPI):
     """Runs left RUNNING by a stopped engine are marked FAILED, then the AI worker thread starts."""
     with db.get_engine().begin() as conn:
         ai.recover(conn)
+        accuracy.recover(conn)
     ai_worker.start()
     yield
 
@@ -78,15 +79,18 @@ async def _invalid(request, exc: RequestValidationError):
 
 @contextmanager
 def _tx():
-    """One transaction per request. AI runs started in it (ai.start_*) go to the worker only after it commits,
-    so the worker always sees their rows."""
+    """One transaction per request. AI runs started in it (ai.start_*, accuracy.start) go to the worker only after
+    it commits, so the worker always sees their rows."""
     with db.get_engine().begin() as conn:
         try:
             yield conn
         finally:
             started = conn.info.pop("ai_submit", [])  # conn.info outlives the checkout: always clear it
+            checks = conn.info.pop("accuracy_submit", [])
     for run_id in started:
         ai_worker.submit(run_id)
+    for run_id in checks:
+        ai_worker.submit(run_id, ai_worker.ACCURACY)
 
 
 # ------------------------------------------------------------------ request bodies
@@ -423,6 +427,35 @@ def rdms_retry(user=require("qg.lead")):
 @app.get("/api/ai/status")
 def ai_status(user=require("qg.view")):
     return ai_client.status()
+
+
+@app.post("/api/accuracy/runs", status_code=201)
+def start_accuracy(user=require("qg.accuracy.run")):
+    """Score the AI on the synthetic test set (fictional), in the background. 409 while a run is going or when AI is
+    not ready. Inline test runs (ai_worker.SYNC) are already finished when this returns."""
+    with _tx() as conn:
+        run_id = accuracy.start(conn, user)
+    with _tx() as conn:
+        return accuracy.detail(conn, run_id)
+
+
+@app.get("/api/accuracy/runs")
+def list_accuracy(user=require("qg.view")):
+    with _tx() as conn:
+        return accuracy.list_runs(conn)
+
+
+@app.get("/api/accuracy/runs/{run_id}")
+def get_accuracy(run_id: str, user=require("qg.view")):
+    with _tx() as conn:
+        return accuracy.detail(conn, run_id)
+
+
+@app.post("/api/accuracy/runs/{run_id}/stop")
+def stop_accuracy(run_id: str, user=require("qg.accuracy.run")):
+    with _tx() as conn:
+        accuracy.stop(conn, user, run_id)
+        return accuracy.detail(conn, run_id)
 
 
 @app.get("/api/metrics")

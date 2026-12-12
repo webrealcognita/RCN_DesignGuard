@@ -52,3 +52,26 @@ the approval link, so they are returned only on internal (acting-user) routes, n
 
 Rule packs: `rule_packs/<client>__<region>.json`; only `"approved": true` packs apply (see `rule_packs/README.md`).
 `samples/` holds synthetic demo files only.
+
+## AI accuracy check (synthetic test set)
+
+`accuracy/` is a synthetic test set (fictional): image-only PDF markups with red redlines, the drafter's revised
+sheets, and the answer key `accuracy/expected.json`. `python scripts/make_accuracy_set.py` writes it again (same seed,
+same files; keep it under 5 MB). A run reads every markup page and checks every expected change through the AI gateway
+(module `quality_gate.accuracy`, job_ref `ACCURACY`, consent scope `EXTERNAL`: the files are synthetic, never client
+data; the gateway's spend cap still applies) and scores it:
+
+- redline **captured** (one AI item names all its keywords), **flagged** (the AI asked a person to look: confidence
+  under 0.6, or it called a mark unclear, illegible or conflicting) or **silent miss**; flagged counts as handled only
+  for unclear, conflicting and illegible redlines;
+- change check **false pass** (PASS on a missed or wrong change), **caught**, **false alarm** (FAIL on a done change)
+  or **unsure** (REVIEW on a done change);
+- **gate met**: a finished run with no silent miss, no false pass and no failed step.
+
+| Route | Permission |
+|---|---|
+| `POST /api/accuracy/runs` (409 while a run is going or AI is not ready) | `qg.accuracy.run` |
+| `POST /api/accuracy/runs/{id}/stop` | `qg.accuracy.run` |
+| `GET /api/accuracy/runs` (latest 10), `GET /api/accuracy/runs/{id}` (with cases) | `qg.view` |
+
+Runs share the single AI worker and give way to round AI work between steps; an engine restart ends a running one.

@@ -212,8 +212,35 @@ ai_notes = sa.Table(
     sa.UniqueConstraint("round_id", "kind", name="ai_notes_round_id_kind_key"),
 )
 
+# AI accuracy check on the synthetic test set (accuracy.py): one row per run, one result per step.
+accuracy_runs = sa.Table(
+    "accuracy_runs", metadata,
+    sa.Column("id", sa.Text, primary_key=True),
+    sa.Column("status", sa.Text, nullable=False),
+    sa.Column("total", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("done", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("provider", sa.Text, nullable=True),
+    sa.Column("model", sa.Text, nullable=True),
+    sa.Column("totals", JSONB, nullable=True),
+    sa.Column("error", sa.Text, nullable=True),
+    sa.Column("started_by", sa.Text, nullable=False),
+    sa.Column("started_by_id", sa.Text, nullable=True),
+    sa.Column("started_at", TS, nullable=False),
+    sa.Column("ended_at", TS, nullable=True),
+)
+
+accuracy_results = sa.Table(
+    "accuracy_results", metadata,
+    sa.Column("run_id", sa.Text, sa.ForeignKey(f"{SCHEMA}.accuracy_runs.id", ondelete="CASCADE"), primary_key=True),
+    sa.Column("case_id", sa.Text, primary_key=True),
+    sa.Column("step", sa.Text, primary_key=True),
+    sa.Column("seq", sa.Integer, nullable=False),
+    sa.Column("detail", JSONB, nullable=False),
+    sa.Column("created_at", TS, nullable=False),
+)
+
 TABLES = ("rounds", "documents", "tasks", "checks", "time_entries", "events", "notifications", "rdms_sync",
-          "ai_runs", "ai_suggestions", "ai_notes")
+          "ai_runs", "ai_suggestions", "ai_notes", "accuracy_runs", "accuracy_results")
 
 
 def normalise_url(url: str) -> str:

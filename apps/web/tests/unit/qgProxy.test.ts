@@ -37,6 +37,10 @@ const rows: [string, string, string, ProxyRule["kind"]][] = [
   ["POST", "rdms/retry", "qg.lead", "json"],
   ["POST", `rounds/${ID}/suggestions/${T}/add`, "qg.intake", "json"],
   ["POST", `rounds/${ID}/suggestions/${T}/dismiss`, "qg.intake", "json"],
+  ["GET", "accuracy/runs", "qg.view", "json"],
+  ["POST", "accuracy/runs", "qg.accuracy.run", "json"],
+  ["GET", `accuracy/runs/${ID}`, "qg.view", "json"],
+  ["POST", `accuracy/runs/${ID}/stop`, "qg.accuracy.run", "json"],
 ];
 
 test.each(rows)("allow-list row %s %s", (method, p, perm, kind) => {
@@ -52,6 +56,13 @@ test("uploads, public client routes and job deletes never go through the proxy",
   expect(matchRule(QG_RULES, "POST", ["rounds", ID, "revisions"])).toBe("not_found");
   expect(matchRule(QG_RULES, "GET", ["client", "rounds", "x"])).toBe("not_found");
   expect(matchRule(QG_RULES, "DELETE", ["jobs", "A1-0001-26", "rounds"])).toBe("not_found");
+});
+
+test("accuracy runs: only listed methods, only engine-shaped ids", () => {
+  expect(matchRule(QG_RULES, "GET", ["accuracy", "runs", ID, "stop"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "DELETE", ["accuracy", "runs", ID])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "GET", ["accuracy", "runs", "..", "rounds"])).toBe("not_found");
+  expect(matchRule(QG_RULES, "GET", ["accuracy", "runs", "1"])).toBe("not_found");
 });
 
 test("AI routes need the right method", () => {
@@ -121,5 +132,18 @@ test("stop passes its kind through, and an RDMS retry gets the long timeout", as
   const res = await qgForward(new Request("http://x/api/quality-gate/rdms/retry", { method: "POST" }), { id: "u", name: "U", permissions: [] }, "/api/rdms/retry", retry);
   expect(await res.json()).toEqual({ sent: 0, failed: 0 });
   expect(timeout).toHaveBeenLastCalledWith(LONG_MS);
+  timeout.mockRestore();
+});
+
+test("starting an accuracy run gets the long timeout; reading runs does not", async () => {
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  const user = { id: "u", name: "U", permissions: [] };
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  const start = matchRule(QG_RULES, "POST", ["accuracy", "runs"]) as ProxyRule;
+  await qgForward(new Request("http://x/api/quality-gate/accuracy/runs", { method: "POST" }), user, "/api/accuracy/runs", start);
+  expect(timeout).toHaveBeenLastCalledWith(LONG_MS);
+  const list = matchRule(QG_RULES, "GET", ["accuracy", "runs"]) as ProxyRule;
+  await qgForward(new Request("http://x/api/quality-gate/accuracy/runs"), user, "/api/accuracy/runs", list);
+  expect(timeout).toHaveBeenLastCalledWith(10_000);
   timeout.mockRestore();
 });

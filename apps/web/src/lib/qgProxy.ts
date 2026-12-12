@@ -44,6 +44,10 @@ export const QG_RULES: ProxyRule[] = [
   rule("GET", "rdms/export\\.csv", "qg.lead", "binary"),
   rule("GET", "rdms/status", "qg.view"),
   rule("POST", "rdms/retry", "qg.lead"),
+  rule("GET", "accuracy/runs", "qg.view"),
+  rule("POST", "accuracy/runs", "qg.accuracy.run"),
+  rule("GET", `accuracy/runs/${ID}`, "qg.view"),
+  rule("POST", `accuracy/runs/${ID}/stop`, "qg.accuracy.run"),
 ];
 
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -69,8 +73,10 @@ export async function qgForward(req: Request, user: ActingUser, enginePath: stri
     const text = await req.text();
     if (text) Object.assign(init, { headers: { "Content-Type": "application/json" }, body: text });
   }
-  // An RDMS retry sends up to 100 entries, each with its own 10 s limit on the engine.
-  const long = rule.kind === "binary" || /\/(scan|verify)$/.test(enginePath) || enginePath === "/api/rdms/retry";
+  // An RDMS retry sends up to 100 entries, each with its own 10 s limit on the engine. Starting an accuracy run may
+  // wait up to 10 s for the AI gateway's status.
+  const long = rule.kind === "binary" || /\/(scan|verify)$/.test(enginePath) || enginePath === "/api/rdms/retry"
+    || (rule.method === "POST" && enginePath === "/api/accuracy/runs");
   const res = await qgCall(enginePath + engineQuery(enginePath, req.url), user, init, long ? LONG_MS : undefined);
   if (!res.ok) return error(await qgDetail(res), res.status);
   if (rule.kind === "binary") {

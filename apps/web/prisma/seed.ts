@@ -18,7 +18,8 @@ export function assertSeedPassword(pw: string | undefined): string {
  * - QA Reviewer: verifies the R-Codes reference, publishes guide rules, validates rule changes (never their own),
  *   closes actions with a sign-off and signs off revisions as ready for issue.
  * Quality Gate (markup rounds): the Intake Coordinator logs client redlines and gets client approval; drafters
- *   (Drafter, Drafting Team) make the changes; the Design Manager is the Team Leader; the QA Reviewer signs off QA/QC.
+ *   (Drafter, Drafting Team) make the changes; the Design Manager is the Team Leader; the QA Reviewer signs off QA/QC
+ *   and runs the AI accuracy check on the synthetic test set.
  * The "reviewer" key (all permissions) is the administrator account the automated tests use.
  */
 const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
@@ -44,7 +45,8 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
     key: "qa-reviewer",
     name: "QA Reviewer",
     permissions: ["jobs.view", "audit.view", "designguard.view", "designguard.assess", "designguard.guide.verify",
-      "designguard.guide.publish", "designguard.library.view", "designguard.accuracy.run", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff"],
+      "designguard.guide.publish", "designguard.library.view", "designguard.accuracy.run", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff",
+      "qg.accuracy.run"],
   },
   { key: "intake-coordinator", name: "Intake Coordinator", permissions: ["jobs.view", "qg.view", "qg.intake"] },
 ];

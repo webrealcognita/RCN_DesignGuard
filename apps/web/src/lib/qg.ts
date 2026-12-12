@@ -1,7 +1,7 @@
 import "server-only";
 import { EngineError, ENGINE_TIMEOUT } from "@/lib/designguard";
 import { encodeActingUser, type ActingUser } from "@/lib/engine";
-import type { AiStatus, QgMetrics, RdmsStatus, RoundDetail, RoundSummary } from "@/lib/qgTypes";
+import type { AccuracyRun, AiStatus, QgMetrics, RdmsStatus, RoundDetail, RoundSummary } from "@/lib/qgTypes";
 
 /** Client approval link token: `secrets.token_urlsafe(36)` = 48 URL-safe characters (some slack either side). */
 export const CLIENT_TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/;
@@ -82,6 +82,20 @@ export async function getRdmsStatus(user: ActingUser): Promise<RdmsStatus | null
     console.error("Quality Gate RDMS status failed", e);
     return null;
   }
+}
+
+/** The latest AI accuracy runs on the synthetic test set, newest first (without their cases). */
+export function listAccuracyRuns(user: ActingUser): Promise<AccuracyRun[]> {
+  return qgJson<AccuracyRun[]>("/api/accuracy/runs", user);
+}
+
+/** One accuracy run with its cases; null for an unknown id. */
+export async function getAccuracyRun(user: ActingUser, id: string): Promise<AccuracyRun | null> {
+  if (!/^[0-9a-f]{32}$/.test(id)) return null;
+  const res = await qgCall(`/api/accuracy/runs/${id}`, user);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new EngineError(res.status, await qgDetail(res));
+  return (await res.json()) as AccuracyRun;
 }
 
 export function getMetrics(user: ActingUser): Promise<QgMetrics> {

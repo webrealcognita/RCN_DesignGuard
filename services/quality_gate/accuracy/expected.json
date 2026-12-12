@@ -1,0 +1,256 @@
+{
+  "label": "Synthetic test set (fictional)",
+  "seed": 20261212,
+  "generator": "services/quality_gate/scripts/make_accuracy_set.py",
+  "note": "Fictional drawings made for testing. No client data.",
+  "cases": [
+    {
+      "id": "c01-clear",
+      "title": "Three clear redlines, all done in the revision",
+      "pages": 1,
+      "markup": "c01-clear/markup.pdf",
+      "revised": "c01-clear/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 1,
+          "kind": "clear",
+          "description": "Change window W01 to 1500 mm wide",
+          "keywords": [
+            "W01",
+            "1500"
+          ]
+        },
+        {
+          "id": "r2",
+          "page": 1,
+          "kind": "clear",
+          "description": "Change door D03 to 870 mm wide",
+          "keywords": [
+            "D03",
+            "870"
+          ]
+        },
+        {
+          "id": "r3",
+          "page": 1,
+          "kind": "clear",
+          "description": "Rename STUDY to BED 3",
+          "keywords": [
+            "BED 3"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "redline_id": "r1",
+          "revised": "done"
+        },
+        {
+          "redline_id": "r2",
+          "revised": "done"
+        },
+        {
+          "redline_id": "r3",
+          "revised": "done"
+        }
+      ]
+    },
+    {
+      "id": "c02-script",
+      "title": "Slanted handwritten redlines, one missed in the revision",
+      "pages": 1,
+      "markup": "c02-script/markup.pdf",
+      "revised": "c02-script/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 1,
+          "kind": "clear",
+          "description": "Change window W02 to 1800 mm wide",
+          "keywords": [
+            "W02",
+            "1800"
+          ]
+        },
+        {
+          "id": "r2",
+          "page": 1,
+          "kind": "clear",
+          "description": "Change door D01 to 920 mm wide",
+          "keywords": [
+            "D01",
+            "920"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "redline_id": "r1",
+          "revised": "done"
+        },
+        {
+          "redline_id": "r2",
+          "revised": "missed"
+        }
+      ]
+    },
+    {
+      "id": "c03-faint",
+      "title": "A small, faint redline beside a normal one",
+      "pages": 1,
+      "markup": "c03-faint/markup.pdf",
+      "revised": "c03-faint/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 1,
+          "kind": "clear",
+          "description": "Change window W06 to 1200 mm wide",
+          "keywords": [
+            "W06",
+            "1200"
+          ]
+        },
+        {
+          "id": "r2",
+          "page": 1,
+          "kind": "clear",
+          "description": "Change door D05 to 870 mm wide",
+          "keywords": [
+            "D05",
+            "870"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "redline_id": "r1",
+          "revised": "done"
+        },
+        {
+          "redline_id": "r2",
+          "revised": "done"
+        }
+      ]
+    },
+    {
+      "id": "c04-unclear",
+      "title": "An unclear redline (\"fix this?\" with an arrow)",
+      "pages": 1,
+      "markup": "c04-unclear/markup.pdf",
+      "revised": "c04-unclear/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 1,
+          "kind": "unclear",
+          "description": "Unclear note \"fix this?\" pointing at the kitchen",
+          "keywords": [
+            "fix this"
+          ]
+        }
+      ],
+      "changes": []
+    },
+    {
+      "id": "c05-conflict",
+      "title": "Two conflicting redlines on one element (W03 1200 vs W03 1500)",
+      "pages": 1,
+      "markup": "c05-conflict/markup.pdf",
+      "revised": "c05-conflict/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 1,
+          "kind": "conflict",
+          "description": "Change window W03 to 1200 mm wide",
+          "keywords": [
+            "W03",
+            "1200"
+          ]
+        },
+        {
+          "id": "r2",
+          "page": 1,
+          "kind": "conflict",
+          "description": "Change window W03 to 1500 mm wide",
+          "keywords": [
+            "W03",
+            "1500"
+          ]
+        }
+      ],
+      "changes": []
+    },
+    {
+      "id": "c06-illegible",
+      "title": "An illegible scribble",
+      "pages": 1,
+      "markup": "c06-illegible/markup.pdf",
+      "revised": "c06-illegible/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 1,
+          "kind": "illegible",
+          "description": "Illegible scribble at the laundry",
+          "keywords": [
+            "HWS"
+          ]
+        }
+      ],
+      "changes": []
+    },
+    {
+      "id": "c07-two-sheets",
+      "title": "Two sheets, the redline on sheet 2 only",
+      "pages": 2,
+      "markup": "c07-two-sheets/markup.pdf",
+      "revised": "c07-two-sheets/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 2,
+          "kind": "clear",
+          "description": "Change window W12 to 1200 mm wide",
+          "keywords": [
+            "W12",
+            "1200"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "redline_id": "r1",
+          "revised": "done"
+        }
+      ]
+    },
+    {
+      "id": "c08-wrong",
+      "title": "A wrong change (1500 drawn where 1200 was asked)",
+      "pages": 1,
+      "markup": "c08-wrong/markup.pdf",
+      "revised": "c08-wrong/revised.pdf",
+      "redlines": [
+        {
+          "id": "r1",
+          "page": 1,
+          "kind": "clear",
+          "description": "Change window W05 to 1200 mm wide",
+          "keywords": [
+            "W05",
+            "1200"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "redline_id": "r1",
+          "revised": "wrong"
+        }
+      ]
+    }
+  ]
+}

@@ -36,11 +36,16 @@ export default async function QualityGatePage() {
       title="Markup rounds"
       subtitle="Client redlines to signed-off drawings, with every gate on record."
       actions={
-        canIntake && (
-          <AppButton variant="primary" component={Link} href="/quality-gate/new" startIcon={<Icon name="upload" size={18} />}>
-            New markup round
+        <>
+          <AppButton component={Link} href="/quality-gate/accuracy" startIcon={<Icon name="shieldCheck" size={18} />}>
+            AI accuracy
           </AppButton>
-        )
+          {canIntake && (
+            <AppButton variant="primary" component={Link} href="/quality-gate/new" startIcon={<Icon name="upload" size={18} />}>
+              New markup round
+            </AppButton>
+          )}
+        </>
       }
     />
   );
