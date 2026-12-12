@@ -1,7 +1,10 @@
+import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
 import { signInAs } from "./helpers";
 
+const SHOTS = "test-results/screens/quality-gate";
 const SAMPLES = path.resolve(__dirname, "../../../services/quality_gate/samples");
 const MARKUP = path.join(SAMPLES, "original_markup_DEMO.pdf");
 const REVISED = path.join(SAMPLES, "revised_DEMO.pdf");
@@ -128,6 +131,96 @@ test("a drafter cannot open a round that is still with intake", async ({ page })
   await switchUser(page, "drafter@rcn.test");
   await page.goto(roundUrl);
   await expect(page.getByText("Markup round not found")).toBeVisible();
+});
+
+/** AI is off in e2e, so a finished accuracy run (the synthetic figures' source) is put in the engine's table. */
+async function insertFinishedAccuracyRun(): Promise<void> {
+  const totals = {
+    redlines: 13, captured: 11, flagged: 2, silent_misses: 0, handled: 13, capture_rate: 1, changes: 9, to_catch: 2,
+    caught: 2, false_passes: 0, false_alarms: 1, unsure: 1, confirmed: 5, catch_rate: 1, errors: 0, steps: 18,
+    read_seconds: 90, check_seconds: 150, wall_seconds: 2000, complete: true, gate_met: true,
+  };
+  const db = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL });
+  await db.connect();
+  try {
+    await db.query(
+      `INSERT INTO quality_gate.accuracy_runs (id, status, total, done, provider, model, totals, started_by, started_at, ended_at)
+       VALUES ($1, 'DONE', 18, 18, 'local', 'qwen3-vl:4b-instruct', $2, 'Quinn QA Reviewer (training)', now() - interval '1 hour', now())
+       ON CONFLICT (id) DO UPDATE SET ended_at = now()`,
+      ["cd".repeat(16), JSON.stringify(totals)],
+    );
+  } finally {
+    await db.end();
+  }
+}
+
+test("pilot measures: a follow-up round counts, a Team Leader sets a target, QA/QC reads", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Intake opens a round that follows up changes the client says were missed.
+  await signInAs(page, "intake@rcn.test");
+  await page.goto("/quality-gate/new?job=A1-0002-26");
+  await page.getByLabel("Client email").fill("client@example.com");
+  await page.getByLabel("Client markup files").setInputFiles(MARKUP);
+  await page.getByLabel("Follows up changes the client says we missed").check();
+  await page.getByRole("button", { name: "Open markup round" }).click();
+  await page.waitForURL(/\/quality-gate\/rounds\/[0-9a-f]{32}$/);
+  await expect(main(page).getByText("Changes the client says we missed")).toBeVisible();
+  await insertFinishedAccuracyRun();
+
+  // The Team Leader opens the measures from the Quality Gate home.
+  await switchUser(page, "manager@rcn.test");
+  await page.goto("/quality-gate");
+  await main(page).getByRole("link", { name: "Pilot measures" }).click();
+  await expect(page).toHaveURL(/\/quality-gate\/measures$/);
+  await expect(main(page).getByRole("heading", { name: "Pilot measures" })).toBeVisible();
+  const table = main(page).getByRole("region", { name: "Pilot measures" });
+  const row = (name: string) => table.getByRole("row").filter({ has: page.getByText(name, { exact: true }) });
+  await expect(row("No silent misses")).toContainText("0 of 13 scored redlines");
+  await expect(row("No silent misses")).toContainText("Met");
+  await expect(row("No silent misses")).toContainText("Synthetic test set");
+  // AI is off in e2e: no AI suggestions or instructions, so these have no data (never 0% or 100%).
+  for (const name of ["Redline capture (live)", "Task accuracy", "False alarms (live)"]) {
+    await expect(row(name)).toContainText("No data yet");
+    await expect(row(name)).toContainText("Pilot rounds");
+  }
+  await expect(row("Rework after issue")).toContainText("follow-up round");
+  await expect(row("Redline capture")).toContainText("To agree");
+
+  // A target: words or one number; a number gives Met / Not met.
+  await main(page).getByRole("button", { name: "Edit target: Redline capture", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Target").fill("about 90%");
+  await dialog.getByRole("button", { name: "Save target" }).click();
+  await expect(dialog.getByText(/Write one number such as 90% \(higher is better\)/)).toBeVisible();
+  await dialog.getByLabel("Target").fill("90%");
+  await dialog.getByRole("button", { name: "Save target" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row("Redline capture")).toContainText("Set by Morgan Manager (training)");
+  await expect(row("Redline capture")).toContainText("Met");
+
+  // Filters: the period goes in the address.
+  await main(page).getByRole("combobox", { name: /^Period/ }).click();
+  await page.getByRole("option", { name: "Last 30 days" }).click();
+  await expect(page).toHaveURL(/\/quality-gate\/measures\?days=30$/);
+  await expect(row("No silent misses")).toContainText("Met");
+  await expect(main(page)).not.toHaveText(/\bcompliant\b/i);
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const [w, h] of [[1440, 1000], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}/measures-${w}.png`, fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // QA/QC reads the measures but does not set targets.
+  await switchUser(page, "qa@rcn.test");
+  await page.goto("/quality-gate/measures");
+  await expect(row("Redline capture")).toContainText("90%");
+  await expect(main(page).getByRole("button", { name: /^Edit target/ })).toHaveCount(0);
+  await expect(main(page).getByText("A Team Leader sets targets.")).toBeVisible();
+  const put = await page.request.put("/api/quality-gate/measures/targets/redline_capture", { data: { target: "50%" } });
+  expect(put.status()).toBe(403);
 });
 
 test("a malformed approval link shows the invalid-link page without sign-in", async ({ page }) => {

@@ -2,11 +2,13 @@
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import { useEffect, useState } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
-import { showPlan } from "@/lib/qgAi";
+import { aiInstruction, showPlan } from "@/lib/qgAi";
 import { ago, elapsed } from "@/lib/qgFormat";
 import type { QgTask } from "@/lib/qgTypes";
 import ActionDialog from "./ActionDialog";
@@ -33,6 +35,7 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
   const [text, setText] = useState("");
   const [source, setSource] = useState("");
   const [note, setNote] = useState("");
+  const [rewrite, setRewrite] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const mine = round.time_entries.find((e) => !e.stopped_at && e.user_id === userId);
   useEffect(() => {
@@ -52,11 +55,13 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
       setSource("");
     } else if (d?.kind === "done") {
       setNote("");
+      setRewrite(false);
     }
     setDialog(d);
   };
   const close = () => setDialog(null);
   const done = round.tasks.filter((t) => t.done).length;
+  const instruction = dialog?.kind === "done" ? aiInstruction(round, dialog.task.id) : undefined;
   const pageNo = Number(page);
   const pageOk = Number.isInteger(pageNo) && pageNo >= 1 && pageNo <= 1000;
 
@@ -70,7 +75,8 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
     } else if (dialog.kind === "remove") {
       ok = await act.run(`tasks/${dialog.task.id}`, undefined, "DELETE");
     } else {
-      ok = await act.run(`tasks/${dialog.task.id}`, { done: true, note: note.trim() }, "PATCH");
+      const rated = instruction ? { ai_rewrite: rewrite } : {};
+      ok = await act.run(`tasks/${dialog.task.id}`, { done: true, note: note.trim(), ...rated }, "PATCH");
     }
     if (ok) close();
   };
@@ -141,6 +147,7 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
                   {t.done && (
                     <Box sx={{ fontSize: 12.5, color: "var(--pass)", fontWeight: 600, overflowWrap: "anywhere" }}>
                       Done{t.done_by ? ` by ${t.done_by}` : ""} · <span suppressHydrationWarning>{ago(t.done_at)}</span>{t.done_note ? ` — ${t.done_note}` : ""}
+                      {t.ai_rewrite && <Box component="span" sx={{ color: "var(--muted)", fontWeight: 500 }}> · the AI instruction needed rewriting</Box>}
                     </Box>
                   )}
                 </Box>
@@ -232,6 +239,16 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
       >
         <Field id="qg-done-note" label="Completion note" value={note} onChange={setNote} multiline minRows={3} maxLength={2000} required
           hint="What changed and where, so the Team Leader and QA/QC can check it (for example: Garage widened to 6.0 m on A-101 and A-201)." />
+        {instruction && (
+          <Box sx={{ display: "grid", gap: 0.5 }}>
+            <Box sx={{ fontSize: 12.5, color: "var(--muted)", overflowWrap: "anywhere" }}>AI instruction: {instruction.action}</Box>
+            <FormControlLabel
+              control={<Checkbox checked={rewrite} disabled={!!act.busy} onChange={(e) => setRewrite(e.target.checked)} />}
+              label="The AI instruction needed rewriting"
+              sx={{ m: 0, "& .MuiFormControlLabel-label": { fontSize: 14, color: "var(--text)" } }}
+            />
+          </Box>
+        )}
       </ActionDialog>
     </Box>
   );

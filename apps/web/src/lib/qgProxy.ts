@@ -56,6 +56,8 @@ export const QG_RULES: ProxyRule[] = [
   rule("GET", `kb/${ID}/history`, "qg.view"),
   rule("POST", `${R}/kb-from-check`, "qg.kb.edit"),
   rule("GET", "rule-packs", "qg.view"),
+  rule("GET", "measures", "qg.view"),
+  rule("PUT", "measures/targets/[a-z_]{3,40}", "qg.lead"),
 ];
 
 const KB_KINDS = new Set(["CLIENT_STANDARD", "REGIONAL_REQUIREMENT", "INTERNAL_PROCEDURE", "HISTORICAL_ERROR"]);
@@ -66,11 +68,16 @@ const error = (message: string, status: number) => NextResponse.json({ error: me
 
 /** Query parameters passed through to the engine; everything else is dropped. */
 export function engineQuery(enginePath: string, url: string): string {
-  if (enginePath !== "/api/rounds" && enginePath !== "/api/kb") return "";
+  if (enginePath !== "/api/rounds" && enginePath !== "/api/kb" && enginePath !== "/api/measures") return "";
   const q = new URL(url).searchParams;
   const out = new URLSearchParams();
   const status = q.get("status");
-  if (enginePath === "/api/kb") {
+  if (enginePath === "/api/measures") {
+    const days = q.get("days");
+    const client = q.get("client")?.trim();
+    if (days === "30" || days === "90") out.set("days", days);
+    if (client && client.length <= 150) out.set("client", client);
+  } else if (enginePath === "/api/kb") {
     const kind = q.get("kind");
     const client = q.get("client")?.trim();
     if (kind && KB_KINDS.has(kind)) out.set("kind", kind);

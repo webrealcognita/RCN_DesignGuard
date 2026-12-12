@@ -94,3 +94,20 @@ a DRAFT historical error with the job, round, check, cause and fix, never a pers
 | `POST /api/kb/{id}/review`, `POST /api/kb/{id}/retire` | `qg.kb.review` |
 | `POST /api/rounds/{rid}/kb-from-check` (`check_id` or `event_id`) | `qg.kb.edit` |
 | `GET /api/rule-packs` (installed files, read-only) | `qg.view` |
+
+## Pilot success measures
+
+The figures a drafting-team pilot is judged by (`app/measures.py`; web `/quality-gate/measures`). Each says its source:
+"synthetic test set" figures (No silent misses, Redline capture, QC catch rate, False alarms) come from the latest
+finished (DONE) accuracy run, whatever the period or client; "pilot rounds" figures (Redline capture (live), Task
+accuracy, False alarms (live), Turnaround, Rework after issue, Time capture) come from the rounds the viewer may see,
+filtered by period (30 / 90 days / all) and client (exact name). Two inputs feed them: the new-round checkbox "Follows
+up changes the client says we missed" (`rounds.follows_missed`) and, on the completion of a change that has an AI
+task plan instruction, "The AI instruction needed rewriting" (`tasks.ai_rewrite`; null without an instruction).
+Nothing to divide by reads "No data yet", never 0% or 100%. Targets (`measure_targets`) are "To agree" unless set
+(No silent misses: 0); only one plain number (rates in %, turnaround in days) gives Met / Not met.
+
+| Route | Permission |
+|---|---|
+| `GET /api/measures?days=30\|90&client=` | `qg.view` |
+| `PUT /api/measures/targets/{key}` (`{target}`; 404 unknown key, 422 bad target) | `qg.lead` |

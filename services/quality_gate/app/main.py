@@ -15,8 +15,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from . import (accuracy, ai, ai_client, ai_notes, ai_worker, db, documents, knowledge, rdms, reports, rounds,
-               service_auth)
+from . import (accuracy, ai, ai_client, ai_notes, ai_worker, db, documents, knowledge, measures, rdms, reports,
+               rounds, service_auth)
 from .config import VERSION
 from .identity import require, require_any
 
@@ -120,6 +120,7 @@ class RoundIn(BaseModel):
     rdms_job_id: str | None = Field(None, max_length=100)
     ai_consent: bool = False   # legacy: true means LOCAL
     ai_consent_scope: str | None = None
+    follows_missed: bool = False   # the round follows up changes the client says we missed (pilot measure)
     files: list[FileIn]
 
     @field_validator("job_ref")
@@ -171,6 +172,7 @@ class TaskPatch(BaseModel):
     page: int | None = Field(None, ge=1, le=1000)
     done: bool | None = None
     note: str | None = Field(None, max_length=2000)
+    ai_rewrite: bool | None = None   # with done: true, "The AI instruction needed rewriting"
 
     @field_validator("description")
     @classmethod
@@ -277,6 +279,10 @@ class KbEdit(KbIn):
 
 class KbAction(BaseModel):
     expected_version: int = Field(ge=1)
+
+
+class TargetIn(BaseModel):
+    target: str = Field(max_length=200)
 
 
 class KbFromRound(BaseModel):
@@ -594,6 +600,23 @@ def rule_packs(user=require("qg.view")):
 def metrics(user=require("qg.view")):
     with _tx() as conn:
         return rounds.metrics(conn, user)
+
+
+@app.get("/api/measures")
+def pilot_measures(days: int | None = Query(None), client: str | None = Query(None, max_length=150),
+                   user=require("qg.view")):
+    """Pilot success measures. `days` (30 or 90; none = all time) and `client` filter the pilot-round figures; the
+    synthetic test set figures always come from the latest finished accuracy run."""
+    if days is not None and days not in measures.PERIODS:
+        raise rounds.Invalid("Period: choose 30 or 90 days, or leave it out for all time.")
+    with _tx() as conn:
+        return measures.compute(conn, user, days, (client or "").strip() or None)
+
+
+@app.put("/api/measures/targets/{key}")
+def set_measure_target(key: str, body: TargetIn, user=require("qg.lead")):
+    with _tx() as conn:
+        return measures.set_target(conn, user, key, body.target)
 
 
 @app.delete("/api/jobs/{job_ref}/rounds")

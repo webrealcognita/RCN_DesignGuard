@@ -2,7 +2,8 @@ import "server-only";
 import { EngineError, ENGINE_TIMEOUT } from "@/lib/designguard";
 import { encodeActingUser, type ActingUser } from "@/lib/engine";
 import type {
-  AccuracyRun, AiStatus, KbEntry, KbHistoryItem, QgMetrics, RdmsStatus, RoundDetail, RoundSummary, RulePack,
+  AccuracyRun, AiStatus, KbEntry, KbHistoryItem, PilotMeasures, QgMetrics, RdmsStatus, RoundDetail, RoundSummary,
+  RulePack,
 } from "@/lib/qgTypes";
 
 /** Client approval link token: `secrets.token_urlsafe(36)` = 48 URL-safe characters (some slack either side). */
@@ -122,6 +123,15 @@ export function listRulePacks(user: ActingUser): Promise<RulePack[]> {
 
 export function getMetrics(user: ActingUser): Promise<QgMetrics> {
   return qgJson<QgMetrics>("/api/metrics", user);
+}
+
+/** Pilot success measures for a period (30 or 90 days; null = all time) and optionally one client. */
+export function getMeasures(user: ActingUser, days: number | null, client: string | null): Promise<PilotMeasures> {
+  const q = new URLSearchParams();
+  if (days) q.set("days", String(days));
+  if (client) q.set("client", client);
+  const s = q.toString();
+  return qgJson<PilotMeasures>(`/api/measures${s ? `?${s}` : ""}`, user);
 }
 
 /** Delete a job's markup rounds before the job goes; returns the stored file keys the engine knew about. */

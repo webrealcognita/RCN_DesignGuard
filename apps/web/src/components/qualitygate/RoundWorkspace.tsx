@@ -159,6 +159,7 @@ export default function RoundWorkspace({
               { label: "RDMS job id", value: round.rdms_job_id ?? "Not set" },
               { label: "AI consent", value: scopeLabel(round.ai_consent_scope) },
               { label: "Checks", value: round.scan_mode === "RULES_AND_AI" ? "Rules + AI suggestions (decided by people)" : "Rule-based" },
+              ...(round.follows_missed ? [{ label: "Follow-up", value: "Changes the client says we missed" }] : []),
             ]}
           />
         </Box>

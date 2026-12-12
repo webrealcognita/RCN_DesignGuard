@@ -235,14 +235,15 @@ def create(conn, user: dict | None, body: dict) -> str:
     rid, now = _new_id(), _now()
     uid, name = _who(user)
     scope = body.get("ai_consent_scope") or ("LOCAL" if body.get("ai_consent") else "NONE")
+    follows = bool(body.get("follows_missed"))
     conn.execute(R.insert().values(
         id=rid, job_ref=job_ref, round_no=(last or 0) + 1, client=body["client"], job_name=body["job_name"],
         region=body["region"], client_email=body["client_email"], rdms_job_id=body.get("rdms_job_id") or None,
-        due_date=body.get("due_date"), status="INTAKE_REVIEW", ai_consent_scope=scope,
+        due_date=body.get("due_date"), status="INTAKE_REVIEW", ai_consent_scope=scope, follows_missed=follows,
         reconciled=False, scan_mode="RULES_ONLY", created_by=name, created_by_id=uid, created_at=now, updated_at=now))
     _insert_docs(conn, rid, "ORIGINAL", prepared, user)
     _event(conn, rid, user, "round_created", files=[p["filename"] for p in prepared],
-           ai_consent_scope=scope)
+           ai_consent_scope=scope, follows_missed=follows)
     return rid
 
 
@@ -302,7 +303,7 @@ def update_task(conn, user: dict | None, rid: str, tid: str, body: dict) -> None
 
 
 def _edit_task(conn, user, rid: str, task: dict, body: dict) -> None:
-    if body.get("done") is not None or body.get("note") is not None:
+    if any(body.get(k) is not None for k in ("done", "note", "ai_rewrite")):
         raise Conflict("Changes can be ticked off only while drafting is in progress.")
     values = {k: body[k] for k in ("description", "page") if body.get(k) is not None}
     if "description" in values:
@@ -315,7 +316,20 @@ def _edit_task(conn, user, rid: str, task: dict, body: dict) -> None:
     _event(conn, rid, user, "task_updated", task_id=task["id"], seq=task["seq"], **values)
 
 
+NO_AI_INSTRUCTION = "This change has no AI instruction to rate."
+
+
+def _ai_planned(conn, rid: str, tid: str) -> bool:
+    """True when the round's AI task plan (current or out of date) has an instruction for this change."""
+    payload = conn.execute(sa.select(db.ai_notes.c.payload).where(db.ai_notes.c.round_id == rid,
+                                                                  db.ai_notes.c.kind == "PLAN")).scalar()
+    plans = payload.get("tasks") if isinstance(payload, dict) else None
+    return any(isinstance(p, dict) and p.get("task_id") == tid for p in plans or [])
+
+
 def _tick_task(conn, user, rid: str, task: dict, body: dict) -> None:
+    """Done: the completion note, and for a change with an AI instruction whether it needed rewriting (pilot measure
+    "Task accuracy"; None for a change without one). Reopen clears all of it."""
     if body.get("description") is not None or body.get("page") is not None:
         raise Conflict("The change list is locked once the client has approved it.")
     if body.get("done") is None:
@@ -324,14 +338,17 @@ def _tick_task(conn, user, rid: str, task: dict, body: dict) -> None:
     if body["done"]:
         if _open_entries(conn, task_id=task["id"]):
             raise Conflict("Stop the timer on this change before ticking it off.")
+        planned = _ai_planned(conn, rid, task["id"])
+        if body.get("ai_rewrite") and not planned:
+            raise Conflict(NO_AI_INSTRUCTION)
         values = {"done": True, "done_note": (body.get("note") or "").strip() or None, "done_by": name,
-                  "done_at": _now()}
+                  "done_at": _now(), "ai_rewrite": bool(body.get("ai_rewrite")) if planned else None}
     else:
-        values = {"done": False, "done_note": None, "done_by": None, "done_at": None}
+        values = {"done": False, "done_note": None, "done_by": None, "done_at": None, "ai_rewrite": None}
     conn.execute(T.update().where(T.c.id == task["id"]).values(**values))
     _update(conn, rid)
     _event(conn, rid, user, "task_done" if body["done"] else "task_reopened", task_id=task["id"], seq=task["seq"],
-           note=values["done_note"])
+           note=values["done_note"], ai_rewrite=values["ai_rewrite"])
 
 
 def delete_task(conn, user: dict | None, rid: str, tid: str) -> None:
@@ -764,7 +781,7 @@ def detail(conn, user: dict | None, rid: str) -> dict:
         "client_email": rnd["client_email"], "rdms_job_id": rnd["rdms_job_id"], "ai_consent_scope": rnd["ai_consent_scope"],
         "scan_mode": rnd["scan_mode"], "scanned_at": _iso(rnd["scanned_at"]), "reconciled": rnd["reconciled"],
         "scan_note": SCAN_NOTE if rnd["scanned_at"] else None,
-        "created_by": rnd["created_by"], "closed_at": _iso(rnd["closed_at"]),
+        "created_by": rnd["created_by"], "closed_at": _iso(rnd["closed_at"]), "follows_missed": rnd["follows_missed"],
         "approval_expires_at": _iso(rnd["token_expires_at"]) if rnd["status"] == "AWAITING_CLIENT_APPROVAL" else None,
         "client_decided_at": _iso(rnd["client_decided_at"]), "client_comment": rnd["client_comment"],
         "minutes_total": sum(e["minutes"] or 0 for e in entries),
@@ -803,7 +820,7 @@ def _task_out(t: dict, entries: list[dict], uid: str | None) -> dict:
     return {"id": t["id"], "seq": t["seq"], "source": t["source"], "source_file": t["source_file"],
             "page": t["page"], "description": t["description"], "evidence": t["evidence"],
             "confidence": t["confidence"], "done": t["done"], "done_note": t["done_note"], "done_by": t["done_by"],
-            "done_at": _iso(t["done_at"]), "running": bool(running),
+            "done_at": _iso(t["done_at"]), "ai_rewrite": t["ai_rewrite"], "running": bool(running),
             "running_since": _iso(min(e["started_at"] for e in running)) if running else None,
             "running_mine": any(e["user_id"] == uid for e in running),
             "minutes": sum(e["minutes"] or 0 for e in mine)}

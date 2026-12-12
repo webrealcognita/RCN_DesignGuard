@@ -50,6 +50,8 @@ const rows: [string, string, string, ProxyRule["kind"]][] = [
   ["GET", `kb/${ID}/history`, "qg.view", "json"],
   ["POST", `rounds/${ID}/kb-from-check`, "qg.kb.edit", "json"],
   ["GET", "rule-packs", "qg.view", "json"],
+  ["GET", "measures", "qg.view", "json"],
+  ["PUT", "measures/targets/redline_capture", "qg.lead", "json"],
 ];
 
 test.each(rows)("allow-list row %s %s", (method, p, perm, kind) => {
@@ -90,6 +92,22 @@ test("knowledge filters pass through only when they are known values", () => {
   expect(engineQuery("/api/kb", "http://x/?kind=REGULATION&status=CLOSED")).toBe("");
   expect(engineQuery("/api/kb", `http://x/?client=${"x".repeat(151)}`)).toBe("");
   expect(engineQuery(`/api/kb/${ID}`, "http://x/?kind=HISTORICAL_ERROR")).toBe("");
+});
+
+test("pilot measures: read with qg.view, targets set with qg.lead, only key-shaped targets", () => {
+  expect(matchRule(QG_RULES, "POST", ["measures"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "GET", ["measures", "targets", "turnaround"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "DELETE", ["measures", "targets", "turnaround"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "PUT", ["measures", "targets", "..", "x"])).toBe("not_found");
+  expect(matchRule(QG_RULES, "PUT", ["measures", "targets", "Turnaround"])).toBe("not_found");
+  expect(matchRule(QG_RULES, "PUT", ["measures", "targets"])).toBe("not_found");
+});
+
+test("measures filters pass through only when they are known values", () => {
+  expect(engineQuery("/api/measures", "http://x/?days=30&client=%20Demo%20Homes%20&evil=1")).toBe("?days=30&client=Demo+Homes");
+  expect(engineQuery("/api/measures", "http://x/?days=90")).toBe("?days=90");
+  expect(engineQuery("/api/measures", `http://x/?days=7&client=${"x".repeat(151)}`)).toBe("");
+  expect(engineQuery("/api/measures/targets/turnaround", "http://x/?days=30")).toBe("");
 });
 
 test("AI routes need the right method", () => {

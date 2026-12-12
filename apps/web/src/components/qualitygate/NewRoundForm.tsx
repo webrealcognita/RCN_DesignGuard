@@ -33,6 +33,7 @@ export default function NewRoundForm({ jobs, initialJob, aiStatus }: { jobs: Job
   const [rdmsId, setRdmsId] = useState("");
   const [local, setLocal] = useState(false);
   const [external, setExternal] = useState(false);
+  const [followUp, setFollowUp] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,6 +67,7 @@ export default function NewRoundForm({ jobs, initialJob, aiStatus }: { jobs: Job
     form.set("due_date", due);
     form.set("rdms_job_id", rdmsId.trim());
     form.set("ai_consent_scope", external ? "EXTERNAL" : local ? "LOCAL" : "NONE");
+    form.set("follows_missed", followUp ? "true" : "false");
     for (const f of files) form.append("files", f);
     setBusy(true);
     try {
@@ -114,6 +116,11 @@ export default function NewRoundForm({ jobs, initialJob, aiStatus }: { jobs: Job
             </Box>
             <Field id="qg-rdms" label="RDMS job id" value={rdmsId} onChange={setRdmsId} disabled={busy} maxLength={60}
               hint="Optional. Drafting time is queued for RDMS against this id." />
+            <FormControlLabel
+              control={<Checkbox checked={followUp} disabled={busy} onChange={(e) => setFollowUp(e.target.checked)} />}
+              label="Follows up changes the client says we missed"
+              sx={labelSx}
+            />
           </Box>
         </SectionCard>
 

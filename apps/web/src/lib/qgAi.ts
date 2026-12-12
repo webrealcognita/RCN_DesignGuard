@@ -114,6 +114,10 @@ export const handoverControls = (r: NoteRound, perms: string[]): NoteControls =>
 export const showPlan = (r: Pick<NoteRound, "status" | "ai">): boolean =>
   PLAN_STATUSES.includes(r.status) || !!r.ai.notes.plan || !!r.ai.runs.plan;
 
+/** The AI task plan's instruction for a change (current or out of date), or undefined when it has none. */
+export const aiInstruction = (r: Pick<NoteRound, "ai">, taskId: string): PlanTask | undefined =>
+  r.ai.notes.plan?.payload.tasks.find((t) => t.task_id === taskId);
+
 /** The handover panel shows at Team Leader review, and later whenever a handover or a handover run exists. */
 export const showHandover = (r: Pick<NoteRound, "status" | "ai">): boolean =>
   r.status === "READY_FOR_LEAD" || !!r.ai.notes.handover || !!r.ai.runs.handover;

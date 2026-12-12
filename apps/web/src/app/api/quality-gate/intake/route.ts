@@ -54,6 +54,7 @@ export async function POST(req: Request) {
       due_date: dueDate || null,
       rdms_job_id: text(form, "rdms_job_id") || null,
       ai_consent_scope: consentScope(text(form, "ai_consent_scope")),
+      follows_missed: text(form, "follows_missed") === "true",
       files: stored.map((f) => ({ key: f.key, filename: f.filename })),
     }), LONG_MS);
     await audit("qg.round.create", {

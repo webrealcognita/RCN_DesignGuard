@@ -50,6 +50,7 @@ rounds = sa.Table(
     sa.Column("created_at", TS, nullable=False),
     sa.Column("updated_at", TS, nullable=False),
     sa.Column("closed_at", TS, nullable=True),
+    sa.Column("follows_missed", sa.Boolean, nullable=False, server_default=sa.false()),  # client says changes were missed
     sa.UniqueConstraint("job_ref", "round_no", name="rounds_job_ref_round_no_key"),
 )
 
@@ -85,6 +86,7 @@ tasks = sa.Table(
     sa.Column("done_by", sa.Text, nullable=True),
     sa.Column("done_at", TS, nullable=True),
     sa.Column("created_at", TS, nullable=False),
+    sa.Column("ai_rewrite", sa.Boolean, nullable=True),   # done with an AI instruction: did it need rewriting?
 )
 
 checks = sa.Table(
@@ -283,8 +285,19 @@ kb_history = sa.Table(
     sa.Column("at", TS, nullable=False),
 )
 
+# Pilot success measures (measures.py): a target per measure key; no row = the default target.
+measure_targets = sa.Table(
+    "measure_targets", metadata,
+    sa.Column("key", sa.Text, primary_key=True),
+    sa.Column("target", sa.Text, nullable=False),
+    sa.Column("set_by", sa.Text, nullable=False),
+    sa.Column("set_by_id", sa.Text, nullable=True),
+    sa.Column("set_on", TS, nullable=False),
+)
+
 TABLES = ("rounds", "documents", "tasks", "checks", "time_entries", "events", "notifications", "rdms_sync",
-          "ai_runs", "ai_suggestions", "ai_notes", "accuracy_runs", "accuracy_results", "kb_entries", "kb_history")
+          "ai_runs", "ai_suggestions", "ai_notes", "accuracy_runs", "accuracy_results", "kb_entries", "kb_history",
+          "measure_targets")
 
 
 def normalise_url(url: str) -> str:

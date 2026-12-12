@@ -10,14 +10,14 @@ function round(over: Partial<RoundDetail> = {}): RoundDetail {
     status: "INTAKE_REVIEW", due_date: null, task_count: 0, done_count: 0, created_at: "", updated_at: "",
     client_email: "c@x.com", rdms_job_id: null, ai_consent_scope: "NONE",
     ai: { available: false, provider: null, model: null, location: null, reason: null, runs: { read: null, check: null, plan: null, handover: null }, suggestions: [], notes: { plan: null, handover: null } }, scan_mode: "RULES_ONLY", scanned_at: null,
-    reconciled: false, client_comment: null, documents: [], tasks: [], checks: [], notifications: [], time_entries: [], events: [],
+    reconciled: false, client_comment: null, follows_missed: false, documents: [], tasks: [], checks: [], notifications: [], time_entries: [], events: [],
     lead: null, qa: null, checklist: [], ...over,
   };
 }
 
 const task = (done: boolean) => ({
   id: "t", seq: 1, source: "scan" as const, source_file: "a.pdf", page: 1, description: "d", evidence: "e",
-  confidence: 0.9, done, done_note: null, done_by: null, done_at: null, running: false,
+  confidence: 0.9, done, done_note: null, done_by: null, done_at: null, ai_rewrite: null, running: false,
 });
 
 test("every status has a label and a stage", () => {

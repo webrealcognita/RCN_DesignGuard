@@ -134,6 +134,8 @@ export type QgTask = {
   done_note: string | null;
   done_by: string | null;
   done_at: string | null;
+  /** Done with an AI instruction: true when it needed rewriting; null without one (or while not done). */
+  ai_rewrite: boolean | null;
   running: boolean;
 };
 
@@ -214,6 +216,8 @@ export type RoundDetail = RoundSummary & {
   reconciled: boolean;
   /** The client's comment on their last decision (changes requested, or a note with the approval). */
   client_comment: string | null;
+  /** Opened to follow up changes the client says we missed (pilot measure "Rework after issue"). */
+  follows_missed: boolean;
   documents: QgDocument[];
   tasks: QgTask[];
   checks: QgCheck[];
@@ -394,4 +398,38 @@ export type RulePack = {
   approved: boolean;
   /** An `.example.json` file: never used. */
   example: boolean;
+};
+
+/** Pilot success measures (`GET /api/measures`). */
+export type MeasureStatus = "MET" | "NOT_MET" | "TO_AGREE" | "NO_DATA";
+export type MeasureSource = "synthetic test set" | "pilot rounds";
+
+export type PilotMeasure = {
+  key: string;
+  title: string;
+  source: MeasureSource;
+  unit: "count" | "rate" | "days";
+  better: "higher" | "lower";
+  /** How it is worked out, in one sentence. */
+  how: string;
+  /** A count, a rate (0..1, can pass 1 for rework) or days; null when there is no data. */
+  value: number | null;
+  n: number | null;
+  of: number | null;
+  /** "9 of 13 scored redlines"; null when there is nothing to show. */
+  detail: string | null;
+  target: string;
+  target_set_by: string | null;
+  target_set_on: string | null;
+  status: MeasureStatus;
+};
+
+export type PilotMeasures = {
+  days: number | null;
+  client: string | null;
+  since: string | null;
+  clients: string[];
+  /** The latest finished accuracy run the synthetic figures come from. */
+  accuracy_run: { id: string; ended_at: string; provider: string | null; model: string | null; gate_met: boolean } | null;
+  measures: PilotMeasure[];
 };
