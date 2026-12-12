@@ -6,6 +6,7 @@ import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import DesignGuardPanel from "@/components/designguard/DesignGuardPanel";
 import PageHeader from "@/components/PageHeader";
+import JobRoundsCard from "@/components/qualitygate/JobRoundsCard";
 import FactGrid from "@/components/ui/FactGrid";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
@@ -15,6 +16,8 @@ import { actingUser, designguardStatus } from "@/lib/engine";
 import { getJob } from "@/lib/jobs";
 import { jobRefFromParam } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
+import { listRounds } from "@/lib/qg";
+import type { RoundSummary } from "@/lib/qgTypes";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +74,15 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
     }
   }
   const related = !!job.revisionOf || job.revisions.length > 0;
+  const showQg = can(s, "qg.view");
+  let rounds: RoundSummary[] | null = null;
+  if (showQg) {
+    try {
+      rounds = await listRounds(actingUser(s), job.jobRef);
+    } catch (e) {
+      console.error("Quality Gate rounds load failed", e);
+    }
+  }
 
   return (
     <Box>
@@ -119,6 +131,8 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
             unavailable={!status.ok}
           />
         )}
+
+        {showQg && <JobRoundsCard jobRef={job.jobRef} rounds={rounds} canStart={can(s, "qg.intake")} />}
       </Box>
     </Box>
   );

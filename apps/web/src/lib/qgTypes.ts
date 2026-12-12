@@ -99,7 +99,7 @@ export type QgEvent = {
 };
 
 export type ChecklistItem = { key: string; label: string; done: boolean };
-export type SignOff = { by: string; at: string } | null;
+export type SignOff = { by: string; by_id: string | null; at: string; note: string | null } | null;
 
 export type RoundDetail = RoundSummary & {
   client_email: string;
@@ -108,6 +108,8 @@ export type RoundDetail = RoundSummary & {
   scan_mode: string;
   scanned_at: string | null;
   reconciled: boolean;
+  /** The client's comment on their last decision (changes requested, or a note with the approval). */
+  client_comment: string | null;
   documents: QgDocument[];
   tasks: QgTask[];
   checks: QgCheck[];
