@@ -1,0 +1,9 @@
+RCN AI QUALITY GATE v0.4 — LLM DEVELOPER PILOT
+
+1. Extract all files to a NEW folder on a Windows/Mac/Linux computer.
+2. Install Python 3.11 or newer. Windows: run_windows.bat. Mac/Linux: bash run_mac_linux.sh.
+3. Open http://127.0.0.1:8000 on the same computer. No key is needed for rules-only demo.
+4. For LLM mode: copy .env.example to .env, configure approved OPENAI_API_KEY and compatible RCN_AI_MODEL, then restart. Consent must be enabled on the synthetic job.
+5. Run python -m pytest -q in the installed environment. See README.md for full instructions.
+
+LOCAL TEST ONLY. No live model test, real SSO, production RDMS connector or statutory certification. Do not upload client files before approvals and IT security review. Use the complete current revision package for each new upload. The offline HTML from v0.3 has been removed to avoid confusion with this version.
