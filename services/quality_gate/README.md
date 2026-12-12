@@ -6,7 +6,7 @@ drafting → quality check → Team Leader → independent QA/QC → completion 
 store, the platform's sign-in and permissions. The web app (`apps/web`, `/quality-gate`) owns every screen; browsers
 never call this engine.
 
-No LLM is called. The scan is rules-only (PDF annotations and typed `REDLINE:` / `CHANGE REQUEST:` lines), so every
+AI is optional and goes through the AI gateway only (`QG_AI_GATEWAY_URL`, off by default): it suggests redlines and gives opinions on changes, and people decide. The base scan is rules-only (PDF annotations and typed `REDLINE:` / `CHANGE REQUEST:` lines), so every
 sheet must still be reconciled by hand. Nothing is emailed: messages are outbox previews that a person records as sent.
 Reports are documentation-control records, never a statutory certification.
 
