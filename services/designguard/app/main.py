@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 from . import activity, annotate, identity, engine, extraction, filestore, gate, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
-from .config import (BUILDING_CLASSES, BUILDING_TYPES, DATA_DIR, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
+from .config import (BUILDING_CLASSES, BUILDING_TYPES, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
                      STATIC_DIR, VERSION, ZONES)
 from .measures import DERIVED, MEASURES
 
@@ -983,17 +983,6 @@ def publish_guide(gid: str, body: ByIn, user=require("designguard.guide.publish"
     n = len(json.loads(path.read_text(encoding="utf-8"))["rules"])
     activity.record("guide_publish", f'Published {n} verified rule(s) from "{g["name"]}"', actor=actor(user))
     return g | {"published_rules": n}
-
-
-# ------------------------------------------------------------------ RCN AI Quality Gate (sister product, mounted at /qg)
-# Own package, SQLite store and data folder; shares this server and port. Mounted sub-apps skip lifespan, so init here.
-import os  # noqa: E402
-os.environ.setdefault("RCN_DATA_DIR", str(DATA_DIR.parent / "quality_gate"))
-os.environ.setdefault("RCN_BASE_URL", "http://127.0.0.1:8765/qg")
-from quality_gate import db as qg_db  # noqa: E402
-from quality_gate.main import app as qg_app  # noqa: E402
-qg_db.init()
-app.mount("/qg", qg_app)
 
 
 

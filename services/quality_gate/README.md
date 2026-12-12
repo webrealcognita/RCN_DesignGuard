@@ -1,0 +1,52 @@
+# RCN AI Quality Gate engine
+
+Takes a set of client markups ("markup round") through the gate: intake → client approval of the change list →
+drafting → quality check → Team Leader → independent QA/QC → completion message. Ported from Bill's v0.4 pilot
+(`docs/quality_gate/v04_reference/`, read-only) onto the platform: PostgreSQL schema `quality_gate`, the shared file
+store, the platform's sign-in and permissions. The web app (`apps/web`, `/quality-gate`) owns every screen; browsers
+never call this engine.
+
+No LLM is called. The scan is rules-only (PDF annotations and typed `REDLINE:` / `CHANGE REQUEST:` lines), so every
+sheet must still be reconciled by hand. Nothing is emailed: messages are outbox previews that a person records as sent.
+Reports are documentation-control records, never a statutory certification.
+
+## Run
+
+```
+docker compose up -d db          # from the repo root
+cd services/quality_gate
+pip install -r requirements-dev.txt
+python run.py                    # migrates, then serves http://127.0.0.1:8770 (--reload for dev)
+python -m pytest -q              # needs QG_TEST_DATABASE_URL (a database ending _test or _e2e)
+```
+
+## Settings (`.env`, git-ignored; see `.env.example`)
+
+| Key | Meaning |
+|---|---|
+| `QG_DATABASE_URL` | PostgreSQL URL (required) |
+| `QG_TEST_DATABASE_URL` | Test database; tests refuse a name not ending `_test`/`_e2e` and only empty `quality_gate.*` tables |
+| `QG_SERVICE_TOKEN` | Blank = standalone. Set (32+ chars, = web `ENGINE_SERVICE_TOKEN`) and `/api/*` needs `X-Service-Token` |
+| `QG_FILE_STORE` | Shared file store root (blank = `<repo>/data/files`); keys `jobs/<job_ref>/<id>` |
+| `QG_PUBLIC_BASE_URL` | Web address used in client approval links (default `http://127.0.0.1:3000`) |
+| `QG_HOST`, `QG_PORT` | Bind address (default `127.0.0.1`) and port (default `8770`) |
+
+## Workflow
+
+| Status | Next step (permission) |
+|---|---|
+| `INTAKE_REVIEW` | scan, edit the change register, request client approval (`qg.intake`) |
+| `AWAITING_CLIENT_APPROVAL` | client approves (→ drafting) or requests changes (→ intake) through the one-time link |
+| `APPROVED_FOR_DRAFTING` | start drafting (`qg.draft`) |
+| `IN_PROGRESS` | timers, tick changes off, upload revised files, run the quality check (`qg.draft`) |
+| `READY_FOR_LEAD` | Team Leader approves or returns (`qg.lead`); a FAIL check blocks approval |
+| `READY_FOR_QA` | QA/QC approves with evidence (12+ characters) for every REVIEW check, or returns (`qg.signoff`); must not be the Team Leader who approved |
+| `READY_TO_NOTIFY` | prepare the completion message, record it as sent (`qg.signoff` or `qg.lead`) |
+| `CLOSED` | done |
+
+Rounds before client approval are visible only with `qg.intake`, `qg.lead` or `qg.signoff` (others get 404).
+Approval links are `secrets.token_urlsafe(36)`, stored as SHA-256, valid 14 days and once. Notification bodies contain
+the approval link, so they are returned only on internal (acting-user) routes, never on `/api/client/*`.
+
+Rule packs: `rule_packs/<client>__<region>.json`; only `"approved": true` packs apply (see `rule_packs/README.md`).
+`samples/` holds synthetic demo files only.

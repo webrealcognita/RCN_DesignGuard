@@ -4,11 +4,11 @@ __pycache__/
 .pytest_cache/
 data/projects/*
 !data/projects/.gitkeep
+# local data of the retired /qg pilot copy (the engine now lives in services/quality_gate)
 data/quality_gate/
 data/guides/
 data/rules/
 data/reference/
 data/activity.jsonl
 reports/
-quality_gate/.env
 .env

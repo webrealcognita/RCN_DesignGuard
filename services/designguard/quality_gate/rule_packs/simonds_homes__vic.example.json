@@ -1,9 +1,0 @@
-{
-  "version": "DRAFT — not approved",
-  "approved": false,
-  "approved_by": "",
-  "text_checks": [
-    {"name": "Drawing revision identifier present", "required_pattern": "\\bREV(?:ISION)?\\s*[A-Z0-9]+\\b"},
-    {"name": "Master drawing identifier present", "required_pattern": "\\bMASTER\\s*(?:PLAN|DRAWING|ID)\\b"}
-  ]
-}

@@ -581,7 +581,7 @@ $("#signOut").onclick = () => {
 const PAGES = [
   ["Dashboard", "", "Overview, recent assessments and activity"], ["New assessment", "details", "Start a project and upload drawings"],
   ["Rule library", "rules", "Rules, clauses and validation status"], ["Actions", "actions", "Tracked actions and sign-off"],
-  ["Reports", "reports", "PDF and CSV reports"], ["Quality Gate", "qg", "Client redlines and change register"], ["Settings", "settings", "Access, roles and data"],
+  ["Reports", "reports", "PDF and CSV reports"], ["Settings", "settings", "Access, roles and data"],
 ];
 let SHITS = [], SACTIVE = 0;
 const hl = (text, q) => {
@@ -626,7 +626,6 @@ function pickSearch(i) {
   const h = SHITS[i]; if (!h) return;
   closeSearch(true); $("#search").blur();
   if (h.kind === "project") openProject(h.p.id);
-  else if (h.g[1] === "qg") location.href = "/qg/";
   else document.querySelector(h.g[1] ? `.nav[data-view="${h.g[1]}"]` : "#dashBtn").click();
 }
 $("#search").addEventListener("focus", openSearch);

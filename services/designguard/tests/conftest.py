@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from dotenv import dotenv_values
 
-# Standalone mode unless a test sets a token: quality_gate calls load_dotenv(), which would otherwise load a local .env token.
+# Standalone mode unless a test sets a token (a local .env token must never leak into tests).
 os.environ.setdefault("DG_SERVICE_TOKEN", "")
 _TMP = tempfile.mkdtemp(prefix="dg_test_")
 # Keep test runs out of the real activity log, guides, published rules and reference verification.
@@ -21,7 +21,7 @@ os.environ.setdefault("DG_REFERENCE_VERIFY_FILE", os.path.join(_TMP, "reference"
 os.environ.setdefault("DG_FILE_STORE", os.path.join(_TMP, "files"))
 
 # Engine tests need the compose db. Read only DG_TEST_DATABASE_URL from .env (no global load) and force it as DG_DATABASE_URL
-# before the app is imported, so quality_gate's load_dotenv() cannot point the tests at the real database.
+# before the app is imported, so nothing can point the tests at the real database.
 _TEST_DB_URL = os.environ.get("DG_TEST_DATABASE_URL") or dotenv_values(
     Path(__file__).resolve().parent.parent / ".env").get("DG_TEST_DATABASE_URL")
 if not _TEST_DB_URL:

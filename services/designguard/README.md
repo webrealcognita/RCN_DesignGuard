@@ -37,8 +37,8 @@ Answer-key template: [docs/DesignGuard_answer_key_template.xlsx](../../docs/Desi
 Score a filled-in key: `python scripts/accuracy.py <answer_key.xlsx> <drawings_folder>` → `reports/`.
 
 ## RCN AI Quality Gate
-Sister product (client redlines → change register → drafting → checks → Team Leader/QA sign-off), served by the same
-server at **http://127.0.0.1:8765/qg/**. Code in `quality_gate/`, data in `data/quality_gate/`, guide in `quality_gate/README.md`.
+Sister product (client redlines → change register → drafting → checks → Team Leader/QA sign-off). It is its own engine
+now: [`services/quality_gate`](../quality_gate/README.md) (port 8770), used through the web app at `/quality-gate`.
 
 ## Status meanings (core rule of the system)
 | Status | Meaning |
