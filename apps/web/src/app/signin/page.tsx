@@ -15,8 +15,6 @@ const points = [
   { d: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z M9 12l2 2 4-4", t: "Rules and releases are signed off by named reviewers." },
 ];
 
-const modules = ["DesignGuard", "AI Quality Gate"];
-
 const lightOnly = { display: "block", "[data-theme=dark] &": { display: "none" } };
 const darkOnly = { display: "none", "[data-theme=dark] &": { display: "block" } };
 
@@ -65,9 +63,6 @@ export default async function SignInPage({ searchParams }: { searchParams: { nex
         <Box><Logo width={180} /></Box>
         <Box sx={{ position: "relative", display: "grid", gap: 4, alignContent: "center", maxWidth: 560 }}>
           <Box sx={{ display: "grid", gap: "14px" }}>
-            <Typography sx={{ color: "var(--hero-eyebrow)", fontSize: 12.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase" }}>
-              Built for Australian residential builders
-            </Typography>
             <Typography
               component="h1"
               sx={{ fontSize: "clamp(30px, 3.1vw, 44px)", fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.08 }}
@@ -76,7 +71,7 @@ export default async function SignInPage({ searchParams }: { searchParams: { nex
               Every change{" "}
               <Box
                 component="em"
-                sx={{ fontStyle: "normal", background: "var(--grad)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
+                sx={{ fontStyle: "normal", whiteSpace: "nowrap", background: "var(--grad)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
               >
                 accounted for.
               </Box>
@@ -84,21 +79,6 @@ export default async function SignInPage({ searchParams }: { searchParams: { nex
             <Typography sx={{ color: "var(--hero-muted)", fontSize: 16, maxWidth: "48ch" }}>
               Planning checks against national, state, council, estate and builder rules, and every client redline tracked from markup to sign-off.
             </Typography>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px", mt: "4px" }}>
-              {modules.map((m) => (
-                <Box
-                  key={m}
-                  sx={{
-                    display: "inline-flex", alignItems: "center", gap: "8px", px: "12px", py: "5px", borderRadius: "999px",
-                    border: "1px solid var(--hero-border)", bgcolor: "color-mix(in srgb, var(--teal-soft) 55%, transparent)",
-                    fontSize: 13, fontWeight: 600, color: "var(--hero-text)",
-                  }}
-                >
-                  <Box component="span" aria-hidden sx={{ width: 7, height: 7, borderRadius: "50%", background: "var(--grad)" }} />
-                  {m}
-                </Box>
-              ))}
-            </Box>
           </Box>
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: "14px" }}>
             {points.map((p) => (
