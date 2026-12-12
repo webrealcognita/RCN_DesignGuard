@@ -156,26 +156,22 @@ test("DesignGuard walkthrough for the CEO", async ({ page, browser }) => {
   await hold(page, 2000);
   await shot(page, "04-findings-low");
 
-  // 5. VERIFY and REVIEW outcome chips. The demo pack has no VIC job with a REVIEW finding (only the WA drawings
-  // produce one, and they are not loaded as web jobs), so REVIEW is shown through its filter chip and its meaning.
+  // 5. VERIFY cards only (the demo pack has no VIC job with a REVIEW finding).
   await scrollTop(page);
   await hold(page, 1500);
   const chip = (name: RegExp) => main.getByRole("button", { name }).or(main.getByRole("tab", { name })).or(main.getByRole("radio", { name })).first();
-  await caption(page, "5 · VERIFY: the drawing cannot settle it, so a person decides");
+  await caption(page, "Missing or unclear values → VERIFY. It never guesses.");
   await glideClick(page, chip(/^VERIFY\s*\d+/));
   const verify = main.getByRole("article", { name: /: VERIFY$/ }).first();
   await expect(verify).toBeVisible();
   await verify.scrollIntoViewIfNeeded();
   await glideTo(page, verify);
-  await hold(page, 4500);
+  await hold(page, 6000);
   await shot(page, "05-verify");
-  await scrollTop(page);
-  await caption(page, "5 · REVIEW: a draft rule was breached, so it is never a hard fail");
-  await glideClick(page, chip(/^REVIEW\s*\d+/));
-  await hold(page, 3500);
-  await shot(page, "05-review");
-  await glideClick(page, chip(/^All\s*\d+/));
-  await hold(page, 1500);
+  await smoothScroll(page, 500, 2500);
+  await hold(page, 3000);
+  await glideClick(page, chip(/^All\s*\d+/).or(chip(/^All/)));
+  await hold(page, 500);
 
   // 6. Redline PDF (show the action only; the link opens in a new tab and is not followed) -------------------
   await page.goto(workspace(FAILING, "report"));
@@ -199,6 +195,16 @@ test("DesignGuard walkthrough for the CEO", async ({ page, browser }) => {
   await caption(page, "7 · Compliance guides: checked figure by figure");
   await hold(page, 3500);
   await shot(page, "07-guides");
+  await glideClick(page, main.getByRole("row", { name: /Armadale/ }).getByRole("link", { name: "Open" }).or(main.getByRole("row", { name: /Armadale/ }).getByRole("button", { name: "Open" })));
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("Armadale");
+  const dl = main.getByRole("button", { name: /Download report \(PDF\)/ }).or(main.getByRole("link", { name: /Download report \(PDF\)/ })).first();
+  await expect(dl).toBeVisible();
+  await main.getByRole("button", { name: /^All$/ }).click();
+  await caption(page, "7 · Each guide figure is checked; the report downloads as a PDF");
+  await hold(page, 3500);
+  await glideTo(page, dl);
+  await hold(page, 4000);
+  await shot(page, "07-guide-page");
   await page.goto("/designguard/state-guides");
   await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
   await caption(page, "7 · State guides: one printable guide per state, built from the rule library");
@@ -213,14 +219,19 @@ test("DesignGuard walkthrough for the CEO", async ({ page, browser }) => {
   await caption(page, "8 · Rule library: every rule is versioned and reviewed");
   await hold(page, 3500);
   await shot(page, "08-rules");
-  await page.goto("/designguard/rules/sample-city-council/SCC-H-01");
-  await expect(main.getByText("SCC-H-01", { exact: true })).toBeVisible();
-  await caption(page, "8 · One rule: status, clause, value, action; changes need a second reviewer");
-  await hold(page, 4000);
+  await page.goto("/designguard/rules/VIC/VIC-GRZ-H");
+  await expect(main.getByText("VIC-GRZ-H", { exact: true })).toBeVisible();
+  await caption(page, "8 · One rule: status, clause, value, corrective action and its source");
+  await hold(page, 4500);
   await shot(page, "08-rule-top");
-  await smoothScroll(page, 380, 2500);
+  await smoothScroll(page, 400, 2500);
   await hold(page, 3500);
   await shot(page, "08-rule-page");
+  await page.goto("/designguard/sources");
+  await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
+  await caption(page, "8 · Sources: the official documents behind the rules");
+  await hold(page, 5000);
+  await shot(page, "08-sources");
 
   // 9. Accuracy ------------------------------------------------------------------------------------------------
   await page.goto("/designguard/accuracy");
@@ -228,12 +239,15 @@ test("DesignGuard walkthrough for the CEO", async ({ page, browser }) => {
   const runAcc = main.getByRole("button", { name: "Run accuracy check" });
   if (await runAcc.isVisible().catch(() => false)) {
     await glideClick(page, runAcc);
+    await expect(main.getByRole("button", { name: /Running/ })).toBeHidden({ timeout: 240_000 });
     await expect(main.getByText("GATE MET")).toBeVisible({ timeout: 240_000 });
   }
   await expect(main.getByRole("group", { name: "False passes" })).toContainText("0");
   await caption(page, "9 · Accuracy gate: zero false passes");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await glideTo(page, main.getByRole("group", { name: "False passes" }));
-  await hold(page, 6000);
+  await shot(page, "09-accuracy-top");
+  await hold(page, 5500);
   await smoothScroll(page, 500, 2500);
   await hold(page, 2500);
   await shot(page, "09-accuracy");
