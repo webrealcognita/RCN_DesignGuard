@@ -5,10 +5,10 @@ Every job is logged in `calls` (no page content, only file hashes, counts, token
 """
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import db, providers, service_auth
+from . import db, jobs, providers, service_auth
 from .config import VERSION, settings
 
 app = FastAPI(title="AI gateway", version=VERSION)
@@ -48,3 +48,20 @@ def status():
         ready, reason = False, "The monthly AI spending cap has been reached."
     return {"provider": provider.name, "model": provider.model, "location": provider.location, "ready": ready,
             "reason": reason, "month_spend_usd": round(spend, 6), "cap_usd": s.cap_usd if provider.paid else None}
+
+
+def _job(fn, body, request: Request):
+    try:
+        return fn(body.model_dump(), request.state.acting_user)
+    except jobs.Refused as exc:
+        raise HTTPException(exc.status, exc.msg)
+
+
+@app.post("/api/jobs/read-redlines")
+def read_redlines(body: jobs.ReadRequest, request: Request):
+    return _job(jobs.read_redlines, body, request)
+
+
+@app.post("/api/jobs/check-change")
+def check_change(body: jobs.CheckRequest, request: Request):
+    return _job(jobs.check_change, body, request)

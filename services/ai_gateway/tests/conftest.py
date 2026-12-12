@@ -43,3 +43,43 @@ def client(monkeypatch):
     monkeypatch.delenv("AI_PROVIDER", raising=False)
     import app.main
     return TestClient(app.main.app)
+
+
+SAMPLE_PDF = Path(__file__).resolve().parents[2] / "quality_gate" / "samples" / "original_markup_DEMO.pdf"
+SAMPLE_KEY = "jobs/D1-2026-01/0123abcd"
+
+
+class FakeProvider:
+    """Stands in for a real provider: queue RunResults or exceptions; records (system, prompt, n_images)."""
+    name = "fake"
+    model = "fake-1"
+
+    def __init__(self, location="LOCAL", paid=False, ready=True, queue=None):
+        self.location, self.paid, self.ready = location, paid, ready
+        self.queue = list(queue or [])
+        self.calls = []
+
+    def status(self):
+        return (True, None) if self.ready else (False, "Fake not ready.")
+
+    def run(self, system, prompt, images, schema):
+        self.calls.append((system, prompt, len(images)))
+        item = self.queue.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+@pytest.fixture
+def fake_provider(monkeypatch, client):
+    """Install a FakeProvider where jobs.py looks it up; returns a factory."""
+    import shutil
+    dest = Path(os.environ["AI_FILE_STORE"]) / SAMPLE_KEY
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(SAMPLE_PDF, dest)
+
+    def install(**kw):
+        fake = FakeProvider(**kw)
+        monkeypatch.setattr("app.providers.get_provider", lambda s: fake)
+        return fake
+    return install

@@ -3,7 +3,7 @@ import io
 from pathlib import Path
 
 import pypdfium2 as pdfium
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg"}
 
@@ -30,6 +30,13 @@ def page_count(path: Path, filename: str) -> int:
 
 
 def render(path: Path, filename: str, page: int, long_edge: int) -> bytes:
+    try:
+        return _render(path, filename, page, long_edge)
+    except (pdfium.PdfiumError, UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
+        raise PageError(f"{filename} could not be read.") from exc
+
+
+def _render(path: Path, filename: str, page: int, long_edge: int) -> bytes:
     count = page_count(path, filename)
     if not 1 <= page <= count:
         raise PageError(f"{filename} has no page {page}.")
