@@ -43,6 +43,6 @@ def settings() -> Settings:
         claude_via=via if via in ("api", "bedrock") else "api",
         aws_region=os.environ.get("AWS_REGION") or None,
         cap_usd=_float("AI_MONTHLY_CAP_USD", 20.0),
-        price_in=_float("AI_PRICE_IN_PER_MTOK", 1.0),
-        price_out=_float("AI_PRICE_OUT_PER_MTOK", 5.0),
+        price_in=_float("AI_PRICE_IN_PER_MTOK", 0.10),
+        price_out=_float("AI_PRICE_OUT_PER_MTOK", 0.50),
     )

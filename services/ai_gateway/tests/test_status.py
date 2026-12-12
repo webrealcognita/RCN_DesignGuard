@@ -61,3 +61,11 @@ def test_covers():
     assert not covers("LOCAL", "EXTERNAL")
     assert not covers("NONE", "LOCAL")
     assert not covers(None, "LOCAL")
+
+
+def test_price_defaults_pinned(monkeypatch):
+    from app.config import settings
+    for name in ("AI_PRICE_IN_PER_MTOK", "AI_PRICE_OUT_PER_MTOK"):
+        monkeypatch.delenv(name, raising=False)
+    s = settings()
+    assert s.price_in == 0.10 and s.price_out == 0.50
