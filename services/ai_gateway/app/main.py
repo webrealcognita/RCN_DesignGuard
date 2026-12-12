@@ -65,3 +65,13 @@ def read_redlines(body: jobs.ReadRequest, request: Request):
 @app.post("/api/jobs/check-change")
 def check_change(body: jobs.CheckRequest, request: Request):
     return _job(jobs.check_change, body, request)
+
+
+@app.post("/api/jobs/plan-tasks")
+def plan_tasks(body: jobs.PlanRequest, request: Request):
+    return _job(jobs.plan_tasks, body, request)
+
+
+@app.post("/api/jobs/handover")
+def handover(body: jobs.HandoverRequest, request: Request):
+    return _job(jobs.handover, body, request)

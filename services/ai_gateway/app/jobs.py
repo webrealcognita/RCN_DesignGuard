@@ -1,12 +1,14 @@
-"""The two AI jobs: read redlines from a sheet, and check a change against original + revised sheets.
+"""The AI jobs: read redlines from a sheet, check a change against original + revised sheets, and the
+text-only plan-tasks and handover jobs.
 
 Guards run in a fixed order and every refusal or failure is logged in `calls` (hashes, counts, cost only).
 """
 import hashlib
+import json
 import time
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from . import consent, db, filestore, pages, prompts, providers, validate
 from .config import settings
@@ -48,6 +50,51 @@ class CheckRequest(_Base):
     change: Change
     original: FileRef
     revised: list[FileRef] = Field(min_length=1, max_length=2)
+
+
+class Context(BaseModel):
+    client: str = Field(max_length=200)
+    region: str = Field(max_length=200)
+
+
+class PlanTask(BaseModel):
+    id: str = Field(min_length=1, max_length=100)
+    seq: int = Field(ge=1)
+    page: int = Field(ge=1)
+    source_file: str | None = None
+    description: str = Field(min_length=1, max_length=2000)
+
+
+class PlanRequest(_Base):
+    context: Context
+    pack: dict
+    tasks: list[PlanTask] = Field(min_length=1, max_length=200)
+
+    @field_validator("pack")
+    @classmethod
+    def _pack_size(cls, v: dict) -> dict:
+        if len(json.dumps(v)) > 20000:
+            raise ValueError("pack is over 20000 characters")
+        return v
+
+
+class HandoverCheck(BaseModel):
+    ref: str = Field(min_length=1, max_length=10)
+    description: str = Field(max_length=2000)
+    result: str = Field(pattern="^(PASS|FAIL|REVIEW)$")
+    explanation: str = Field(max_length=2000)
+
+
+class HandoverRequest(_Base):
+    context: Context
+    checks: list[HandoverCheck] = Field(min_length=1, max_length=300)
+
+    @model_validator(mode="after")
+    def _unique_refs(self):
+        refs = [c.ref for c in self.checks]
+        if len(set(refs)) != len(refs):
+            raise ValueError("check refs must be unique")
+        return self
 
 
 def _log(body: dict, job: str, user: dict | None, p, outcome: str, started: float, *, pages_n=0, sha=(),
@@ -168,3 +215,32 @@ def check_change(body: dict, user: dict | None) -> dict:
                 "evidence": evidence, "first": short(first), "second": short(second)}
 
     return _run(b, "check-change", user, refs, calls)
+
+
+def plan_tasks(body: dict, user: dict | None) -> dict:
+    req = PlanRequest(**body)
+    b = req.model_dump()
+    ids = [t["id"] for t in b["tasks"]]
+
+    def calls(p, images, results):
+        r = p.run(prompts.SYSTEM, prompts.plan_prompt(b["context"], b["pack"], b["tasks"]), images,
+                  prompts.PLAN_SCHEMA)
+        results.append(r)
+        return {**validate.clean_plan(r.data, ids), "prompt_version": prompts.PROMPT_VERSION}
+
+    return _run(b, "plan-tasks", user, [], calls)
+
+
+def handover(body: dict, user: dict | None) -> dict:
+    req = HandoverRequest(**body)
+    b = req.model_dump()
+    refs = [c["ref"] for c in b["checks"]]
+    open_refs = [c["ref"] for c in b["checks"] if c["result"] != "PASS"]
+
+    def calls(p, images, results):
+        r = p.run(prompts.SYSTEM, prompts.handover_prompt(b["context"], b["checks"]), images,
+                  prompts.HANDOVER_SCHEMA)
+        results.append(r)
+        return {**validate.clean_handover(r.data, refs, open_refs), "prompt_version": prompts.PROMPT_VERSION}
+
+    return _run(b, "handover", user, [], calls)

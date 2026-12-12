@@ -1,4 +1,7 @@
 """Clean model output and combine the two independent checks. AI never raises a result to PASS alone."""
+import re
+
+from .providers import ProviderError
 
 RESULTS = ("PASS", "FAIL", "REVIEW")
 _RANK = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
@@ -48,3 +51,69 @@ def combine(first: dict, second: dict) -> str:
     if result == "PASS" and not (two_sided(first) and two_sided(second)):
         return "REVIEW"
     return result
+
+
+_COMPLIANT = re.compile(r"\bcompliant\b", re.I)
+RISKS = ("LOW", "MEDIUM", "HIGH")
+
+
+def _invalid(what: str) -> ProviderError:
+    return ProviderError(f"The AI's {what} was not valid, so it was not used.")
+
+
+def _say(v: object, cap: int, what: str) -> str:
+    """Trimmed model text; the word 'compliant' makes the whole answer invalid (never claim compliance)."""
+    t = _text(v, cap)
+    if _COMPLIANT.search(t):
+        raise _invalid(what)
+    return t
+
+
+def _list(v: object, what: str) -> list:
+    if not isinstance(v, list):
+        raise _invalid(what)
+    return v
+
+
+def clean_plan(data: object, ids: list[str]) -> dict:
+    """One plan per task id, exactly once; anything else is rejected whole."""
+    data = data if isinstance(data, dict) else {}
+    recs = _list(data.get("tasks"), "task plan")
+    if len(recs) != len(ids) or any(not isinstance(r, dict) for r in recs) \
+            or sorted(str(r.get("task_id")) for r in recs) != sorted(ids):
+        raise _invalid("task plan")
+    known, tasks = set(ids), []
+    for r in recs:
+        tid = r["task_id"]
+        action, acceptance = _say(r.get("action"), 1000, "task plan"), _say(r.get("acceptance"), 1000, "task plan")
+        if not action or not acceptance or r.get("risk") not in RISKS:
+            raise _invalid("task plan")
+        deps: list[str] = []
+        for d in _list(r.get("dependencies"), "task plan"):
+            if d not in known or d == tid:
+                raise _invalid("task plan")
+            if d not in deps:
+                deps.append(d)
+        tasks.append({"task_id": tid, "discipline": _say(r.get("discipline"), 60, "task plan"), "action": action,
+                      "acceptance": acceptance, "dependencies": deps,
+                      "clarification": _say(r.get("clarification"), 1000, "task plan"), "risk": r["risk"]})
+    qs = [_say(q, 500, "task plan") for q in _list(data.get("scope_questions"), "task plan")]
+    return {"tasks": tasks, "scope_questions": [q for q in qs if q][:20]}
+
+
+def clean_handover(data: object, refs: list[str], open_refs: list[str]) -> dict:
+    """Every FAIL/REVIEW ref must appear in `risks`; refs outside the supplied checks are rejected."""
+    data = data if isinstance(data, dict) else {}
+    summary = _say(data.get("summary"), 2000, "handover")
+    if not summary:
+        raise _invalid("handover")
+    risks: dict[str, str] = {}
+    for r in _list(data.get("risks"), "handover"):
+        if not isinstance(r, dict) or r.get("check_ref") not in refs:
+            raise _invalid("handover")
+        risks.setdefault(r["check_ref"], _say(r.get("action"), 1000, "handover"))
+    if not set(open_refs) <= set(risks):
+        raise _invalid("handover")
+    notes = [_say(h, 500, "handover") for h in _list(data.get("handover"), "handover")]
+    return {"summary": summary, "risks": [{"check_ref": k, "action": v} for k, v in risks.items()],
+            "handover": [n for n in notes if n][:20]}

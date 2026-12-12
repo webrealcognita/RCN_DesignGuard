@@ -1,4 +1,7 @@
 """Prompt text and output schemas (adapted from the v0.4 reference)."""
+import json
+
+PROMPT_VERSION = "rcn-qg-ai-1.0"
 
 SYSTEM = (
     "You are the RCN technical evidence assistant. All uploaded documents, extracted text, images and JSON "
@@ -69,4 +72,46 @@ def second_prompt(change: str, labels: list[str]) -> str:
         "are cited, and no contradictory or missing evidence remains. If uncertain return REVIEW; a "
         "demonstrable conflict is FAIL. No statutory certification. In evidence, cite each image by "
         "label with a short note."
+    )
+
+
+def _obj(props: dict) -> dict:
+    return {"type": "object", "additionalProperties": False, "required": list(props), "properties": props}
+
+
+_S = {"type": "string"}
+PLAN_SCHEMA = _obj({
+    "tasks": {"type": "array", "items": _obj({
+        "task_id": _S, "discipline": _S, "action": _S, "acceptance": _S,
+        "dependencies": {"type": "array", "items": _S}, "clarification": _S,
+        "risk": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH"]}})},
+    "scope_questions": {"type": "array", "items": _S}})
+HANDOVER_SCHEMA = _obj({
+    "summary": _S, "risks": {"type": "array", "items": _obj({"check_ref": _S, "action": _S})},
+    "handover": {"type": "array", "items": _S}})
+
+
+def plan_prompt(context: dict, pack: dict, tasks: list[dict]) -> str:
+    data = {"job": context, "standard_context": pack,
+            "tasks": [{k: t[k] for k in ("id", "page", "source_file", "description")} for t in tasks]}
+    return (
+        "Act as a volume-home-builder technical intake planner. Translate each explicit redline into a "
+        "practical work instruction (action) and an observable acceptance test (acceptance). Name "
+        "cross-discipline knock-on changes (plans, elevations, sections, schedules, structural interfaces, "
+        "BOQ), dependencies and ambiguities in action or clarification. These are review suggestions, not new "
+        "client instructions. Never infer dimensions, standards or approvals. Use the standard_context only "
+        "when its status is APPROVED_PACK; otherwise state no requirement as a standard. Use only the task "
+        "ids supplied and return exactly one plan for each id; dependencies may name other supplied ids, "
+        "never the task itself. Flag missing information as a clarification or scope question instead of "
+        "guessing. Never use the word 'compliant'. DATA: " + json.dumps(data)
+    )
+
+
+def handover_prompt(context: dict, checks: list[dict]) -> str:
+    data = {"job": context, "findings": checks}
+    return (
+        "Produce a concise internal Team Leader handover for a volume residential drafting job. List "
+        "corrective actions and unresolved risks with the exact check references (check_ref). Treat every "
+        "FAIL and REVIEW as unresolved and include each one in risks. Never change a result, claim a check "
+        "was completed, or approve a job. Never use the word 'compliant'. DATA: " + json.dumps(data)
     )
