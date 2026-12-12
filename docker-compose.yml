@@ -47,6 +47,9 @@ services:
       AI_CLAUDE_VIA: ${AI_CLAUDE_VIA:-api}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_MONTHLY_CAP_USD: ${AI_MONTHLY_CAP_USD:-20}
+      AI_PRICE_IN_PER_MTOK: ${AI_PRICE_IN_PER_MTOK:-0.10}
+      AI_PRICE_OUT_PER_MTOK: ${AI_PRICE_OUT_PER_MTOK:-0.50}
+      AWS_REGION: ${AWS_REGION:-}
     volumes:
       - files:/data/files:ro
     depends_on:
