@@ -11,6 +11,7 @@ import AppButton from "@/components/ui/AppButton";
 import FactGrid from "@/components/ui/FactGrid";
 import Icon from "@/components/ui/Icon";
 import { cardSx, CARD_PAD } from "@/components/ui/SectionCard";
+import { anyRunning, isRunning, scopeLabel } from "@/lib/qgAi";
 import { formatDate } from "@/lib/qgFormat";
 import { nextStep, readyToVerify, roundLabel, type QgAction } from "@/lib/qgSteps";
 import type { RoundDetail, RoundStatus } from "@/lib/qgTypes";
@@ -28,6 +29,7 @@ import RoundTabs, { type TabDef } from "./RoundTabs";
 import SignoffPanel from "./SignoffPanel";
 import TimePanel from "./TimePanel";
 import type { PanelProps } from "./types";
+import { useAiPolling } from "./useAiPolling";
 import { useRoundAction } from "./useRoundAction";
 
 const DEFAULT_TAB: Record<RoundStatus, string> = {
@@ -58,6 +60,8 @@ export default function RoundWorkspace({
   const [note, setNote] = useState("");
   const onRound = useCallback((r: RoundDetail) => setRound(r), []);
   const act = useRoundAction(round.id, onRound);
+  useAiPolling(round.id, anyRunning(round.ai), onRound);
+  const undecided = round.ai.suggestions.filter((s) => s.status === "PENDING").length;
   const step = nextStep(round, perms);
   const ready = readyToVerify(round);
   const panel: PanelProps = { round, perms, userId, userName, act };
@@ -148,7 +152,8 @@ export default function RoundWorkspace({
               { label: "Client email", value: <Box component="span" sx={{ overflowWrap: "anywhere" }}>{round.client_email}</Box> },
               { label: "Due date", value: formatDate(round.due_date) },
               { label: "RDMS job id", value: round.rdms_job_id ?? "Not set" },
-              { label: "Checks", value: round.scan_mode === "RULES_ONLY" ? "Rule-based (AI not connected)" : round.scan_mode },
+              { label: "AI consent", value: scopeLabel(round.ai_consent_scope) },
+              { label: "Checks", value: round.scan_mode === "RULES_AND_AI" ? "Rules + AI suggestions (decided by people)" : "Rule-based" },
             ]}
           />
         </Box>
@@ -180,6 +185,9 @@ export default function RoundWorkspace({
         onClose={() => setAsking(false)}
         onConfirm={() => void requestApproval()}
       >
+        {(undecided > 0 || isRunning(round.ai.runs.read)) && (
+          <Alert severity="warning">{undecided} AI suggestions are still undecided. Sending now closes them.</Alert>
+        )}
         <FormControlLabel
           control={<Checkbox checked={reconciled} onChange={(e) => setReconciled(e.target.checked)} />}
           label="I checked every sheet of the client's markups against the change register."

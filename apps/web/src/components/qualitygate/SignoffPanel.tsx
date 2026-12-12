@@ -9,6 +9,7 @@ import Icon from "@/components/ui/Icon";
 import { cardSx } from "@/components/ui/SectionCard";
 import { ago } from "@/lib/qgFormat";
 import type { SignOff } from "@/lib/qgTypes";
+import AiOpinion from "./AiOpinion";
 import { Field } from "./inputs";
 import { has, type PanelProps } from "./types";
 
@@ -103,6 +104,7 @@ export default function SignoffPanel({ round, perms, userId, userName, act }: Pa
                         <Box sx={{ fontSize: 13.5, fontWeight: 700, color: "var(--heading)", overflowWrap: "anywhere" }}>{i + 1}. {c.title}</Box>
                       </Box>
                       <Box sx={{ fontSize: 13, color: "var(--muted)", overflowWrap: "anywhere" }}>{c.explanation}</Box>
+                      {c.kind === "redline_verification" && <AiOpinion check={c} run={round.ai.runs.check} />}
                       <Field id={`qg-ev-${c.id}`} label="Evidence" value={v} multiline minRows={2} maxLength={2000}
                         onChange={(x) => setEvidence((e) => ({ ...e, [c.id]: x }))}
                         hint={<Box component="span" sx={{ color: short ? "var(--muted)" : "var(--pass)", fontVariantNumeric: "tabular-nums" }}>

@@ -9,6 +9,7 @@ import Icon from "@/components/ui/Icon";
 import { ago, elapsed } from "@/lib/qgFormat";
 import type { QgTask } from "@/lib/qgTypes";
 import ActionDialog from "./ActionDialog";
+import AiSuggestions from "./AiSuggestions";
 import Chip from "./Chip";
 import { Field } from "./inputs";
 import ProgressBar from "./ProgressBar";
@@ -86,6 +87,8 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
         )}
       </Box>
 
+      <AiSuggestions round={round} perms={perms} userId={userId} userName={userName} act={act} />
+
       {act.error && !dialog && act.errorPath?.startsWith("tasks") && <Alert severity="error" role="alert">{act.error}</Alert>}
       {round.tasks.length === 0 ? (
         <EmptyState
@@ -125,7 +128,7 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
                   <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75 }}>
                     <Box component="span" sx={{ fontSize: 12, fontWeight: 800, color: "var(--muted)" }}>#{t.seq}</Box>
                     <Chip color="var(--link)">Sheet {t.page}</Chip>
-                    <Chip>{t.source === "scan" ? "From scan" : "Added by hand"}</Chip>
+                    <Chip color={t.source === "ai" ? "var(--teal)" : undefined}>{t.source === "scan" ? "From scan" : t.source === "ai" ? "From AI" : "Added by hand"}</Chip>
                     {running && <Chip color="var(--teal)">Timer running{myTimer ? "" : ` · ${running.user_name}`}</Chip>}
                   </Box>
                   <Box sx={{ fontSize: 14.5, lineHeight: 1.5, fontWeight: 600, color: "var(--heading)", overflowWrap: "anywhere" }}>{t.description}</Box>

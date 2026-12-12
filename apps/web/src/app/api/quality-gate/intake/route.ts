@@ -8,6 +8,7 @@ import { getJob } from "@/lib/jobs";
 import { normaliseJobRef } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
 import { jsonBody, qgJson } from "@/lib/qg";
+import { consentScope } from "@/lib/qgAi";
 import { checkUploads, QG_MAX_FILES, QG_MAX_MB } from "@/lib/qgFiles";
 import type { RoundDetail } from "@/lib/qgTypes";
 import { discardUploads, formFiles, storeUploads, type StoredUpload } from "@/lib/qgUpload";
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
       client_email: text(form, "client_email"),
       due_date: dueDate || null,
       rdms_job_id: text(form, "rdms_job_id") || null,
-      ai_consent: form.get("ai_consent") === "true",
+      ai_consent_scope: consentScope(text(form, "ai_consent_scope")),
       files: stored.map((f) => ({ key: f.key, filename: f.filename })),
     }), LONG_MS);
     await audit("qg.round.create", {

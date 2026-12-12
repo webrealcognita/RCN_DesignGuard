@@ -5,7 +5,8 @@ import StatusTag from "@/components/designguard/StatusTag";
 import EmptyState from "@/components/ui/EmptyState";
 import KpiTile from "@/components/ui/KpiTile";
 import { ago } from "@/lib/qgFormat";
-import type { CheckResult, QgCheck } from "@/lib/qgTypes";
+import type { AiRun, CheckResult, QgCheck } from "@/lib/qgTypes";
+import AiOpinion from "./AiOpinion";
 import type { PanelProps } from "./types";
 
 const ORDER: CheckResult[] = ["FAIL", "REVIEW", "PASS"];
@@ -15,7 +16,7 @@ const NOTE: Record<CheckResult, string> = {
   PASS: "Met on the documents as uploaded.",
 };
 
-function CheckRow({ c }: { c: QgCheck }) {
+function CheckRow({ c, run }: { c: QgCheck; run: AiRun | null }) {
   return (
     <Box component="li" sx={{ display: "grid", gap: 0.75, p: 1.75, borderRadius: "12px", border: "1px solid var(--border)", bgcolor: "var(--surface)", minWidth: 0 }}>
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, minWidth: 0 }}>
@@ -29,6 +30,7 @@ function CheckRow({ c }: { c: QgCheck }) {
           {c.qa_evidence}
         </Box>
       )}
+      {c.kind === "redline_verification" && <AiOpinion check={c} run={run} />}
     </Box>
   );
 }
@@ -62,7 +64,7 @@ export default function ChecksPanel({ round }: PanelProps) {
               <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>{NOTE[r]}</Box>
             </Box>
             <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 1 }}>
-              {list.map((c) => <CheckRow key={c.id} c={c} />)}
+              {list.map((c) => <CheckRow key={c.id} c={c} run={round.ai.runs.check} />)}
             </Box>
           </Box>
         );

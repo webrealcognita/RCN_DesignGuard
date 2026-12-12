@@ -12,16 +12,18 @@ import FileDropZone from "@/components/ui/FileDropZone";
 import Icon from "@/components/ui/Icon";
 import SectionCard from "@/components/ui/SectionCard";
 import { AU_STATES } from "@/lib/newJob";
+import type { AiStatus } from "@/lib/qgTypes";
 import { checkUploads, QG_ACCEPT, QG_LIMITS_TEXT } from "@/lib/qgFiles";
-import AiNotConnected from "./AiNotConnected";
+import AiStatusNotice from "./AiStatusNotice";
 import { Field, FileList } from "./inputs";
 
 export type JobOption = { jobRef: string; title: string; customer: string; state: string; address: string; suburb: string };
 
+const labelSx = { m: 0, alignItems: "flex-start", "& .MuiCheckbox-root": { mt: -0.75 }, "& .MuiFormControlLabel-label": { fontSize: 14, color: "var(--text)", lineHeight: 1.5 } };
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** New markup round: job, client contact, due date and the client's markups. Posts multipart to the intake route. */
-export default function NewRoundForm({ jobs, initialJob }: { jobs: JobOption[]; initialJob?: string }) {
+export default function NewRoundForm({ jobs, initialJob, aiStatus }: { jobs: JobOption[]; initialJob?: string; aiStatus: AiStatus | null }) {
   const router = useRouter();
   const start = jobs.find((j) => j.jobRef === initialJob);
   const [jobRef, setJobRef] = useState(start?.jobRef ?? "");
@@ -29,7 +31,8 @@ export default function NewRoundForm({ jobs, initialJob }: { jobs: JobOption[]; 
   const [email, setEmail] = useState("");
   const [due, setDue] = useState("");
   const [rdmsId, setRdmsId] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [local, setLocal] = useState(false);
+  const [external, setExternal] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +65,7 @@ export default function NewRoundForm({ jobs, initialJob }: { jobs: JobOption[]; 
     form.set("region", region || job.state);
     form.set("due_date", due);
     form.set("rdms_job_id", rdmsId.trim());
-    form.set("ai_consent", String(consent));
+    form.set("ai_consent_scope", external ? "EXTERNAL" : local ? "LOCAL" : "NONE");
     for (const f of files) form.append("files", f);
     setBusy(true);
     try {
@@ -119,12 +122,19 @@ export default function NewRoundForm({ jobs, initialJob }: { jobs: JobOption[]; 
             <FileDropZone accept={QG_ACCEPT} multiple disabled={busy} onFiles={addFiles} label="Drop markups here, or browse"
               inputLabel="Client markup files" hint={QG_LIMITS_TEXT} />
             <FileList files={files} disabled={busy} onRemove={(i) => setFiles(files.filter((_, k) => k !== i))} />
-            <FormControlLabel
-              control={<Checkbox checked={consent} disabled={busy} onChange={(e) => setConsent(e.target.checked)} />}
-              label="The client approved AI processing of these files"
-              sx={{ m: 0, "& .MuiFormControlLabel-label": { fontSize: 14, color: "var(--text)" } }}
-            />
-            <AiNotConnected />
+            <Box sx={{ display: "grid", gap: 0.5 }}>
+              <FormControlLabel
+                control={<Checkbox checked={local} disabled={busy} onChange={(e) => { setLocal(e.target.checked); if (!e.target.checked) setExternal(false); }} />}
+                label="The client approved AI on our own machines (files never leave Realcognita)"
+                sx={labelSx}
+              />
+              <FormControlLabel
+                control={<Checkbox checked={external} disabled={busy} onChange={(e) => { setExternal(e.target.checked); if (e.target.checked) setLocal(true); }} />}
+                label="The client also approved an outside AI provider (Claude); files are sent to the provider for processing"
+                sx={labelSx}
+              />
+            </Box>
+            <AiStatusNotice status={aiStatus} />
           </Box>
         </SectionCard>
       </Box>

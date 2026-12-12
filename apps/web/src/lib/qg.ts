@@ -1,7 +1,7 @@
 import "server-only";
 import { EngineError, ENGINE_TIMEOUT } from "@/lib/designguard";
 import { encodeActingUser, type ActingUser } from "@/lib/engine";
-import type { QgMetrics, RoundDetail, RoundSummary } from "@/lib/qgTypes";
+import type { AiStatus, QgMetrics, RoundDetail, RoundSummary } from "@/lib/qgTypes";
 
 /** Client approval link token: `secrets.token_urlsafe(36)` = 48 URL-safe characters (some slack either side). */
 export const CLIENT_TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/;
@@ -62,6 +62,16 @@ export async function getRound(user: ActingUser, id: string): Promise<RoundDetai
   if (res.status === 404) return null;
   if (!res.ok) throw new EngineError(res.status, await qgDetail(res));
   return (await res.json()) as RoundDetail;
+}
+
+/** AI assist status for the screens; null when the engine cannot say (shown as not connected). */
+export async function getAiStatus(user: ActingUser): Promise<AiStatus | null> {
+  try {
+    return await qgJson<AiStatus>("/api/ai/status", user);
+  } catch (e) {
+    console.error("Quality Gate AI status failed", e);
+    return null;
+  }
 }
 
 export function getMetrics(user: ActingUser): Promise<QgMetrics> {

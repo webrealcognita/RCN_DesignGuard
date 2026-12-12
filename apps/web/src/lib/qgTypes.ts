@@ -11,6 +11,58 @@ export const ROUND_STATUSES = [
 ] as const;
 export type RoundStatus = (typeof ROUND_STATUSES)[number];
 export type CheckResult = "PASS" | "FAIL" | "REVIEW";
+export type AiOpinionResult = "PASS" | "FAIL" | "REVIEW" | "SKIPPED";
+export type ConsentScope = "NONE" | "LOCAL" | "EXTERNAL";
+
+/** `GET ai/status` (gateway status as the engine relays it). */
+export type AiStatus = {
+  configured?: boolean;
+  provider?: string;
+  model?: string;
+  location?: "LOCAL" | "EXTERNAL";
+  ready: boolean;
+  reason?: string | null;
+  month_spend_usd?: number;
+  cap_usd?: number | null;
+};
+
+export type AiRun = {
+  id: string;
+  kind: "READ_REDLINES" | "CHECK_CHANGES";
+  status: "RUNNING" | "DONE" | "FAILED" | "STOPPED";
+  total: number;
+  done: number;
+  provider: string | null;
+  model: string | null;
+  error: string | null;
+  started_by: string;
+  started_at: string;
+  finished_at: string | null;
+};
+
+export type AiSuggestion = {
+  id: string;
+  source_file: string;
+  page: number;
+  description: string;
+  evidence: string;
+  location: string | null;
+  confidence: number | null;
+  status: "PENDING" | "ADDED" | "DISMISSED" | "CLOSED";
+  decided_by: string | null;
+  decided_at: string | null;
+  task_id: string | null;
+};
+
+export type RoundAi = {
+  available: boolean;
+  provider: string | null;
+  model: string | null;
+  location: "LOCAL" | "EXTERNAL" | null;
+  reason: string | null;
+  runs: { read: AiRun | null; check: AiRun | null };
+  suggestions: AiSuggestion[];
+};
 
 export type RoundSummary = {
   id: string;
@@ -30,7 +82,7 @@ export type RoundSummary = {
 export type QgTask = {
   id: string;
   seq: number;
-  source: "scan" | "manual";
+  source: "scan" | "manual" | "ai";
   source_file: string;
   page: number;
   description: string;
@@ -53,6 +105,13 @@ export type QgCheck = {
   qa_evidence: string | null;
   qa_by: string | null;
   qa_at: string | null;
+  ai_result: AiOpinionResult | null;
+  ai_explanation: string | null;
+  /** Evidence lines joined with newlines. */
+  ai_evidence: string | null;
+  ai_model: string | null;
+  ai_compared: string | null;
+  ai_at: string | null;
 };
 
 export type QgDocument = {
@@ -104,7 +163,8 @@ export type SignOff = { by: string; by_id: string | null; at: string; note: stri
 export type RoundDetail = RoundSummary & {
   client_email: string;
   rdms_job_id: string | null;
-  ai_consent: boolean;
+  ai_consent_scope: ConsentScope;
+  ai: RoundAi;
   scan_mode: string;
   scanned_at: string | null;
   reconciled: boolean;

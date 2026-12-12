@@ -26,6 +26,12 @@ const rows: [string, string, string, ProxyRule["kind"]][] = [
   ["GET", `rounds/${ID}/report.pdf`, "qg.view", "binary"],
   ["GET", `rounds/${ID}/report.csv`, "qg.view", "binary"],
   ["GET", "rdms/export.csv", "qg.lead", "binary"],
+  ["GET", "ai/status", "qg.view", "json"],
+  ["POST", `rounds/${ID}/ai/read`, "qg.intake", "json"],
+  ["POST", `rounds/${ID}/ai/check`, "qg.view", "json"],
+  ["POST", `rounds/${ID}/ai/stop`, "qg.view", "json"],
+  ["POST", `rounds/${ID}/suggestions/${T}/add`, "qg.intake", "json"],
+  ["POST", `rounds/${ID}/suggestions/${T}/dismiss`, "qg.intake", "json"],
 ];
 
 test.each(rows)("allow-list row %s %s", (method, p, perm, kind) => {
@@ -41,6 +47,11 @@ test("uploads, public client routes and job deletes never go through the proxy",
   expect(matchRule(QG_RULES, "POST", ["rounds", ID, "revisions"])).toBe("not_found");
   expect(matchRule(QG_RULES, "GET", ["client", "rounds", "x"])).toBe("not_found");
   expect(matchRule(QG_RULES, "DELETE", ["jobs", "A1-0001-26", "rounds"])).toBe("not_found");
+});
+
+test("AI routes need the right method", () => {
+  expect(matchRule(QG_RULES, "GET", ["rounds", ID, "ai", "stop"])).toBe("method_not_allowed");
+  expect(matchRule(QG_RULES, "POST", ["rounds", ID, "suggestions", T, "keep"])).toBe("not_found");
 });
 
 test("bad ids are not_found", () => {

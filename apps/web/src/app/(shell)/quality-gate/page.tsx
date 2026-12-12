@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import Link from "next/link";
 import NoAccess from "@/components/NoAccess";
 import PageHeader from "@/components/PageHeader";
-import AiNotConnected from "@/components/qualitygate/AiNotConnected";
+import AiStatusNotice from "@/components/qualitygate/AiStatusNotice";
 import GateSteps from "@/components/qualitygate/GateSteps";
 import PipelineBoard from "@/components/qualitygate/PipelineBoard";
 import QgStatusTag from "@/components/qualitygate/QgStatusTag";
@@ -15,10 +15,10 @@ import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { actingUser } from "@/lib/engine";
 import { can } from "@/lib/permissions";
-import { getMetrics, listRounds } from "@/lib/qg";
+import { getAiStatus, getMetrics, listRounds } from "@/lib/qg";
 import { ago, hours } from "@/lib/qgFormat";
 import { roundLabel } from "@/lib/qgSteps";
-import type { QgMetrics, RoundSummary } from "@/lib/qgTypes";
+import type { AiStatus, QgMetrics, RoundSummary } from "@/lib/qgTypes";
 
 export const metadata = { title: "Quality Gate · RDMS Modules" };
 export const dynamic = "force-dynamic";
@@ -46,8 +46,9 @@ export default async function QualityGatePage() {
 
   let rounds: RoundSummary[] | null = null;
   let metrics: QgMetrics | null = null;
+  let aiStatus: AiStatus | null = null;
   try {
-    [rounds, metrics] = await Promise.all([listRounds(user), getMetrics(user)]);
+    [rounds, metrics, aiStatus] = await Promise.all([listRounds(user), getMetrics(user), getAiStatus(user)]);
   } catch (e) {
     console.error("Quality Gate home load failed", e);
   }
@@ -139,7 +140,7 @@ export default async function QualityGatePage() {
                 </Box>
               )}
             </SectionCard>
-            <AiNotConnected />
+            <AiStatusNotice status={aiStatus} />
           </Box>
         </Box>
       </Box>
