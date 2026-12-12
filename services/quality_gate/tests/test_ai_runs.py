@@ -378,6 +378,43 @@ def test_recheck_stops_old_check_run(platform, platform_as, store_file, fake_gat
     assert platform.post(f"/api/rounds/{intake['id']}/ai/check").status_code == 409
 
 
+def test_lead_return_and_qa_decision_stop_check_run(platform, platform_as, store_file, fake_gateway):
+    rnd = _to_lead(platform, store_file)
+    rid = rnd["id"]
+    lead = platform_as(["qg.view", "qg.lead"], name="Lee Lead", uid="u-lead")
+    old = _insert_run(rid, "CHECK_CHANGES")
+    n_calls = len(fake_gateway.calls)
+    assert lead.post(f"/api/rounds/{rid}/lead-decision", json={"approved": False, "note": "redo"}).status_code == 200
+    assert _run_row(old)["status"] == "STOPPED"
+    ai.execute(old)  # a late worker pass drops its result
+    assert _run_row(old)["status"] == "STOPPED" and len(fake_gateway.calls) == n_calls
+
+
+def test_qa_return_stops_check_run(platform, platform_as, store_file, fake_gateway):
+    rnd = _to_lead(platform, store_file)
+    rid = rnd["id"]
+    lead = platform_as(["qg.view", "qg.lead"], name="Lee Lead", uid="u-lead")
+    qa = platform_as(["qg.view", "qg.signoff"], name="Quinn QA", uid="u-qa")
+    assert lead.post(f"/api/rounds/{rid}/lead-decision", json={"approved": True, "note": "ok"}).status_code == 200
+    old = _insert_run(rid, "CHECK_CHANGES")
+    assert qa.post(f"/api/rounds/{rid}/qa-decision", json={"approved": False, "note": "no"}).status_code == 200
+    assert _run_row(old)["status"] == "STOPPED"
+
+
+def test_qa_approve_stops_check_run(platform, platform_as, store_file, fake_gateway):
+    rnd = _to_lead(platform, store_file)
+    rid = rnd["id"]
+    lead = platform_as(["qg.view", "qg.lead"], name="Lee Lead", uid="u-lead")
+    qa = platform_as(["qg.view", "qg.signoff"], name="Quinn QA", uid="u-qa")
+    assert lead.post(f"/api/rounds/{rid}/lead-decision", json={"approved": True, "note": "ok"}).status_code == 200
+    again = _insert_run(rid, "CHECK_CHANGES")
+    evidence = {c["id"]: "Checked sheet A101 against the client redline" for c in rnd["checks"]
+                if c["result"] == "REVIEW"}
+    assert qa.post(f"/api/rounds/{rid}/qa-decision",
+                   json={"approved": True, "review_evidence": evidence}).status_code == 200
+    assert _run_row(again)["status"] == "STOPPED"
+
+
 # ------------------------------------------------------------------ worker
 
 

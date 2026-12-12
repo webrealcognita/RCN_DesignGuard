@@ -20,6 +20,15 @@ def test_sheet_ids_ignore_density_codes_and_lots():
     assert sheets.sheet_ids("") == set()
 
 
+def test_sheet_ids_ignore_cross_references_paper_sizes_and_years():
+    assert sheets.sheet_ids("refer to sheet 3") == set()
+    assert sheets.sheet_ids("SHEET: A3") == set()
+    assert sheets.sheet_ids("SHEET SIZE A3") == set()
+    assert sheets.sheet_ids("DWG 2026") == set()
+    assert sheets.sheet_ids("DRAWING NO. 2024") == set()
+    assert sheets.sheet_ids("DWG NO: 3") == {"3"}
+
+
 def test_page_text():
     data = make_pdf([["SHEET A101"], ["SHEET A102"]])
     assert "A102" in sheets.page_text(data, "plans.pdf", 2)

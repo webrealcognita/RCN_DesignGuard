@@ -485,6 +485,7 @@ def add_revisions(conn, user: dict | None, rid: str, files: list[dict]) -> None:
     """A complete revised set: supersedes the previous revised files and clears the quality check."""
     rnd = _load(conn, user, rid, lock=True)
     _need(rnd, "IN_PROGRESS")
+    _stop_check_run(conn, user, rid)
     prepared = prepare_files(rnd["job_ref"], files, "revised files")
     conn.execute(D.update().where(D.c.round_id == rid, D.c.kind == "REVISED").values(superseded=True))
     conn.execute(C.delete().where(C.c.round_id == rid))
@@ -536,6 +537,11 @@ _CLEAR_LEAD = {"lead_by": None, "lead_by_id": None, "lead_at": None, "lead_note"
 _CLEAR_QA = {"qa_by": None, "qa_by_id": None, "qa_at": None, "qa_note": None}
 
 
+def _stop_check_run(conn, user: dict | None, rid: str) -> None:
+    """A round leaving sign-off review must not keep an AI check run going (opinions are written to rows that move on)."""
+    from . import ai
+    ai._stop_running(conn, user, rid, ai.CHECK)
+
 def _has_fail(conn, rid: str) -> bool:
     return conn.execute(sa.select(C.c.id).where(C.c.round_id == rid, C.c.result == "FAIL").limit(1)).first() is not None
 
@@ -551,6 +557,7 @@ def lead_decision(conn, user: dict | None, rid: str, approved: bool, note: str =
         uid, name = _who(user)
         _update(conn, rid, status="READY_FOR_QA", lead_by=name, lead_by_id=uid, lead_at=_now(), lead_note=note or None)
     else:
+        _stop_check_run(conn, user, rid)
         _update(conn, rid, status="IN_PROGRESS", **_CLEAR_LEAD)
     _event(conn, rid, user, "lead_approved" if approved else "lead_returned", note=note)
 
@@ -575,6 +582,7 @@ def qa_decision(conn, user: dict | None, rid: str, approved: bool, note: str = "
     _need(rnd, "READY_FOR_QA")
     note = (note or "").strip()
     if not approved:
+        _stop_check_run(conn, user, rid)
         _update(conn, rid, status="IN_PROGRESS", **_CLEAR_LEAD, **_CLEAR_QA)
         _event(conn, rid, user, "qa_returned", note=note)
         return
@@ -588,6 +596,7 @@ def qa_decision(conn, user: dict | None, rid: str, approved: bool, note: str = "
     now = _now()
     for cid, text in given.items():
         conn.execute(C.update().where(C.c.id == cid).values(qa_evidence=text, qa_by=name, qa_at=now))
+    _stop_check_run(conn, user, rid)
     _update(conn, rid, status="READY_TO_NOTIFY", qa_by=name, qa_by_id=uid, qa_at=now, qa_note=note or None)
     _event(conn, rid, user, "qa_approved", note=note, review_evidence=given)
 

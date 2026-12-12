@@ -140,6 +140,8 @@ def _start(conn, user: dict | None, rnd: dict, kind: str, total: int, auto: bool
     reason = _blocked(rnd, status)
     if reason is None and not total:
         reason = NOTHING_TO_READ if kind == READ else NOTHING_TO_CHECK
+    if reason and kind == CHECK:
+        _stop_running(conn, user, rnd["id"], kind)  # the old check is superseded even when AI can't run now
     if reason:
         if auto:
             return None
