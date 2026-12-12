@@ -57,3 +57,15 @@ export const isRunning = (run: AiRun | null | undefined): boolean => run?.status
 export const anyRunning = (ai: RoundAi | undefined): boolean => isRunning(ai?.runs.read) || isRunning(ai?.runs.check);
 
 export const confidenceLabel = (c: number | null): string => (c != null && c >= 0.8 ? "High" : c != null && c >= 0.5 ? "Medium" : "Low");
+
+/** What sending the change list to the client does to AI work, or null when nothing is affected. */
+export function sendWarning(undecided: number, reading: boolean): string | null {
+  const parts: string[] = [];
+  if (reading) parts.push("AI is still reading the markups. Sending now stops it.");
+  if (undecided > 0) {
+    parts.push(
+      `${undecided === 1 ? "1 AI suggestion is" : `${undecided} AI suggestions are`} still undecided. Sending now closes ${undecided === 1 ? "it" : "them"}.`,
+    );
+  }
+  return parts.length ? parts.join(" ") : null;
+}

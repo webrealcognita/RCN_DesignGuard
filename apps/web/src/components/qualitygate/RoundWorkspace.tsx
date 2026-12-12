@@ -5,13 +5,13 @@ import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import NextLink from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import AppButton from "@/components/ui/AppButton";
 import FactGrid from "@/components/ui/FactGrid";
 import Icon from "@/components/ui/Icon";
 import { cardSx, CARD_PAD } from "@/components/ui/SectionCard";
-import { anyRunning, isRunning, scopeLabel } from "@/lib/qgAi";
+import { anyRunning, isRunning, scopeLabel, sendWarning } from "@/lib/qgAi";
 import { formatDate } from "@/lib/qgFormat";
 import { nextStep, readyToVerify, roundLabel, type QgAction } from "@/lib/qgSteps";
 import type { RoundDetail, RoundStatus } from "@/lib/qgTypes";
@@ -58,10 +58,15 @@ export default function RoundWorkspace({
   const [asking, setAsking] = useState(false);
   const [reconciled, setReconciled] = useState(false);
   const [note, setNote] = useState("");
-  const onRound = useCallback((r: RoundDetail) => setRound(r), []);
+  const version = useRef(0);
+  const onRound = useCallback((r: RoundDetail) => {
+    version.current += 1;
+    setRound(r);
+  }, []);
   const act = useRoundAction(round.id, onRound);
-  useAiPolling(round.id, anyRunning(round.ai), onRound);
+  useAiPolling(round.id, anyRunning(round.ai), onRound, version);
   const undecided = round.ai.suggestions.filter((s) => s.status === "PENDING").length;
+  const approvalWarning = sendWarning(undecided, isRunning(round.ai.runs.read));
   const step = nextStep(round, perms);
   const ready = readyToVerify(round);
   const panel: PanelProps = { round, perms, userId, userName, act };
@@ -185,9 +190,7 @@ export default function RoundWorkspace({
         onClose={() => setAsking(false)}
         onConfirm={() => void requestApproval()}
       >
-        {(undecided > 0 || isRunning(round.ai.runs.read)) && (
-          <Alert severity="warning">{undecided} AI suggestions are still undecided. Sending now closes them.</Alert>
-        )}
+        {approvalWarning && <Alert severity="warning">{approvalWarning}</Alert>}
         <FormControlLabel
           control={<Checkbox checked={reconciled} onChange={(e) => setReconciled(e.target.checked)} />}
           label="I checked every sheet of the client's markups against the change register."

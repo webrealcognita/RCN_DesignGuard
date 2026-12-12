@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aiNotice, anyRunning, opinionLabel, runProgress, scopeLabel } from "@/lib/qgAi";
+import { aiNotice, anyRunning, opinionLabel, runProgress, scopeLabel, sendWarning } from "@/lib/qgAi";
 import type { AiRun, RoundAi } from "@/lib/qgTypes";
 
 const run = (over: Partial<AiRun> = {}): AiRun => ({
@@ -47,4 +47,14 @@ test("progress and running", () => {
   expect(anyRunning(ai(null))).toBe(false);
   expect(anyRunning(ai(run({ status: "DONE" })))).toBe(false);
   expect(anyRunning(ai(null, run({ kind: "CHECK_CHANGES" })))).toBe(true);
+});
+
+test("sendWarning builds the text from both facts", () => {
+  expect(sendWarning(0, false)).toBeNull();
+  expect(sendWarning(0, true)).toBe("AI is still reading the markups. Sending now stops it.");
+  expect(sendWarning(3, false)).toBe("3 AI suggestions are still undecided. Sending now closes them.");
+  expect(sendWarning(1, false)).toBe("1 AI suggestion is still undecided. Sending now closes it.");
+  expect(sendWarning(2, true)).toBe(
+    "AI is still reading the markups. Sending now stops it. 2 AI suggestions are still undecided. Sending now closes them.",
+  );
 });
