@@ -17,6 +17,8 @@ export function assertSeedPassword(pw: string | undefined): string {
  *   proposes rule changes.
  * - QA Reviewer: verifies the R-Codes reference, publishes guide rules, validates rule changes (never their own),
  *   closes actions with a sign-off and signs off revisions as ready for issue.
+ * Quality Gate (markup rounds): the Intake Coordinator logs client redlines and gets client approval; drafters
+ *   (Drafter, Drafting Team) make the changes; the Design Manager is the Team Leader; the QA Reviewer signs off QA/QC.
  * The "reviewer" key (all permissions) is the administrator account the automated tests use.
  */
 const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
@@ -24,19 +26,19 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
   {
     key: "drafter",
     name: "Drafter",
-    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view"],
+    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.draft"],
   },
   { key: "estimator", name: "Estimator", permissions: ["jobs.view"] },
   {
     key: "drafting-team",
     name: "Drafting Team",
-    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view"],
+    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view", "qg.draft"],
   },
   {
     key: "design-manager",
     name: "Design Manager",
     permissions: ["jobs.view", "jobs.create", "audit.view", "designguard.view", "designguard.assess",
-      "designguard.guide.verify", "designguard.library.view", "designguard.rules.edit", "qg.view"],
+      "designguard.guide.verify", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.intake", "qg.lead"],
   },
   {
     key: "qa-reviewer",
@@ -44,6 +46,7 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
     permissions: ["jobs.view", "audit.view", "designguard.view", "designguard.assess", "designguard.guide.verify",
       "designguard.guide.publish", "designguard.library.view", "designguard.accuracy.run", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff"],
   },
+  { key: "intake-coordinator", name: "Intake Coordinator", permissions: ["jobs.view", "qg.view", "qg.intake"] },
 ];
 
 const USERS = [
@@ -53,6 +56,7 @@ const USERS = [
   { email: "drafting@rcn.test", name: "Drew Drafting (training)", role: "drafting-team" },
   { email: "manager@rcn.test", name: "Morgan Manager (training)", role: "design-manager" },
   { email: "qa@rcn.test", name: "Quinn QA Reviewer (training)", role: "qa-reviewer" },
+  { email: "intake@rcn.test", name: "Ivy Intake (training)", role: "intake-coordinator" },
 ];
 
 /** Demo jobs A1-0101-26 .. A1-0107-26; the drawings come from services/designguard/samples/demo (see scripts/demoLoad.ts). */

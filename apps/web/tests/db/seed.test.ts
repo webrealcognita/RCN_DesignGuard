@@ -11,8 +11,8 @@ test("seed is idempotent", async () => {
   await seed(db, PW);
   await seed(db, PW);
   expect(await db.job.count()).toBe(10);
-  expect(await db.user.count()).toBe(6);
-  expect(await db.permission.count()).toBe(15);
+  expect(await db.user.count()).toBe(7);
+  expect(await db.permission.count()).toBe(18);
 });
 
 test("every seeded name is labelled training", async () => {
@@ -37,15 +37,17 @@ test("job refs are RDMS format and revisions link", async () => {
 test("role permissions match the brief", async () => {
   const roles = await db.role.findMany({ include: { permissions: true } });
   const by = Object.fromEntries(roles.map((r) => [r.key, r.permissions.map((p) => p.permissionKey).sort()]));
-  expect(by.reviewer).toHaveLength(15);
-  expect(by.drafter).toEqual(["designguard.assess", "designguard.library.view", "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.view"]);
+  expect(by.reviewer).toHaveLength(18);
+  expect(by.drafter).toEqual(["designguard.assess", "designguard.library.view", "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.draft", "qg.view"]);
   expect(by.estimator).toEqual(["jobs.view"]);
   // Team roles: each does its part of the flow only.
-  expect(by["drafting-team"]).toEqual(["designguard.assess", "designguard.view", "jobs.view", "qg.view"]);
+  expect(by["drafting-team"]).toEqual(["designguard.assess", "designguard.view", "jobs.view", "qg.draft", "qg.view"]);
   expect(by["design-manager"]).toEqual(["audit.view", "designguard.assess", "designguard.guide.verify", "designguard.library.view",
-    "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.view"]);
+    "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.intake", "qg.lead", "qg.view"]);
   expect(by["qa-reviewer"]).toEqual(["audit.view", "designguard.accuracy.run", "designguard.action.signoff", "designguard.assess", "designguard.guide.publish",
     "designguard.guide.verify", "designguard.library.view", "designguard.rules.validate", "designguard.view", "jobs.view", "qg.signoff", "qg.view"]);
+  // Quality Gate intake: logs client redlines and gets client approval; nothing else.
+  expect(by["intake-coordinator"]).toEqual(["jobs.view", "qg.intake", "qg.view"]);
   for (const k of ["drafting-team", "design-manager"]) {
     expect(by[k]).not.toContain("designguard.action.signoff");
     expect(by[k]).not.toContain("designguard.guide.publish");

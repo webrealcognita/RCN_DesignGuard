@@ -47,6 +47,7 @@ export default defineConfig({
       env: {
         DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
         DESIGNGUARD_URL: "http://127.0.0.1:8766",
+        QUALITY_GATE_URL: "http://127.0.0.1:8771",
         ENGINE_SERVICE_TOKEN,
         SESSION_SECRET,
         FILE_STORE_DIR: FILE_STORE,
@@ -69,6 +70,20 @@ export default defineConfig({
         DG_PUBLISHED_RULES: path.join(DG_TMP, "published_rules"),
         DG_REFERENCE_FILE: REFERENCE_FILE,
         DG_REFERENCE_VERIFY_FILE: path.join(DG_TMP, "reference", "wa_rcodes_vol1.verify.json"),
+      },
+    },
+    {
+      command: "python run.py",
+      cwd: "../../services/quality_gate",
+      url: "http://127.0.0.1:8771/api/health",
+      timeout: 120_000,
+      reuseExistingServer: false,
+      env: {
+        QG_PORT: "8771",
+        QG_SERVICE_TOKEN: ENGINE_SERVICE_TOKEN,
+        QG_DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
+        QG_FILE_STORE: FILE_STORE,
+        QG_PUBLIC_BASE_URL: "http://127.0.0.1:3100",
       },
     },
   ],

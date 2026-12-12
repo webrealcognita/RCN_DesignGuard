@@ -1,0 +1,78 @@
+import "server-only";
+import { NextResponse } from "next/server";
+import { LONG_MS } from "@/lib/designguard";
+import type { ProxyRule } from "@/lib/dgProxy";
+import type { ActingUser } from "@/lib/engine";
+import type { Permission } from "@/lib/permissions";
+import { qgCall, qgDetail } from "@/lib/qg";
+
+/**
+ * Allow-list for the browser-facing Quality Gate proxy (`/api/quality-gate/<path>` -> engine `/api/<path>`).
+ * `perm` is the coarse web check; the engine applies the fine rules (visibility, status, independence).
+ * New rounds and revised drawings are uploads: they go through their own routes (intake, revisions), never this proxy.
+ */
+const ID = "[0-9a-f]{32}";
+const R = `rounds/${ID}`;
+
+const rule = (method: string, path: string, perm: Permission, kind: ProxyRule["kind"] = "json"): ProxyRule => ({
+  method, pattern: new RegExp(`^${path}$`), perm, kind,
+});
+
+export const QG_RULES: ProxyRule[] = [
+  rule("GET", "rounds", "qg.view"),
+  rule("GET", "metrics", "qg.view"),
+  rule("GET", R, "qg.view"),
+  rule("POST", `${R}/scan`, "qg.intake"),
+  rule("POST", `${R}/tasks`, "qg.intake"),
+  rule("PATCH", `${R}/tasks/${ID}`, "qg.view"),
+  rule("DELETE", `${R}/tasks/${ID}`, "qg.intake"),
+  rule("POST", `${R}/tasks/${ID}/clock/(start|stop)`, "qg.draft"),
+  rule("POST", `${R}/request-approval`, "qg.intake"),
+  rule("POST", `${R}/start`, "qg.draft"),
+  rule("POST", `${R}/verify`, "qg.draft"),
+  rule("POST", `${R}/lead-decision`, "qg.lead"),
+  rule("POST", `${R}/qa-decision`, "qg.signoff"),
+  rule("POST", `${R}/notify-client`, "qg.view"),
+  rule("POST", `${R}/notifications/${ID}/sent`, "qg.view"),
+  rule("GET", `${R}/documents/${ID}`, "qg.view", "binary"),
+  rule("GET", `${R}/report\\.(csv|pdf)`, "qg.view", "binary"),
+  rule("GET", "rdms/export\\.csv", "qg.lead", "binary"),
+];
+
+const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const error = (message: string, status: number) => NextResponse.json({ error: message }, { status });
+
+/** Query parameters passed through to the engine; everything else is dropped. */
+export function engineQuery(enginePath: string, url: string): string {
+  if (enginePath !== "/api/rounds") return "";
+  const q = new URL(url).searchParams;
+  const out = new URLSearchParams();
+  const ref = q.get("job_ref");
+  const status = q.get("status");
+  if (ref && /^[A-Z]\d-\d{4}-\d{2}(-(AV|CT|C)\d+)?$/.test(ref)) out.set("job_ref", ref);
+  if (status && /^[A-Z_]{4,30}$/.test(status)) out.set("status", status);
+  const s = out.toString();
+  return s ? `?${s}` : "";
+}
+
+/** Forward one allow-listed call. Throws `EngineError` (503/504) when the engine is unreachable or slow. */
+export async function qgForward(req: Request, user: ActingUser, enginePath: string, rule: ProxyRule): Promise<Response> {
+  const init: RequestInit = { method: rule.method };
+  if (BODY_METHODS.has(rule.method)) {
+    const text = await req.text();
+    if (text) Object.assign(init, { headers: { "Content-Type": "application/json" }, body: text });
+  }
+  const long = rule.kind === "binary" || /\/(scan|verify)$/.test(enginePath);
+  const res = await qgCall(enginePath + engineQuery(enginePath, req.url), user, init, long ? LONG_MS : undefined);
+  if (!res.ok) return error(await qgDetail(res), res.status);
+  if (rule.kind === "binary") {
+    const headers = new Headers();
+    for (const h of ["content-type", "content-disposition"]) {
+      const v = res.headers.get(h);
+      if (v) headers.set(h, v);
+    }
+    headers.set("Cache-Control", "no-store");
+    return new Response(res.body, { status: res.status, headers });
+  }
+  return NextResponse.json(await res.json(), { status: res.status });
+}

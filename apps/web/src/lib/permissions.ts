@@ -13,6 +13,9 @@ export const PERMISSIONS = {
   "designguard.rules.validate": "Validate DesignGuard rules",
   "designguard.action.signoff": "Sign off DesignGuard actions",
   "qg.view": "Open Quality Gate",
+  "qg.intake": "Run Quality Gate intake",
+  "qg.draft": "Draft Quality Gate changes",
+  "qg.lead": "Team Leader sign-off in Quality Gate",
   "qg.signoff": "Sign off in Quality Gate",
 } as const satisfies Record<string, string>;
 

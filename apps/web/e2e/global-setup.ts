@@ -16,7 +16,7 @@ export default async function globalSetup(): Promise<void> {
   });
 }
 
-/** The engine creates the designguard schema on start; empty it when it exists (same _e2e name guard). */
+/** The engines create their schemas on start; empty them when they exist (same _e2e name guard). */
 export async function resetEngineTables(url: string): Promise<void> {
   assertTestDatabase(url);
   const client = new pg.Client({ connectionString: url });
@@ -24,7 +24,8 @@ export async function resetEngineTables(url: string): Promise<void> {
   try {
     await client.query(
       "DO $$ BEGIN IF to_regclass('designguard.projects') IS NOT NULL THEN TRUNCATE designguard.projects, designguard.activity RESTART IDENTITY CASCADE; END IF; " +
-        "IF to_regclass('designguard.rule_versions') IS NOT NULL THEN TRUNCATE designguard.rule_versions, designguard.accuracy_runs RESTART IDENTITY CASCADE; END IF; END $$;",
+        "IF to_regclass('designguard.rule_versions') IS NOT NULL THEN TRUNCATE designguard.rule_versions, designguard.accuracy_runs RESTART IDENTITY CASCADE; END IF; " +
+        "IF to_regclass('quality_gate.rounds') IS NOT NULL THEN TRUNCATE quality_gate.rounds, quality_gate.events RESTART IDENTITY CASCADE; END IF; END $$;",
     );
   } finally {
     await client.end();
