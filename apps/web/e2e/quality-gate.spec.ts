@@ -1,0 +1,123 @@
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { signInAs } from "./helpers";
+
+const SAMPLES = path.resolve(__dirname, "../../../services/quality_gate/samples");
+const MARKUP = path.join(SAMPLES, "original_markup_DEMO.pdf");
+const REVISED = path.join(SAMPLES, "revised_DEMO.pdf");
+
+const main = (page: Page) => page.getByRole("main");
+const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
+
+/** Sign in as someone else: /signin redirects while a session exists, so drop it first. */
+async function switchUser(page: Page, email: string) {
+  await page.context().clearCookies();
+  await signInAs(page, email);
+}
+
+test("a markup round goes from intake to client approval, drafting, sign-off and close", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+
+  // Intake: open the round, scan, send the change list.
+  await signInAs(page, "intake@rcn.test");
+  await page.goto("/quality-gate/new?job=A1-0002-26");
+  await page.getByLabel("Client email").fill("client@example.com");
+  await page.getByLabel("Client markup files").setInputFiles(MARKUP);
+  await page.getByRole("button", { name: "Open markup round" }).click();
+  await page.waitForURL(/\/quality-gate\/rounds\/[0-9a-f]{32}$/);
+  const roundUrl = new URL(page.url()).pathname;
+  const id = roundUrl.split("/").pop()!;
+
+  await page.getByRole("button", { name: "Scan markups" }).click();
+  await expect(main(page).getByText(/^0 of \d+ changes done$/)).toBeVisible();
+  await page.getByRole("button", { name: "Request client approval" }).click();
+  const ask = page.getByRole("dialog");
+  await ask.getByLabel(/I checked every sheet/).check();
+  await ask.getByRole("button", { name: "Prepare approval request" }).click();
+  await expect(tab(page, /Client messages/)).toHaveAttribute("aria-selected", "true");
+  const link = (await main(page).locator("code").first().innerText()).trim();
+  expect(link).toMatch(/\/client\/approve\/[A-Za-z0-9_-]{40,64}$/);
+
+  // The client: no session, approves once.
+  const client = await browser.newContext();
+  const cp = await client.newPage();
+  await cp.goto(new URL(link).pathname);
+  await expect(cp.getByRole("heading", { name: "Please approve the requested changes" })).toBeVisible();
+  await expect(cp.getByText("It is not a technical compliance certification.", { exact: false })).toBeVisible();
+  await cp.getByRole("button", { name: "Approve changes" }).click();
+  await expect(cp.getByText("Thank you — your decision is recorded")).toBeVisible();
+  await cp.reload();
+  await expect(cp.getByText("A decision is already recorded")).toBeVisible();
+  await client.close();
+
+  // Drafting: start, time one change, tick every change, upload the revised set, run the check.
+  await switchUser(page, "drafter@rcn.test");
+  await page.goto(roundUrl);
+  await page.getByRole("button", { name: "Start drafting" }).click();
+  await page.getByRole("button", { name: "Start timer" }).first().click();
+  await page.getByRole("button", { name: /^Stop \d+:\d{2}:\d{2}$/ }).click();
+  await expect(page.getByRole("button", { name: /^Stop / })).toHaveCount(0);
+  while (await page.getByRole("button", { name: "Mark done" }).count()) {
+    await page.getByRole("button", { name: "Mark done" }).first().click();
+    const d = page.getByRole("dialog");
+    await d.getByLabel("Completion note").fill("Updated on the revised sheet as requested.");
+    await d.getByRole("button", { name: "Mark done" }).click();
+    await expect(d).toBeHidden();
+  }
+  await tab(page, /Documents/).click();
+  await page.getByLabel("Revised drawing files").setInputFiles(REVISED);
+  await page.getByRole("button", { name: "Upload 1 file" }).click();
+  await expect(main(page).getByText("revised_DEMO.pdf")).toBeVisible();
+  await page.getByRole("button", { name: "Run quality check" }).click();
+  await expect(tab(page, /Quality check/)).toHaveAttribute("aria-selected", "true");
+  await expect(main(page).getByRole("heading", { name: /^REVIEW · \d+$/ })).toBeVisible();
+
+  // Team Leader approves.
+  await switchUser(page, "manager@rcn.test");
+  await page.goto(roundUrl);
+  await page.getByRole("button", { name: "Approve for QA/QC" }).click();
+  await expect(main(page).getByText(/Team Leader approved · Morgan Manager/)).toBeVisible();
+
+  // QA/QC: evidence for every REVIEW check, then sign off.
+  await switchUser(page, "qa@rcn.test");
+  await page.goto(roundUrl);
+  const approve = page.getByRole("button", { name: "Approve and sign off" });
+  const evidence = main(page).getByLabel("Evidence");
+  await evidence.first().fill("too short");
+  await expect(approve).toBeDisabled();
+  for (const box of await evidence.all()) await box.fill("Checked the revised sheet against the client markup.");
+  await approve.click();
+  await expect(main(page).getByText(/QA\/QC approved · Quinn QA Reviewer/)).toBeVisible();
+
+  // Notify, record as sent, closed.
+  await page.getByRole("button", { name: "Prepare completion message" }).click();
+  await page.getByRole("button", { name: "Record as sent" }).first().click();
+  const rec = page.getByRole("dialog");
+  await rec.getByLabel("How it was sent").fill("Emailed from the project inbox");
+  await rec.getByRole("button", { name: "Record and close round" }).click();
+  await expect(main(page).getByText("Round closed")).toBeVisible();
+
+  const pdf = await page.request.get(`/api/quality-gate/rounds/${id}/report.pdf`);
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+});
+
+test("a drafter cannot open a round that is still with intake", async ({ page }) => {
+  await signInAs(page, "intake@rcn.test");
+  await page.goto("/quality-gate/new?job=A1-0001-26");
+  await page.getByLabel("Client email").fill("client@example.com");
+  await page.getByLabel("Client markup files").setInputFiles(MARKUP);
+  await page.getByRole("button", { name: "Open markup round" }).click();
+  await page.waitForURL(/\/quality-gate\/rounds\/[0-9a-f]{32}$/);
+  const roundUrl = new URL(page.url()).pathname;
+  await switchUser(page, "drafter@rcn.test");
+  await page.goto(roundUrl);
+  await expect(page.getByText("Markup round not found")).toBeVisible();
+});
+
+test("a malformed approval link shows the invalid-link page without sign-in", async ({ page }) => {
+  await page.goto("/client/approve/not-a-real-token");
+  await expect(page.getByText("This approval link is not valid")).toBeVisible();
+  await page.goto(`/client/approve/${"x".repeat(48)}`);
+  await expect(page.getByText("This approval link is not valid")).toBeVisible();
+});

@@ -13,7 +13,7 @@ test("reviewer menu lists every module, coming-soon ones disabled", async ({ pag
     /AI Intelligence Engine/,
   ]);
   await nav.getByRole("link", { name: "Quality Gate", exact: true }).click();
-  await expect(page.getByText("Quality Gate moves into the platform in step 3.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Markup rounds", level: 1 })).toBeVisible();
 });
 
 test("dark mode is remembered after reload", async ({ page }) => {
