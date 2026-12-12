@@ -6,7 +6,6 @@ HANDOVER. A note is saved whole or not at all, one per (round, kind); a new one 
 its inputs change (rounds._stale: the plan when the change list changes, the handover when the checks are written
 again) and is saved STALE when they changed while the AI was working.
 """
-import json
 import re
 from functools import partial
 
@@ -110,8 +109,15 @@ def _ask(call, body: dict, actor: dict) -> dict:
 
 def _clean(ai_text) -> None:
     """The gateway rejects these already; checked again because a note is printed in the round report."""
-    if _FORBIDDEN.search(json.dumps(ai_text)):
-        raise _invalid()
+    if isinstance(ai_text, str):
+        if _FORBIDDEN.search(ai_text):
+            raise _invalid()
+    elif isinstance(ai_text, dict):
+        for v in ai_text.values():
+            _clean(v)
+    elif isinstance(ai_text, (list, tuple)):
+        for v in ai_text:
+            _clean(v)
 
 
 def _plan_payload(out: dict, tasks: list[dict]) -> dict:
@@ -143,7 +149,9 @@ def _handover_payload(out: dict, checks: list[dict]) -> dict:
     open_refs = {ref for ref, c in by_ref.items() if c["result"] != "PASS"}
     if not summary or not open_refs <= {r["check_ref"] for r in risks}:
         raise _invalid()
-    _clean([summary, risks, lines])
+    if any(r["check_ref"] in open_refs and not r["action"].strip() for r in risks):
+        raise _invalid()
+    _clean([summary, [r["action"] for r in risks], lines])
     return {"summary": summary, "risks": risks, "handover": lines}
 
 

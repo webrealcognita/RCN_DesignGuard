@@ -7,6 +7,7 @@ received is recognised there. 2xx marks the entry SENT; anything else leaves it 
 a response body is never read.
 """
 import logging
+import time
 
 import httpx
 import sqlalchemy as sa
@@ -14,6 +15,7 @@ import sqlalchemy as sa
 from . import config, db, rounds
 
 TIMEOUT = 10.0
+BATCH_SECONDS = 60.0  # one push stops sending after this; the web proxy gives up at 120 s
 NOT_SET_UP = "RDMS webhook is not set up; use the CSV export."
 
 RS = db.rdms_sync
@@ -45,29 +47,45 @@ def _send(url: str, row: dict) -> tuple[str | None, bool]:
     return (None if r.is_success else str(r.status_code)), False
 
 
-def push_pending(conn, limit: int = 100, user: dict | None = None) -> dict:
-    """Send up to `limit` PENDING entries, oldest first. Entries another push holds are skipped. When the endpoint
-    can't be reached the batch stops there: the rest stay PENDING, untried. Returns {"sent", "failed"}."""
+def _record(rid_entry: str, values: dict) -> bool:
+    """One short transaction per result. Guarded: an entry a CSV export took meanwhile is left as it is."""
+    with db.get_engine().begin() as conn:
+        return conn.execute(RS.update().where(RS.c.id == rid_entry, RS.c.status == "PENDING")
+                            .values(**values)).rowcount == 1
+
+
+def push_pending(user: dict | None = None, limit: int = 100, budget: float = BATCH_SECONDS) -> dict:
+    """Send up to `limit` PENDING entries, oldest first, never holding a transaction while the network is used:
+    the batch is read and committed, each entry is sent with nothing open, each result is recorded on its own.
+    Stops sending once `budget` seconds have passed or the endpoint can't be reached; the rest stay PENDING.
+    Two pushes at once may send an entry twice (the Idempotency-Key covers that). Returns {"sent", "failed"}."""
     url = config.rdms_webhook_url()
     if url is None:
         return {"sent": 0, "failed": 0}
-    rows = conn.execute(sa.select(RS).where(RS.c.status == "PENDING").order_by(RS.c.created_at, RS.c.id)
-                        .limit(limit).with_for_update(skip_locked=True)).mappings().all()
+    with db.get_engine().connect() as conn:
+        rows = [dict(r) for r in conn.execute(sa.select(RS).where(RS.c.status == "PENDING")
+                                              .order_by(RS.c.created_at, RS.c.id).limit(limit)).mappings()]
+    started = time.monotonic()
     sent: dict[str, int] = {}
     failed = 0
     for row in rows:
-        error, down = _send(url, dict(row))
+        if time.monotonic() - started >= budget:
+            break
+        error, down = _send(url, row)
         values = {"attempts": RS.c.attempts + 1, "last_error": error}
         if error is None:
             values |= {"status": "SENT", "sent_at": rounds._now()}
-            sent[row["round_id"]] = sent.get(row["round_id"], 0) + 1
-        else:
-            failed += 1
-        conn.execute(RS.update().where(RS.c.id == row["id"]).values(**values))
+        if _record(row["id"], values):
+            if error is None:
+                sent[row["round_id"]] = sent.get(row["round_id"], 0) + 1
+            else:
+                failed += 1
         if down:
             break
-    for round_id, n in sent.items():
-        rounds._event(conn, round_id, user, "rdms_sent", entries=n)
+    if sent:
+        with db.get_engine().begin() as conn:
+            for round_id, n in sent.items():
+                rounds._event(conn, round_id, user, "rdms_sent", entries=n)
     if failed:
         log.warning("RDMS webhook: %d entries sent, %d not accepted; they stay queued for a retry.",
                     sum(sent.values()), failed)
@@ -77,7 +95,6 @@ def push_pending(conn, limit: int = 100, user: dict | None = None) -> dict:
 def push_after_stop(user: dict | None) -> None:
     """Best effort once a clock stop has committed: any failure is logged by class name and otherwise ignored."""
     try:
-        with db.get_engine().begin() as conn:
-            push_pending(conn, user=user)
+        push_pending(user=user)
     except Exception as exc:
         log.warning("RDMS webhook push after a clock stop failed (%s); entries stay queued.", type(exc).__name__)

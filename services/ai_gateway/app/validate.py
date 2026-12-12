@@ -85,12 +85,14 @@ def clean_plan(data: object, ids: list[str]) -> dict:
     known, tasks = set(ids), []
     for r in recs:
         tid = r["task_id"]
+        if not isinstance(tid, str):
+            raise _invalid("task plan")
         action, acceptance = _say(r.get("action"), 1000, "task plan"), _say(r.get("acceptance"), 1000, "task plan")
         if not action or not acceptance or r.get("risk") not in RISKS:
             raise _invalid("task plan")
         deps: list[str] = []
         for d in _list(r.get("dependencies"), "task plan"):
-            if d not in known or d == tid:
+            if not isinstance(d, str) or d not in known or d == tid:
                 raise _invalid("task plan")
             if d not in deps:
                 deps.append(d)
@@ -109,10 +111,10 @@ def clean_handover(data: object, refs: list[str], open_refs: list[str]) -> dict:
         raise _invalid("handover")
     risks: dict[str, str] = {}
     for r in _list(data.get("risks"), "handover"):
-        if not isinstance(r, dict) or r.get("check_ref") not in refs:
+        if not isinstance(r, dict) or not isinstance(r.get("check_ref"), str) or r["check_ref"] not in refs:
             raise _invalid("handover")
         risks.setdefault(r["check_ref"], _say(r.get("action"), 1000, "handover"))
-    if not set(open_refs) <= set(risks):
+    if not set(open_refs) <= set(risks) or any(not risks[ref] for ref in open_refs):
         raise _invalid("handover")
     notes = [_say(h, 500, "handover") for h in _list(data.get("handover"), "handover")]
     return {"summary": summary, "risks": [{"check_ref": k, "action": v} for k, v in risks.items()],

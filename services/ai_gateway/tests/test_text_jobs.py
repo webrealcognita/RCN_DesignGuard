@@ -86,6 +86,28 @@ def test_plan_caps_and_trims_text(client, fake_provider):
     assert len(j["scope_questions"]) == 20 and all(len(q) == 500 for q in j["scope_questions"])
 
 
+@pytest.mark.parametrize("recs", [
+    [rec("T1", dependencies=[["T2"]]), rec("T2")],
+    [rec("T1", dependencies=[{"a": 1}]), rec("T2")],
+    [rec("T1", dependencies=[5]), rec("T2")],
+])
+def test_plan_non_string_dependency_is_invalid_and_logged(client, fake_provider, recs):
+    r, _ = post_plan(client, fake_provider, plan_out(*recs))
+    assert r.status_code == 502 and rows()[0]["outcome"] == "error"
+
+
+def test_handover_non_string_check_ref_is_invalid_and_logged(client, fake_provider):
+    r, _ = post_hand(client, fake_provider, res({"summary": "x", "risks": [
+        {"check_ref": ["C1"], "action": "Fix"}, {"check_ref": "C2", "action": "Fix"}], "handover": []}))
+    assert r.status_code == 502 and rows()[0]["outcome"] == "error"
+
+
+def test_handover_blank_action_for_open_check_is_invalid(client, fake_provider):
+    r, _ = post_hand(client, fake_provider, res({"summary": "x", "risks": [
+        {"check_ref": "C1", "action": "  "}, {"check_ref": "C2", "action": "Fix"}], "handover": []}))
+    assert r.status_code == 502 and rows()[0]["outcome"] == "error"
+
+
 def test_plan_bad_risk_is_invalid(client, fake_provider):
     r, _ = post_plan(client, fake_provider, plan_out(rec("T1", risk="EXTREME"), rec("T2")))
     assert r.status_code == 502

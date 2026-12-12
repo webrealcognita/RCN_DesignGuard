@@ -248,6 +248,8 @@ def test_plan_saved_stale_when_changes_move_during_the_run(platform, store_file,
     lambda p: plan_answer(p) | {"tasks": plan_answer(p)["tasks"][1:]},                       # skips a task
     lambda p: plan_answer(p) | {"tasks": plan_answer(p)["tasks"] + plan_answer(p)["tasks"][:1]},  # repeats one
     lambda p: plan_answer(p) | {"scope_questions": ["Is the drawing compliant?"]},
+    lambda p: plan_answer(p) | {"scope_questions": ["Fine.\ncompliant"]},                    # word after a newline
+    lambda p: plan_answer(p) | {"scope_questions": ["Fine.\tcompliant"]},                    # word after a tab
 ])
 def test_invalid_plan_ends_run_without_a_note(platform, store_file, fake_gateway, answer):
     rid = _scanned(platform, store_file)["id"]
@@ -353,6 +355,9 @@ def test_handover_saved_stale_when_checks_move_during_the_run(platform, store_fi
     ai_client.GatewayError("The AI's handover was not valid, so it was not used.", status=502),
     lambda p: handover_answer(p) | {"risks": handover_answer(p)["risks"][1:]},        # leaves out an open check
     lambda p: handover_answer(p) | {"risks": handover_answer(p)["risks"] + [{"check_ref": "C99", "action": "x"}]},
+    lambda p: handover_answer(p) | {"summary": "Open.\ncompliant"},
+    lambda p: handover_answer(p) | {"risks": [{**r, "action": "  "} if i == 0 else r
+                                              for i, r in enumerate(handover_answer(p)["risks"])]},   # blank action
 ])
 def test_invalid_handover_is_never_saved(platform, store_file, fake_gateway, answer):
     rid = _to_lead(platform, store_file)["id"]

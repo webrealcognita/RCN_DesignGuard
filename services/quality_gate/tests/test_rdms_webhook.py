@@ -152,6 +152,33 @@ def test_unreachable_webhook_ends_the_batch(platform, platform_as, store_file, w
     assert len(webhook.calls) == 1
 
 
+def test_push_holds_no_transaction_while_sending(platform, platform_as, store_file, webhook, monkeypatch):
+    """A slow webhook must not block the CSV export, and an entry the export took stays EXPORTED."""
+    rid = create_round(platform, store_file)["id"]
+    first, second = _entry(rid, minutes_ago=2), _entry(rid, minutes_ago=1)
+    lead = platform_as(LEAD, uid="u-lead")
+    exported = {}
+
+    def slow_post(url, json=None, headers=None, timeout=None, **kw):
+        if not exported:   # while the first send is "in flight", the export must run to the end
+            exported["r"] = lead.get("/api/rdms/export.csv")
+        return httpx.Response(200, request=httpx.Request("POST", url))
+    webhook.__class__.__call__  # keep the fixture used
+    import app.rdms as r
+    r.httpx.post = slow_post
+    out = rdms.push_pending()
+    assert exported["r"].status_code == 200 and len(exported["r"].content.decode("utf-8-sig").strip().splitlines()) == 3
+    assert out == {"sent": 0, "failed": 0}   # both were exported meanwhile: the guarded update leaves them be
+    assert {x["status"] for x in _rows()} == {"EXPORTED"} and {x["id"] for x in _rows()} == {first, second}
+
+
+def test_batch_stops_at_the_time_budget(platform, platform_as, store_file, webhook):
+    rid = create_round(platform, store_file)["id"]
+    _entry(rid, minutes_ago=3), _entry(rid, minutes_ago=2), _entry(rid, minutes_ago=1)
+    assert rdms.push_pending(budget=0) == {"sent": 0, "failed": 0} and webhook.calls == []
+    assert [x["status"] for x in _rows()] == ["PENDING"] * 3 and all(x["attempts"] == 0 for x in _rows())
+
+
 def test_retry_permission_and_csv_mode(platform_as, store_file):
     assert platform_as(["qg.view", "qg.draft"]).post("/api/rdms/retry").status_code == 403
     r = platform_as(LEAD, uid="u-lead").post("/api/rdms/retry")

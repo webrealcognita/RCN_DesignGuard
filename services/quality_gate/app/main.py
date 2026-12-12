@@ -414,11 +414,10 @@ def rdms_status(user=require_any("qg.view", "qg.intake", "qg.draft", "qg.lead", 
 
 @app.post("/api/rdms/retry")
 def rdms_retry(user=require("qg.lead")):
-    """Send the queued entries now (webhook mode only); returns {sent, failed}."""
+    """Send the queued entries now (webhook mode only); returns {sent, failed}; entries not reached stay queued."""
     if rdms.mode() != "webhook":
         raise rounds.Conflict(rdms.NOT_SET_UP)
-    with _tx() as conn:
-        return rdms.push_pending(conn, user=user)
+    return rdms.push_pending(user=user)  # sends with no DB transaction open, at most ~60 s
 
 
 @app.get("/api/ai/status")
