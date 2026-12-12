@@ -75,7 +75,7 @@ export default function MessagesPanel({ round, perms, userName, act, approvalLin
             <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
               <Chip color="var(--link)">{KIND[n.kind]}</Chip>
               {n.status === "SENT" ? <Chip color="var(--pass)">Sent</Chip> : <Chip color="var(--verify)">Not sent yet</Chip>}
-              <Box sx={{ ml: "auto", fontSize: 12, color: "var(--muted)" }}>Prepared {ago(n.created_at)}</Box>
+              <Box sx={{ ml: "auto", fontSize: 12, color: "var(--muted)" }}>Prepared <span suppressHydrationWarning>{ago(n.created_at)}</span></Box>
             </Box>
             <Box sx={{ display: "grid", gap: 0.25, fontSize: 13.5, minWidth: 0 }}>
               <Box sx={{ overflowWrap: "anywhere" }}><Box component="span" sx={{ color: "var(--muted)" }}>To </Box><b>{n.recipient}</b></Box>
@@ -85,7 +85,7 @@ export default function MessagesPanel({ round, perms, userName, act, approvalLin
               {n.body}
             </Box>
             {n.status === "SENT" ? (
-              <Box sx={{ fontSize: 13, color: "var(--pass)", fontWeight: 650 }}>Recorded as sent{n.sent_by ? ` by ${n.sent_by}` : ""} · {ago(n.sent_at)}{n.sent_note ? ` — ${n.sent_note}` : ""}</Box>
+              <Box sx={{ fontSize: 13, color: "var(--pass)", fontWeight: 650 }}>Recorded as sent{n.sent_by ? ` by ${n.sent_by}` : ""} · <span suppressHydrationWarning>{ago(n.sent_at)}</span>{n.sent_note ? ` — ${n.sent_note}` : ""}</Box>
             ) : (
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "flex-end" }}>
                 <AppButton size="small" onClick={() => void copy(n.id, `Subject: ${n.subject}\n\n${n.body}`)} startIcon={<Icon name={copied === n.id ? "check" : "file"} size={15} />}>

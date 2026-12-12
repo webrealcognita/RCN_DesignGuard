@@ -1,5 +1,6 @@
 import Box from "@mui/material/Box";
 import Icon from "@/components/ui/Icon";
+import { srOnly } from "@/components/ui/srOnly";
 import { STAGES, stageIndex, stageState } from "@/lib/qgSteps";
 import type { RoundStatus } from "@/lib/qgTypes";
 import ProgressBar from "./ProgressBar";
@@ -46,7 +47,7 @@ export default function RoundStepper({ status, readyToVerify }: { status: RoundS
               </Box>
               <Box sx={{ fontSize: 12.5, lineHeight: 1.3, fontWeight: state === "current" ? 750 : 600, color: state === "todo" ? "var(--muted)" : "var(--heading)" }}>
                 {st.label}
-                <Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+                <Box component="span" sx={srOnly}>
                   {state === "done" ? " (done)" : state === "current" ? " (current)" : ""}
                 </Box>
               </Box>

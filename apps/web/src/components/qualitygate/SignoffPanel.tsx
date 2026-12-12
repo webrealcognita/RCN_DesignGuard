@@ -21,7 +21,7 @@ function Signed({ who, s }: { who: string; s: SignOff }) {
       <Box sx={{ color: "var(--pass)", mt: "1px" }}><Icon name="shieldCheck" size={20} /></Box>
       <Box sx={{ minWidth: 0, fontSize: 13.5, lineHeight: 1.5 }}>
         <Box sx={{ fontWeight: 750, color: "var(--heading)" }}>{who} approved · {s.by}</Box>
-        <Box sx={{ color: "var(--muted)" }}>{ago(s.at)}{s.note ? ` — ${s.note}` : ""}</Box>
+        <Box sx={{ color: "var(--muted)" }}><span suppressHydrationWarning>{ago(s.at)}</span>{s.note ? ` — ${s.note}` : ""}</Box>
       </Box>
     </Box>
   );

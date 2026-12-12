@@ -4,7 +4,8 @@ import { LANES } from "@/lib/qgSteps";
 import type { RoundSummary } from "@/lib/qgTypes";
 import RoundCard from "./RoundCard";
 
-/** Open rounds in lanes by stage. Narrow screens scroll the lanes sideways inside the board, never the page. */
+/** Open rounds in lanes by stage. Phones scroll the lanes sideways inside the board (never the page); wider screens
+ * wrap them into 2 or 3 columns, and only screens wide enough for six readable lanes show them in one row. */
 export default function PipelineBoard({ rounds }: { rounds: RoundSummary[] }) {
   return (
     <Box
@@ -16,7 +17,13 @@ export default function PipelineBoard({ rounds }: { rounds: RoundSummary[] }) {
         "&:focus-visible": { outline: "2px solid var(--teal)", outlineOffset: 2, borderRadius: "12px" },
       }}
     >
-      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: `repeat(${LANES.length}, minmax(232px, 1fr))`, minWidth: { xs: LANES.length * 244, xl: 0 } }}>
+      <Box
+        sx={{
+          display: "grid", gap: 1.5,
+          gridTemplateColumns: { xs: `repeat(${LANES.length}, 232px)`, sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" },
+          "@media (min-width: 1760px)": { gridTemplateColumns: `repeat(${LANES.length}, minmax(0, 1fr))` },
+        }}
+      >
         {LANES.map((lane) => {
           const items = rounds.filter((r) => lane.statuses.includes(r.status));
           const color = STATUS_COLOR[lane.statuses[0]];

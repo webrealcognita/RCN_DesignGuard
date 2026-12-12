@@ -4,6 +4,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import AppButton from "@/components/ui/AppButton";
 import Icon from "@/components/ui/Icon";
+import { srOnly } from "@/components/ui/srOnly";
 import type { NextStep } from "@/lib/qgSteps";
 import type { ChecklistItem } from "@/lib/qgTypes";
 
@@ -59,7 +60,7 @@ export default function NextStepPanel({
             >
               <Icon name={c.done ? "checkCircle" : "info"} size={14} />
               {c.label}
-              <Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+              <Box component="span" sx={srOnly}>
                 {c.done ? " (done)" : " (to do)"}
               </Box>
             </Box>

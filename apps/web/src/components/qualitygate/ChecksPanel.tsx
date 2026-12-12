@@ -25,7 +25,7 @@ function CheckRow({ c }: { c: QgCheck }) {
       <Box sx={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--text)", overflowWrap: "anywhere" }}>{c.explanation}</Box>
       {c.qa_evidence && (
         <Box sx={{ fontSize: 13, lineHeight: 1.5, color: "var(--text)", p: 1.25, borderRadius: "10px", bgcolor: "var(--pass-bg)", border: "1px solid var(--pass-line)", overflowWrap: "anywhere" }}>
-          <Box component="span" sx={{ fontWeight: 750, color: "var(--pass)" }}>QA/QC evidence{c.qa_by ? ` · ${c.qa_by}` : ""}{c.qa_at ? ` · ${ago(c.qa_at)}` : ""}: </Box>
+          <Box component="span" suppressHydrationWarning sx={{ fontWeight: 750, color: "var(--pass)" }}>QA/QC evidence{c.qa_by ? ` · ${c.qa_by}` : ""}{c.qa_at ? ` · ${ago(c.qa_at)}` : ""}: </Box>
           {c.qa_evidence}
         </Box>
       )}

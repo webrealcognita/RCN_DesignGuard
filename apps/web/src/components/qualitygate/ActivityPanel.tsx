@@ -18,7 +18,7 @@ export default function ActivityPanel({ round }: PanelProps) {
               <Box sx={{ fontSize: 13.5, lineHeight: 1.45, color: "var(--text)", overflowWrap: "anywhere" }}>
                 {startsWithActor ? text : (<><Box component="span" sx={{ fontWeight: 700, color: "var(--heading)" }}>{e.actor_name}</Box> {text}</>)}
               </Box>
-              <Box sx={{ fontSize: 12, color: "var(--muted)" }}>{ago(e.ts)}</Box>
+              <Box sx={{ fontSize: 12, color: "var(--muted)" }}><span suppressHydrationWarning>{ago(e.ts)}</span></Box>
             </Box>
           </Box>
         );

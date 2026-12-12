@@ -38,7 +38,7 @@ export default function TimePanel({ round, perms }: PanelProps) {
               <Box sx={{ fontSize: 12, fontWeight: 800, color: "var(--muted)", minWidth: 30 }}>#{seq.get(e.task_id) ?? "?"}</Box>
               <Box sx={{ minWidth: 0 }}>
                 <Box sx={{ fontSize: 13.5, fontWeight: 650, color: "var(--heading)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.user_name}</Box>
-                <Box sx={{ fontSize: 12, color: "var(--muted)" }}>Started {ago(e.started_at)}</Box>
+                <Box sx={{ fontSize: 12, color: "var(--muted)" }}>Started <span suppressHydrationWarning>{ago(e.started_at)}</span></Box>
               </Box>
               <Box sx={{ fontSize: 13.5, fontWeight: 750, fontVariantNumeric: "tabular-nums", color: e.stopped_at ? "var(--heading)" : "var(--teal)" }}>
                 {e.stopped_at ? `${e.minutes ?? 0} min` : "Running"}

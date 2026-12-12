@@ -141,6 +141,8 @@ export type ClientView = {
   job_name: string;
   region: string;
   due_date: string | null;
+  /** When the approval link stops working (ISO timestamp). */
+  expires_at?: string | null;
   tasks: ClientTask[];
   state: "open";
 };

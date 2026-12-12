@@ -85,6 +85,7 @@ export default function ApproveForm({ token, view }: { token: string; view: Clie
             { label: "Job", value: view.job_name },
             { label: "Region", value: view.region },
             { label: "Due date", value: view.due_date ? formatDate(view.due_date) : "Not set" },
+            ...(view.expires_at ? [{ label: "Link valid until", value: formatDate(view.expires_at) }] : []),
           ]}
         />
       </Box>
@@ -112,7 +113,7 @@ export default function ApproveForm({ token, view }: { token: string; view: Clie
         <Field id="client-comment" label="Comments" value={comment} onChange={setComment} multiline minRows={3} maxLength={3000}
           hint="Optional when you approve. Needed if you ask for changes: tell us what is missing or wrong." />
         {error && <Alert severity="error" role="alert">{error}</Alert>}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25, justifyContent: "flex-end" }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column-reverse", sm: "row" }, gap: 1.25, justifyContent: "flex-end", "& > *": { width: { xs: "100%", sm: "auto" } } }}>
           <AppButton loading={busy === "changes"} disabled={!!busy} onClick={() => void decide(false)}>Request changes</AppButton>
           <AppButton variant="primary" loading={busy === "approve"} disabled={!!busy} onClick={() => void decide(true)}
             startIcon={<Icon name="checkCircle" size={18} />}>

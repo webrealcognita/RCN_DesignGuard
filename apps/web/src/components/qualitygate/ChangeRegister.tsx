@@ -135,7 +135,7 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
                   </Box>
                   {t.done && (
                     <Box sx={{ fontSize: 12.5, color: "var(--pass)", fontWeight: 600, overflowWrap: "anywhere" }}>
-                      Done{t.done_by ? ` by ${t.done_by}` : ""} · {ago(t.done_at)}{t.done_note ? ` — ${t.done_note}` : ""}
+                      Done{t.done_by ? ` by ${t.done_by}` : ""} · <span suppressHydrationWarning>{ago(t.done_at)}</span>{t.done_note ? ` — ${t.done_note}` : ""}
                     </Box>
                   )}
                 </Box>
@@ -152,7 +152,7 @@ export default function ChangeRegister({ round, perms, userId, userName, act }: 
                         {myTimer ? (
                           <AppButton size="small" loading={act.busy === `tasks/${t.id}/clock/stop`} onClick={() => act.run(`tasks/${t.id}/clock/stop`)}
                             sx={{ fontVariantNumeric: "tabular-nums" }} startIcon={<Icon name="x" size={15} />}>
-                            Stop {elapsed(myTimer.started_at, now)}
+                            Stop <span suppressHydrationWarning>{elapsed(myTimer.started_at, now)}</span>
                           </AppButton>
                         ) : (
                           <AppButton size="small" disabled={!!running} loading={act.busy === `tasks/${t.id}/clock/start`}

@@ -31,7 +31,7 @@ function DocRow({ roundId, d }: { roundId: string; d: QgDocument }) {
           {d.superseded && <Chip>Superseded</Chip>}
         </Box>
         <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>
-          {d.pages ? `${d.pages} page${d.pages === 1 ? "" : "s"} · ` : ""}{formatBytes(d.size)} · {d.uploaded_by} · {ago(d.uploaded_at)}
+          {d.pages ? `${d.pages} page${d.pages === 1 ? "" : "s"} · ` : ""}{formatBytes(d.size)} · {d.uploaded_by} · <span suppressHydrationWarning>{ago(d.uploaded_at)}</span>
         </Box>
       </Box>
       <AppButton size="small" component="a" href={`/api/quality-gate/rounds/${roundId}/documents/${d.id}`} startIcon={<Icon name="download" size={15} />}

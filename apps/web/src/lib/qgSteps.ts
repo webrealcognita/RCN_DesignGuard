@@ -102,7 +102,7 @@ export function nextStep(r: R, perms: string[]): NextStep {
       }, has("qg.intake"), "Intake");
     case "AWAITING_CLIENT_APPROVAL":
       return {
-        title: "Waiting on the client",
+        title: "Change list is with the client",
         body: "The client has the change list and a secure approval link, valid for 14 days. Drafting opens when they approve.",
         waitingOn: "the client",
       };
@@ -143,7 +143,7 @@ export function nextStep(r: R, perms: string[]): NextStep {
       const reviews = r.checks.filter((c) => c.result === "REVIEW").length;
       return gated({
         title: "Team Leader review",
-        body: `${plural(fails, "FAIL")} and ${plural(reviews, "REVIEW")} check${reviews === 1 ? "" : "s"} on record. Approve for QA/QC, or return the round to drafting.`,
+        body: `${fails} FAIL and ${plural(reviews, "REVIEW check")} on record. Approve for QA/QC, or return the round to drafting.`,
         action: "lead-decision", actionLabel: "Review and decide",
       }, has("qg.lead"), "the Team Leader");
     }
