@@ -137,7 +137,8 @@ ROUTES = [
     ("POST", "/api/rules/l1/r1/versions/n1/reject", RV), ("POST", "/api/rules/l1", RE),
     ("POST", "/api/rules/l1/r1/verify", RV), ("GET", "/api/sources", LV), ("POST", "/api/sources", RE),
     ("GET", "/api/sources/s1", LV), ("PATCH", "/api/sources/s1", RE), ("POST", "/api/sources/s1/checked", RE),
-    ("POST", "/api/sources/s1/supersede", RV),
+    ("POST", "/api/sources/s1/supersede", RV), ("POST", "/api/sources/s1/watch/reviewed", RE),
+    ("GET", "/api/source-watch", LV), ("POST", "/api/source-watch", RE),
     ("POST", "/api/guides/g1/edition", GV), ("GET", "/api/projects/p1/issue", V),
     ("POST", "/api/projects/p1/issue", "designguard.action.signoff"), ("GET", "/api/projects/p1/issue-pack.pdf", V),
 ]

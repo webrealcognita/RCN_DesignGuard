@@ -24,6 +24,9 @@ services:
       DG_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
       DG_DATABASE_URL: postgresql://rcn:${POSTGRES_PASSWORD}@db:5432/rcn
       DG_FILE_STORE: /data/files
+      # Daily check of official source pages (flag only; needs outbound HTTPS to *.gov.au)
+      DG_SOURCE_WATCH: ${DG_SOURCE_WATCH:-on}
+      DG_SOURCE_WATCH_HOURS: ${DG_SOURCE_WATCH_HOURS:-24}
     volumes:
       - engine-data:/app/data
       - files:/data/files:ro

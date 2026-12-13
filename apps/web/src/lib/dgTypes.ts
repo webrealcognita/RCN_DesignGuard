@@ -63,6 +63,23 @@ export type DgSource = DgSourceRef & {
   created_by: string;
   updated_at: string;
   updated_by: string;
+  /** Source watch (official page check): flags only, never edits the source or its rules. */
+  watch_status?: "ok" | "changed" | "error" | "skipped" | null;
+  watch_note?: string | null;
+  watch_checked_at?: string | null;
+  watch_changed_at?: string | null;
+  /** Rules that cite this source (list endpoint only). */
+  rule_count?: number;
+};
+
+/** GET /api/source-watch */
+export type DgSourceWatch = {
+  enabled: boolean;
+  interval_hours: number;
+  hosts: string[];
+  running: boolean;
+  last_run_at: string | null;
+  last_summary: Record<string, number | string> | null;
 };
 
 export type DgEvidence = {

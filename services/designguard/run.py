@@ -18,5 +18,8 @@ if __name__ == "__main__":
     db.migrate()
     from app import sources  # noqa: E402
     sources.seed()  # adds missing source ids from rules/sources.json; never overwrites edits made in the app
+    from app import source_watch  # noqa: E402
+    if source_watch.enabled():  # DG_SOURCE_WATCH=on: check the official pages every DG_SOURCE_WATCH_HOURS (flag only)
+        source_watch.start_schedule()
     print(f"\n  RCN DesignGuard running at http://{HOST}:{PORT}  (Ctrl+C to stop)\n")
     uvicorn.run("app.main:app", host=HOST, port=PORT, reload="--reload" in sys.argv)
