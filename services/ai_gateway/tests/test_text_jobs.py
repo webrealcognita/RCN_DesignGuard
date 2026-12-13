@@ -89,6 +89,7 @@ def test_plan_caps_and_trims_text(client, fake_provider):
 @pytest.mark.parametrize("filler", [
     "No ambiguity or missing information.", "None", "None needed.", "N/A", "n/a", "-", "—",
     "No questions.", "No clarification needed", "No further questions at this stage.", "Nil",
+    "No", "no.", "Not applicable", "Nothing to clarify.",
 ])
 def test_plan_drops_placeholder_questions(client, fake_provider, filler):
     out = plan_out(rec("T1", clarification=filler), rec("T2", clarification="Which window size?"),

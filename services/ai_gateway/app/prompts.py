@@ -114,7 +114,7 @@ def plan_prompt(context: dict, pack: dict, tasks: list[dict], knowledge: list[di
         "when its status is APPROVED_PACK; otherwise state no requirement as a standard. Use only the task "
         "ids supplied and return exactly one plan for each id; dependencies may name other supplied ids, "
         "never the task itself. Flag missing information as a clarification or scope question instead of "
-        "guessing. Never use the word 'compliant'. " + (f"{KNOWLEDGE_LINE} It is in DATA.knowledge. " if knowledge else "")
+        "guessing; when there is nothing to ask, clarification is an empty string. Never use the word 'compliant'. " + (f"{KNOWLEDGE_LINE} It is in DATA.knowledge. " if knowledge else "")
         + "DATA: " + json.dumps(data)
     )
 

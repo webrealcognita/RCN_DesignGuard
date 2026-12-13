@@ -69,9 +69,10 @@ def _say(v: object, cap: int, what: str) -> str:
     return t
 
 
-# A model with nothing to ask still fills the field: "None.", "N/A", "No ambiguity or missing information."
+# A model with nothing to ask still fills the field: "No", "None.", "N/A", "No ambiguity or missing information."
 _NO_QUESTION = re.compile(
-    r"^(?:-+|—|n/?a|nil|none(?:\s+(?:needed|required|identified))?"
+    r"^(?:-+|—|n/?a|nil|no|nope|not\s+applicable|nothing(?:\s+to\s+(?:ask|clarify))?"
+    r"|none(?:\s+(?:needed|required|identified))?"
     r"|no(?:\s+(?:further|additional|outstanding|open))?\s+(?:ambiguit(?:y|ies)|questions?|clarifications?"
     r"|issues?|missing\s+information|information\s+missing|concerns?)\b[^?.;:,]{0,40})[.!]?$", re.I)
 
