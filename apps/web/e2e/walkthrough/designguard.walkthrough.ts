@@ -3,19 +3,20 @@ import fs from "node:fs";
 import path from "node:path";
 import dotenv from "dotenv";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { glideClick, glideTo, installCursor } from "./cursor";
-import { BLANK_PAGE, caption, card, cardOut, installOverlay, introScene, outroScene, preview, previewOut, roleCard, rolesScene, type RoleTile } from "./overlay";
+import { Director, durations, finishRecording, hold, loadNarration, scrollToEl, signIn, smoothScroll, startRecording, typeIn, videoPaths } from "./common";
+import { glideClick, glideTo } from "./cursor";
+import { card, cardOut, introScene, outroScene, preview, previewOut, roleCard, rolesScene, type RoleTile } from "./overlay";
 
 // Narrated, role-based DesignGuard walkthrough (CEO video). `npm run video:designguard` makes the narration first
-// (recordings/audio), records this, then muxes (scripts/walkthrough/mux.mjs). Without narration it still runs, with
-// holds estimated from the text. Writes recordings/walkthrough.webm, recordings/timeline.json and recordings/shots/.
+// (recordings/designguard/audio), records this, then muxes (scripts/walkthrough/mux.mjs). Without narration it still
+// runs, with holds estimated from the text. Writes walkthrough.webm, timeline.json and shots/ in recordings/designguard/.
 // Secrets are read at runtime from the repo-root .env and never printed or logged.
 dotenv.config({ path: path.resolve(__dirname, "../../../../.env"), quiet: true });
 
-const WEB = path.resolve(__dirname, "../..");
-const REC = path.join(WEB, "recordings");
-const SHOTS = path.join(REC, "shots");
-const TMP = path.join(REC, "tmp");
+const PATHS = videoPaths("designguard");
+const WEB = PATHS.web;
+const SHOTS = PATHS.shots;
+const TMP = PATHS.tmp;
 const DEMO_PDF = path.resolve(WEB, "../../services/designguard/samples/demo/A1-0106-26.pdf"); // FAIL + VERIFY findings
 
 // The job the Design Manager creates on camera. Deleted and made again on every take (only when its title matches).
@@ -41,71 +42,9 @@ const ROLE_TILES: RoleTile[] = [
   { icon: "admin", name: "Administrator", does: "Controls who can do what" },
 ];
 
-type Seg = { id: string; text: string };
-const NARRATION: Seg[] = JSON.parse(fs.readFileSync(path.join(WEB, "scripts/walkthrough/narration.json"), "utf8"));
-const TEXT = Object.fromEntries(NARRATION.map((s) => [s.id, s.text]));
+const { narration: NARRATION, text: TEXT } = loadNarration("designguard");
 
-/** Audio lengths from tts.mjs, or an estimate (2.6 words a second) when the narration has not been made. */
-function durations(): Record<string, number> {
-  const file = path.join(REC, "audio/durations.json");
-  const made = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")).segments as Record<string, number>) : {};
-  return Object.fromEntries(NARRATION.map((s) => [s.id, made[s.id] ?? Math.round((s.text.split(/\s+/).length / 2.6) * 1000)]));
-}
-
-const hold = (page: Page, ms: number) => page.waitForTimeout(ms);
 const workspace = (step?: string) => `/jobs/${JOB.ref}/designguard${step ? `?step=${step}` : ""}`;
-
-/** Narration clock: each segment starts after the previous one has finished (audio length + 0.8 s). */
-class Director {
-  readonly timeline: { id: string; startMs: number; durMs: number }[] = [];
-  private until = 0;
-  constructor(private page: Page, private videoStart: number, private dur: Record<string, number>) {}
-  async settle(): Promise<void> {
-    const wait = this.until - Date.now();
-    if (wait > 0) await this.page.waitForTimeout(wait);
-  }
-  async say(id: string): Promise<number> {
-    await this.settle();
-    const start = Date.now();
-    this.timeline.push({ id, startMs: start - this.videoStart, durMs: this.dur[id] });
-    await caption(this.page, TEXT[id], start, this.dur[id]);
-    this.until = start + this.dur[id] + 800;
-    return this.dur[id];
-  }
-}
-
-/** Scroll smoothly so an element sits about a third down the screen. */
-async function scrollToEl(page: Page, target: Locator, ms = 1200): Promise<void> {
-  const box = await target.boundingBox();
-  if (!box) return;
-  await smoothScroll(page, box.y - 300, ms);
-}
-async function smoothScroll(page: Page, by: number, ms = 1500): Promise<void> {
-  await page.evaluate(
-    ([dy, dur]) =>
-      new Promise<void>((resolve) => {
-        const start = performance.now();
-        let done = 0;
-        const step = (now: number) => {
-          const t = Math.min(1, (now - start) / dur);
-          const target = dy * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-          window.scrollBy(0, target - done);
-          done = target;
-          if (t < 1) requestAnimationFrame(step);
-          else resolve();
-        };
-        requestAnimationFrame(step);
-      }),
-    [by, ms] as const,
-  );
-}
-
-/** Type like a person: glide to the field, then key in the value. */
-async function typeIn(page: Page, field: Locator, value: string, delay = 28): Promise<void> {
-  await glideClick(page, field);
-  await field.fill("");
-  await field.pressSequentially(value, { delay });
-}
 
 /** A MUI select: open it, then pick the option. */
 async function choose(page: Page, select: Locator, option: RegExp): Promise<void> {
@@ -122,17 +61,6 @@ function pdfPage(pdf: Buffer, name: string, pageNo: number): string {
   fs.writeFileSync(src, pdf);
   execFileSync("python", [path.join(WEB, "scripts/walkthrough/pdf2png.py"), src, png, String(pageNo), "2000"], { stdio: "pipe" });
   return `data:image/png;base64,${fs.readFileSync(png).toString("base64")}`;
-}
-
-async function signIn(page: Page, email: string, password: string): Promise<void> {
-  const field = page.getByLabel("Email");
-  await expect(field).toBeVisible();
-  await typeIn(page, field, email, 32);
-  await glideClick(page, page.getByLabel("Password", { exact: true }));
-  await page.keyboard.type(password, { delay: 18 }); // masked field; never logged
-  await glideClick(page, page.getByRole("button", { name: "Sign in" }));
-  await page.waitForURL((u) => u.pathname !== "/signin");
-  await expect(page.getByRole("button", { name: /^Switch to (dark|light) mode$/ })).toBeVisible();
 }
 
 /**
@@ -185,22 +113,14 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   if (!password) throw new Error("SEED_PASSWORD missing from the repo-root .env");
   fs.rmSync(SHOTS, { recursive: true, force: true });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const dur = durations();
+  const dur = durations("designguard", NARRATION);
   const wording = await prepare(browser, password);
   fs.mkdirSync(TMP, { recursive: true });
   const upload = path.join(TMP, `${JOB.ref}.pdf`);
   fs.copyFileSync(DEMO_PDF, upload);
 
-  const rawDir = path.join(REC, "raw");
-  fs.rmSync(rawDir, { recursive: true, force: true });
-  const ctx = await browser.newContext({ recordVideo: { dir: rawDir, size: { width: 1920, height: 1080 } } });
-  const page = await ctx.newPage();
-  const videoStart = Date.now(); // the video's first frame is the page's creation
-  await page.route("**/__walkthrough", (r) => r.fulfill({ contentType: "text/html", body: BLANK_PAGE }));
-  await installCursor(page);
-  await installOverlay(page);
-  await page.goto("/__walkthrough");
-  const d = new Director(page, videoStart, dur);
+  const { ctx, page, videoStart } = await startRecording(browser, "designguard");
+  const d = new Director(page, videoStart, dur, TEXT);
   const shot = (name: string) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
   const main = page.getByRole("main");
   const share = (id: string, word: string) => Math.max(0, (TEXT[id].indexOf(word) / TEXT[id].length) * dur[id] - 250);
@@ -470,10 +390,5 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   await d.settle();
   await hold(page, 1500);
 
-  const end = Date.now() - videoStart;
-  fs.writeFileSync(path.join(REC, "timeline.json"), JSON.stringify({ trimMs: Math.max(0, introAt - 100), endMs: end, segments: d.timeline }, null, 2));
-  const video = page.video()!;
-  await ctx.close();
-  await video.saveAs(path.join(REC, "walkthrough.webm"));
-  fs.rmSync(rawDir, { recursive: true, force: true });
+  await finishRecording("designguard", ctx, page, d, videoStart, introAt - 100);
 });

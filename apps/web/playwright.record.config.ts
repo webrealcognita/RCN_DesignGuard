@@ -1,9 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Screen recording for the DesignGuard walkthrough. Runs against the Docker stack that is already up on
-// http://127.0.0.1:3000 (no webServer). Not part of the normal e2e suite: only *.walkthrough.ts files match.
-// The walkthrough records its own video (recordings/walkthrough.webm) so it knows when the video starts; Playwright's
-// output folder is cleaned on every run, so it is kept apart from recordings/audio and the finished MP4.
+// Screen recordings for the narrated walkthroughs (npm run record:designguard / record:qualitygate pick one file).
+// Runs against the Docker stack that is already up on http://127.0.0.1:3000 (no webServer). Not part of the normal e2e
+// suite: only *.walkthrough.ts files match. Each walkthrough records its own video (recordings/<name>/walkthrough.webm)
+// so it knows when the video starts; Playwright's output folder is cleaned on every run, so it is kept apart from
+// recordings/<name>/ and the finished MP4s.
 export default defineConfig({
   testDir: "e2e/walkthrough",
   testMatch: "*.walkthrough.ts",

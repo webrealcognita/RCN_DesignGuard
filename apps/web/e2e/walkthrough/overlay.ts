@@ -52,10 +52,15 @@ export function overlayRuntime(): void {
   .pw-tile svg{width:36px;height:36px;stroke:#7ff3e0;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .pw-tile h3{font-size:30px;font-weight:700;margin:24px 0 10px;letter-spacing:-.01em}
   .pw-tile p{font-size:20px;line-height:1.45;color:rgba(226,236,250,.74);margin:0}
+  .pw-grid.five{gap:20px}
+  .pw-grid.five .pw-tile{padding:28px 24px 30px}
+  .pw-grid.five .pw-tile h3{font-size:26px;margin-top:20px}
+  .pw-grid.five .pw-tile p{font-size:18.5px}
   .pw-chip{display:inline-flex;align-items:center;gap:16px;margin-top:44px;padding:10px 26px 10px 10px;border-radius:999px;
     background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);font-size:24px;font-weight:600;color:#e6eefb}
   .pw-av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#2dd4bf,#14b8a6);
     color:#04201c;font-weight:800;font-size:19px}
+  .pw-av svg{width:24px;height:24px;stroke:#04201c;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .pw-next{margin-top:58px;font-size:32px;font-weight:600;color:#e6eefb;letter-spacing:.01em}
   .pw-next b{color:#5eead4;font-weight:700}
   #pw-prev{position:fixed;inset:0;z-index:2147483630;display:grid;place-items:center;pointer-events:none;opacity:0;
@@ -238,57 +243,87 @@ export const ICONS = {
   down: svg(`<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>`),
   fast: svg(`<path d="M13 3 5 13.5h6l-1 7.5 8-10.5h-6z"/>`),
   trail: svg(`<path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14 3.5V8h5"/><path d="m9.8 14.2 2 2 3.6-3.8"/>`),
+  intake: svg(`<path d="M4 13.5 6.3 5.6A1.5 1.5 0 0 1 7.7 4.5h8.6a1.5 1.5 0 0 1 1.4 1.1l2.3 7.9v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M4 13.5h4.5l1.2 2.2h4.6l1.2-2.2H20"/>`),
+  client: svg(`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.6 8.4 6.2 8.4-6.2"/>`),
+  list: svg(`<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><path d="m3.8 6.4 1.3 1.3 2.2-2.4M3.8 11.9l1.3 1.3 2.2-2.4M3.8 17.4l1.3 1.3 2.2-2.4"/>`),
+  person: svg(`<circle cx="12" cy="7.5" r="3.6"/><path d="M5 20.5c.8-4 3.6-6.3 7-6.3s6.2 2.3 7 6.3"/>`),
+  gate: svg(`<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m8 12.4 2.7 2.7L16.2 9.5"/>`),
 };
 
-export function introScene(): string {
+type IconName = keyof typeof ICONS;
+
+/** What the cards say for one product. `next` is trusted markup written in code. */
+export type Brand = {
+  product: string;
+  title: string;
+  tagline: string;
+  mark: IconName;
+  rolesTitle: string;
+  outcomes: [IconName, string][];
+  next: string;
+};
+export const DESIGNGUARD: Brand = {
+  product: "DesignGuard",
+  title: "DesignGuard",
+  tagline: "Drawing compliance, checked before it leaves the office",
+  mark: "shield",
+  rolesTitle: "Who uses it",
+  outcomes: [["down", "Fewer errors reach clients"], ["fast", "Faster checks"], ["trail", "Clear audit trail"]],
+  next: "Next: <b>RDMS integration</b> · <b>AI Quality Gate</b>",
+};
+
+export function introScene(brand: Brand = DESIGNGUARD): string {
   return `<div class="pw-wrap">
-    <div class="pw-mark pw-in" ${at(150)}>${ICONS.shield}</div>
+    <div class="pw-mark pw-in" ${at(150)}>${ICONS[brand.mark]}</div>
     <div class="pw-eyebrow pw-in" ${at(450)}>RDMS Modules</div>
-    <div class="pw-title pw-in" ${at(750)}>DesignGuard</div>
-    <div class="pw-sub pw-in" ${at(1250)}>Drawing compliance, checked before it leaves the office</div>
+    <div class="pw-title pw-in" ${at(750)}>${esc(brand.title)}</div>
+    <div class="pw-sub pw-in" ${at(1250)}>${esc(brand.tagline)}</div>
     <div class="pw-line pw-in" ${at(1650)}></div>
   </div>
   <div class="pw-foot pw-in" ${at(2100)}>Realcognita · Internal demo · Sample data</div>`;
 }
 
-export type RoleTile = { icon: keyof typeof ICONS; name: string; does: string };
+export type RoleTile = { icon: IconName; name: string; does: string };
 
 /** `delays` reveal each tile as the narration names it. */
-export function rolesScene(tiles: RoleTile[], delays: number[]): string {
+export function rolesScene(tiles: RoleTile[], delays: number[], brand: Brand = DESIGNGUARD): string {
   return `<div class="pw-wrap" style="max-width:1720px">
-    <div class="pw-eyebrow pw-in" ${at(100)}>DesignGuard</div>
-    <div class="pw-h2 pw-in" ${at(300)}>Who uses it</div>
-    <div class="pw-grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="pw-eyebrow pw-in" ${at(100)}>${esc(brand.product)}</div>
+    <div class="pw-h2 pw-in" ${at(300)}>${esc(brand.rolesTitle)}</div>
+    <div class="pw-grid${tiles.length > 4 ? " five" : ""}" style="grid-template-columns:repeat(${tiles.length},1fr)">
       ${tiles.map((t, i) => `<div class="pw-tile pw-in" ${at(delays[i])}><div class="ic">${ICONS[t.icon]}</div><h3>${esc(t.name)}</h3><p>${esc(t.does)}</p></div>`).join("")}
     </div>
   </div>
   <div class="pw-foot">Realcognita · Internal demo · Sample data</div>`;
 }
 
-export function roleCard(icon: keyof typeof ICONS, role: string, does: string, user: string): string {
-  const initials = user.replace(/\(.*\)/, "").trim().split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+/** `user` null: a party that does not sign in (the client, through a link). */
+export function roleCard(icon: IconName, role: string, does: string, user: string | null, brand: Brand = DESIGNGUARD): string {
+  const initials = (user ?? "").replace(/\(.*\)/, "").trim().split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  const chip = user
+    ? `<span class="pw-av">${esc(initials)}</span>Signing in as ${esc(user)}`
+    : `<span class="pw-av">${ICONS.client}</span>No sign-in · the secure link from the approval email`;
   return `<div class="pw-wrap">
     <div class="pw-mark pw-in" ${at(100)}>${ICONS[icon]}</div>
-    <div class="pw-eyebrow pw-in" ${at(300)}>DesignGuard · Role</div>
+    <div class="pw-eyebrow pw-in" ${at(300)}>${esc(brand.product)} · Role</div>
     <div class="pw-h2 pw-in" style="font-size:96px" ${at(500)}>${esc(role)}</div>
     <div class="pw-sub pw-in" ${at(800)}>${esc(does)}</div>
-    <div class="pw-chip pw-in" ${at(1150)}><span class="pw-av">${esc(initials)}</span>Signing in as ${esc(user)}</div>
+    <div class="pw-chip pw-in" ${at(1150)}>${chip}</div>
   </div>
   <div class="pw-foot">Realcognita · Internal demo · Sample data</div>`;
 }
 
-export function outroScene(delays: number[], nextAt: number): string {
-  const outs: [keyof typeof ICONS, string][] = [["down", "Fewer errors reach clients"], ["fast", "Faster checks"], ["trail", "Clear audit trail"]];
+export function outroScene(delays: number[], nextAt: number, brand: Brand = DESIGNGUARD): string {
   return `<div class="pw-wrap" style="max-width:1500px">
-    <div class="pw-mark pw-in" ${at(100)}>${ICONS.shield}</div>
-    <div class="pw-eyebrow pw-in" ${at(300)}>DesignGuard</div>
-    <div class="pw-grid" style="grid-template-columns:repeat(3,1fr);margin-top:40px">
-      ${outs.map(([ic, t], i) => `<div class="pw-tile pw-in" ${at(delays[i])}><div class="ic">${ICONS[ic]}</div><h3 style="margin-bottom:0">${esc(t)}</h3></div>`).join("")}
+    <div class="pw-mark pw-in" ${at(100)}>${ICONS[brand.mark]}</div>
+    <div class="pw-eyebrow pw-in" ${at(300)}>${esc(brand.product)}</div>
+    <div class="pw-grid" style="grid-template-columns:repeat(${brand.outcomes.length},1fr);margin-top:40px">
+      ${brand.outcomes.map(([ic, t], i) => `<div class="pw-tile pw-in" ${at(delays[i])}><div class="ic">${ICONS[ic]}</div><h3 style="margin-bottom:0;text-wrap:balance">${esc(t)}</h3></div>`).join("")}
     </div>
-    <div class="pw-next pw-in" ${at(nextAt)}>Next: <b>RDMS integration</b> · <b>AI Quality Gate</b></div>
+    <div class="pw-next pw-in" ${at(nextAt)}>${brand.next}</div>
   </div>
   <div class="pw-foot">Realcognita · Internal demo · Sample data</div>`;
 }
 
-export const BLANK_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DesignGuard</title></head>
+export const BLANK_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>RDMS Modules</title></head>
 <body style="margin:0;background:#071126"></body></html>`;

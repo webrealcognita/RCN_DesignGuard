@@ -1,4 +1,5 @@
-// Narration for the DesignGuard walkthrough: one WAV per segment in recordings/audio/, plus durations.json (ffprobe).
+// Narration for a walkthrough video (`node tts.mjs designguard|qualitygate`): one WAV per segment of
+// narration/<name>.json in recordings/<name>/audio/, plus durations.json (ffprobe).
 // Voice: edge-tts (en-AU-NatashaNeural, fallback en-US-AriaNeural) when Python can import it, otherwise Windows
 // System.Speech ("Microsoft Zira Desktop", rate 0) through tts-sapi.ps1. Installs nothing.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -6,10 +7,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ffmpegBin } from "./ffmpeg.mjs";
+import { video } from "./videos.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.resolve(HERE, "../../recordings/audio");
-const NARRATION = JSON.parse(fs.readFileSync(path.join(HERE, "narration.json"), "utf8"));
+const V = video(process.argv[2]);
+const OUT = V.audio;
+const NARRATION = JSON.parse(fs.readFileSync(V.narration, "utf8"));
 const EDGE_VOICES = ["en-AU-NatashaNeural", "en-US-AriaNeural"];
 const SAPI_VOICE = "Microsoft Zira Desktop";
 
@@ -63,4 +66,4 @@ for (const { id, text } of NARRATION) {
 }
 fs.writeFileSync(path.join(OUT, "durations.json"), JSON.stringify({ engine, voice, segments }, null, 2));
 const total = Object.values(segments).reduce((a, b) => a + b, 0);
-console.log(`Narration total ${(total / 1000).toFixed(1)} s -> recordings/audio/durations.json`);
+console.log(`Narration total ${(total / 1000).toFixed(1)} s -> ${path.relative(process.cwd(), path.join(OUT, "durations.json"))}`);
