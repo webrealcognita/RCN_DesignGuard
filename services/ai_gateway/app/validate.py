@@ -89,8 +89,34 @@ def _list(v: object, what: str) -> list:
     return v
 
 
+def _drop_cycles(tasks: list[dict], ids: list[str]) -> None:
+    """Drop each dependency that would close a loop (#2 on #3 and #3 on #2), taking the changes in round order, so
+    the later change's edge goes; every other dependency stays and nothing is added."""
+    kept: dict[str, list[str]] = {}
+
+    def reaches(start: str, goal: str) -> bool:
+        seen, todo = set(), [start]
+        while todo:
+            n = todo.pop()
+            if n == goal:
+                return True
+            if n not in seen:
+                seen.add(n)
+                todo.extend(kept.get(n, ()))
+        return False
+
+    order = {tid: i for i, tid in enumerate(ids)}
+    for t in sorted(tasks, key=lambda t: order[t["task_id"]]):
+        kept[t["task_id"]] = deps = []
+        for d in t["dependencies"]:
+            if not reaches(d, t["task_id"]):  # an earlier-kept path from d back to this change would close a loop
+                deps.append(d)
+        t["dependencies"] = deps
+
+
 def clean_plan(data: object, ids: list[str]) -> dict:
-    """One plan per task id, exactly once; anything else is rejected whole."""
+    """One plan per task id, exactly once; anything else is rejected whole. Dependencies that close a loop are
+    dropped (the rest of the plan stays)."""
     data = data if isinstance(data, dict) else {}
     recs = _list(data.get("tasks"), "task plan")
     if len(recs) != len(ids) or any(not isinstance(r, dict) for r in recs) \
@@ -113,6 +139,7 @@ def clean_plan(data: object, ids: list[str]) -> dict:
         tasks.append({"task_id": tid, "discipline": _say(r.get("discipline"), 60, "task plan"), "action": action,
                       "acceptance": acceptance, "dependencies": deps,
                       "clarification": _question(r.get("clarification"), 1000, "task plan"), "risk": r["risk"]})
+    _drop_cycles(tasks, ids)
     qs = [_question(q, 500, "task plan") for q in _list(data.get("scope_questions"), "task plan")]
     return {"tasks": tasks, "scope_questions": [q for q in qs if q][:20]}
 

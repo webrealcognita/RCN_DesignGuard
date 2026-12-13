@@ -68,6 +68,33 @@ def test_plan_rejects_unknown_or_self_dependency(client, fake_provider, dep):
     assert r.status_code == 502 and rows()[0]["outcome"] == "error"
 
 
+PLAN3 = {**PLAN, "tasks": TASKS + [{"id": "T3", "seq": 3, "page": 1, "source_file": "m.pdf", "description": "Add wall"}]}
+
+
+def deps_of(client, fake_provider, *recs):
+    r, _ = post_plan(client, fake_provider, plan_out(*recs), body=PLAN3)
+    assert r.status_code == 200 and rows()[0]["outcome"] == "ok"
+    return {t["task_id"]: t["dependencies"] for t in r.json()["tasks"]}
+
+
+def test_plan_two_cycle_drops_the_closing_dependency(client, fake_provider):
+    # #2 on #3 and #3 on #2: in round order #2 keeps its dependency, #3's closes the loop and is dropped.
+    out = deps_of(client, fake_provider, rec("T3", dependencies=["T2", "T1"]), rec("T1"), rec("T2", dependencies=["T3"]))
+    assert out == {"T1": [], "T2": ["T3"], "T3": ["T1"]}
+
+
+def test_plan_three_cycle_drops_only_the_closing_dependency(client, fake_provider):
+    out = deps_of(client, fake_provider, rec("T1", dependencies=["T2"]), rec("T2", dependencies=["T3"]),
+                  rec("T3", dependencies=["T1"]))
+    assert out == {"T1": ["T2"], "T2": ["T3"], "T3": []}
+
+
+def test_plan_without_a_loop_keeps_every_dependency(client, fake_provider):
+    out = deps_of(client, fake_provider, rec("T1"), rec("T2", dependencies=["T1"]),
+                  rec("T3", dependencies=["T2", "T1"]))
+    assert out == {"T1": [], "T2": ["T1"], "T3": ["T2", "T1"]}
+
+
 @pytest.mark.parametrize("field", ["action", "acceptance"])
 def test_plan_rejects_blank_action_or_acceptance(client, fake_provider, field):
     r, _ = post_plan(client, fake_provider, plan_out(rec("T1", **{field: "   "}), rec("T2")))
