@@ -59,6 +59,12 @@ test("a markup round goes from intake to client approval, drafting, sign-off and
   await expect(cp.getByText("A decision is already recorded")).toBeVisible();
   await client.close();
 
+  // The approval message shows the client's answer, not "Not sent yet".
+  await page.reload();
+  await tab(page, /Client messages/).click();
+  await expect(main(page).getByText("Client approved via the link")).toBeVisible();
+  await expect(main(page).getByText("Not sent yet")).toHaveCount(0);
+
   // Drafting: start, time one change, tick every change, upload the revised set, run the check.
   await switchUser(page, "drafter@rcn.test");
   await page.goto(roundUrl);
@@ -105,6 +111,8 @@ test("a markup round goes from intake to client approval, drafting, sign-off and
   await rec.getByLabel("How it was sent").fill("Emailed from the project inbox");
   await rec.getByRole("button", { name: "Record and close round" }).click();
   await expect(main(page).getByText("Round closed")).toBeVisible();
+  await page.reload();
+  await expect(tab(page, /Sign-off/)).toHaveAttribute("aria-selected", "true");
 
   const pdf = await page.request.get(`/api/quality-gate/rounds/${id}/report.pdf`);
   expect(pdf.status()).toBe(200);

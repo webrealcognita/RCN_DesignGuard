@@ -1,4 +1,4 @@
-import type { AiOpinionResult, AiRun, AiStatus, ConsentScope, PlanRisk, PlanTask, RoundAi, RoundDetail, RoundStatus } from "@/lib/qgTypes";
+import type { AiOpinionResult, AiRun, AiStatus, ConsentScope, PlanRisk, PlanTask, QgCheck, RoundAi, RoundDetail, RoundStatus } from "@/lib/qgTypes";
 
 export type AiNoticeTone = "off" | "local" | "claude";
 
@@ -52,6 +52,17 @@ export function runProgress(run: AiRun): string {
   if (run.kind === "HANDOVER") return "AI is writing the handover";
   const n = Math.min(run.done + 1, Math.max(run.total, 1));
   return run.kind === "READ_REDLINES" ? `AI reading page ${n} of ${run.total}` : `AI checking change ${n} of ${run.total}`;
+}
+
+/**
+ * One change check's line while an AI check run goes: "AI checking change 2 of 3" on the one being checked,
+ * "Waiting for AI: change 3 of 3" on later ones, null on earlier ones. The run takes change checks in round order.
+ */
+export function checkProgress(run: AiRun, checks: Pick<QgCheck, "id" | "kind">[], checkId: string): string | null {
+  const i = checks.filter((c) => c.kind === "redline_verification").findIndex((c) => c.id === checkId);
+  if (i < 0 || i < run.done) return null;
+  const total = Math.max(run.total, i + 1);
+  return i === run.done ? `AI checking change ${i + 1} of ${total}` : `Waiting for AI: change ${i + 1} of ${total}`;
 }
 
 export const isRunning = (run: AiRun | null | undefined): boolean => run?.status === "RUNNING";

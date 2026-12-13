@@ -13,7 +13,7 @@ import Icon from "@/components/ui/Icon";
 import { cardSx, CARD_PAD } from "@/components/ui/SectionCard";
 import { anyRunning, isRunning, scopeLabel, sendWarning } from "@/lib/qgAi";
 import { formatDate } from "@/lib/qgFormat";
-import { nextStep, readyToVerify, roundLabel, type QgAction } from "@/lib/qgSteps";
+import { awaitingSend, nextStep, OPENING_TAB, readyToVerify, roundLabel, type QgAction } from "@/lib/qgSteps";
 import type { RoundDetail, RoundStatus } from "@/lib/qgTypes";
 import ActionDialog from "./ActionDialog";
 import ActivityPanel from "./ActivityPanel";
@@ -32,17 +32,6 @@ import type { PanelProps } from "./types";
 import { useAiPolling } from "./useAiPolling";
 import { useRoundAction } from "./useRoundAction";
 
-const DEFAULT_TAB: Record<RoundStatus, string> = {
-  INTAKE_REVIEW: "register",
-  AWAITING_CLIENT_APPROVAL: "messages",
-  APPROVED_FOR_DRAFTING: "register",
-  IN_PROGRESS: "register",
-  READY_FOR_LEAD: "signoff",
-  READY_FOR_QA: "signoff",
-  READY_TO_NOTIFY: "messages",
-  CLOSED: "checks",
-};
-
 /** One markup round: header, the seven gates, what happens next, and the round's sections as tabs. */
 export default function RoundWorkspace({
   initial, perms, userId, userName,
@@ -53,7 +42,7 @@ export default function RoundWorkspace({
   userName: string;
 }) {
   const [round, setRound] = useState(initial);
-  const [tab, setTab] = useState(DEFAULT_TAB[initial.status]);
+  const [tab, setTab] = useState(OPENING_TAB[initial.status]);
   const [approvalLink, setApprovalLink] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [reconciled, setReconciled] = useState(false);
@@ -104,7 +93,7 @@ export default function RoundWorkspace({
     }
   };
 
-  const unsent = round.notifications.some((n) => n.status === "PREVIEW");
+  const unsent = round.notifications.some((n) => awaitingSend(n, round));
   const tabs: TabDef[] = [
     { key: "register", label: "Change register", count: round.tasks.length },
     { key: "documents", label: "Documents", count: round.documents.length },

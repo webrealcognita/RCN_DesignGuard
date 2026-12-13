@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { ROUND_STATUSES, type RoundDetail } from "@/lib/qgTypes";
-import { nextStep, roundLabel, STAGES, stageIndex, STATUS_LABEL, stageState } from "@/lib/qgSteps";
+import { approvalAnswer, awaitingSend, nextStep, OPENING_TAB, roundLabel, STAGES, stageIndex, STATUS_LABEL, stageState } from "@/lib/qgSteps";
+import type { QgNotification } from "@/lib/qgTypes";
 
 const ALL = ["qg.view", "qg.intake", "qg.draft", "qg.lead", "qg.signoff"];
 
@@ -10,7 +11,7 @@ function round(over: Partial<RoundDetail> = {}): RoundDetail {
     status: "INTAKE_REVIEW", due_date: null, task_count: 0, done_count: 0, created_at: "", updated_at: "",
     client_email: "c@x.com", rdms_job_id: null, ai_consent_scope: "NONE",
     ai: { available: false, provider: null, model: null, location: null, reason: null, runs: { read: null, check: null, plan: null, handover: null }, suggestions: [], notes: { plan: null, handover: null } }, scan_mode: "RULES_ONLY", scanned_at: null,
-    reconciled: false, client_comment: null, follows_missed: false, documents: [], tasks: [], checks: [], notifications: [], time_entries: [], events: [],
+    reconciled: false, client_decided_at: null, client_comment: null, follows_missed: false, documents: [], tasks: [], checks: [], notifications: [], time_entries: [], events: [],
     lead: null, qa: null, checklist: [], ...over,
   };
 }
@@ -75,4 +76,42 @@ test("sign-off steps go to their own permission", () => {
 
 test("round label", () => {
   expect(roundLabel({ job_ref: "A1-0001-26", round_no: 2 })).toBe("A1-0001-26 · R2");
+});
+
+const note = (kind: QgNotification["kind"], created_at: string, status: QgNotification["status"] = "PREVIEW"): QgNotification => ({
+  id: created_at, kind, recipient: "c@x.com", subject: "s", body: "b", status, sent_note: null, sent_by: null, sent_at: null, created_at,
+});
+
+test("a round opens where its work is; a closed round on Sign-off", () => {
+  for (const s of ROUND_STATUSES) expect(OPENING_TAB[s]).toBeTruthy();
+  expect(OPENING_TAB.CLOSED).toBe("signoff");
+  expect(OPENING_TAB.READY_FOR_QA).toBe("signoff");
+  expect(OPENING_TAB.INTAKE_REVIEW).toBe("register");
+});
+
+test("an approval request the client answered through the link is not 'not sent'", () => {
+  const req = note("client_approval", "2026-12-12T10:00:00Z");
+  const waiting = round({ status: "AWAITING_CLIENT_APPROVAL", notifications: [req] });
+  expect(approvalAnswer(req, waiting)).toBeNull();
+  expect(awaitingSend(req, waiting)).toBe(true);
+
+  const approved = round({ status: "IN_PROGRESS", client_decided_at: "2026-12-12T11:00:00Z", notifications: [req] });
+  expect(approvalAnswer(req, approved)).toBe("approved");
+  expect(awaitingSend(req, approved)).toBe(false);
+
+  const changes = round({ status: "INTAKE_REVIEW", client_decided_at: "2026-12-12T11:00:00Z", notifications: [req] });
+  expect(approvalAnswer(req, changes)).toBe("changes");
+
+  // A second request after the client asked for changes: the first was answered, the second waits.
+  const req2 = note("client_approval", "2026-12-12T12:00:00Z");
+  const again = round({ status: "AWAITING_CLIENT_APPROVAL", client_decided_at: null, notifications: [req2, req] });
+  expect(approvalAnswer(req, again)).toBe("changes");
+  expect(approvalAnswer(req2, again)).toBeNull();
+
+  // The completion message and recorded messages follow their own status.
+  const done = note("client_completion", "2026-12-13T10:00:00Z");
+  const notify = round({ status: "READY_TO_NOTIFY", client_decided_at: "2026-12-12T11:00:00Z", notifications: [done, req] });
+  expect(approvalAnswer(done, notify)).toBeNull();
+  expect(awaitingSend(done, notify)).toBe(true);
+  expect(awaitingSend(note("client_approval", "2026-12-12T10:00:00Z", "SENT"), waiting)).toBe(false);
 });

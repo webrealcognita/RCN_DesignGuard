@@ -6,6 +6,7 @@ import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
 import { ago } from "@/lib/qgFormat";
+import { approvalAnswer, type ApprovalAnswer } from "@/lib/qgSteps";
 import type { QgNotification } from "@/lib/qgTypes";
 import ActionDialog from "./ActionDialog";
 import Chip from "./Chip";
@@ -13,6 +14,13 @@ import { Field } from "./inputs";
 import { has, type PanelProps } from "./types";
 
 const KIND = { client_approval: "Approval request", client_completion: "Completion message" } as const;
+
+function StatusChip({ n, answer }: { n: QgNotification; answer: ApprovalAnswer }) {
+  if (n.status === "SENT") return <Chip color="var(--pass)">Sent</Chip>;
+  if (answer === "approved") return <Chip color="var(--pass)">Client approved via the link</Chip>;
+  if (answer === "changes") return <Chip color="var(--link)">Client asked for changes via the link</Chip>;
+  return <Chip color="var(--verify)">Not sent yet</Chip>;
+}
 
 function mayRecord(n: QgNotification, perms: string[]) {
   if (has(perms, "qg.lead") || has(perms, "qg.signoff")) return true;
@@ -74,7 +82,7 @@ export default function MessagesPanel({ round, perms, userName, act, approvalLin
           <Box component="li" key={n.id} sx={{ display: "grid", gap: 1.5, p: { xs: 1.75, sm: 2.25 }, borderRadius: "14px", border: "1px solid var(--border)", bgcolor: "var(--surface)", minWidth: 0 }}>
             <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
               <Chip color="var(--link)">{KIND[n.kind]}</Chip>
-              {n.status === "SENT" ? <Chip color="var(--pass)">Sent</Chip> : <Chip color="var(--verify)">Not sent yet</Chip>}
+              <StatusChip n={n} answer={approvalAnswer(n, round)} />
               <Box sx={{ ml: "auto", fontSize: 12, color: "var(--muted)" }}>Prepared <span suppressHydrationWarning>{ago(n.created_at)}</span></Box>
             </Box>
             <Box sx={{ display: "grid", gap: 0.25, fontSize: 13.5, minWidth: 0 }}>
@@ -86,6 +94,8 @@ export default function MessagesPanel({ round, perms, userName, act, approvalLin
             </Box>
             {n.status === "SENT" ? (
               <Box sx={{ fontSize: 13, color: "var(--pass)", fontWeight: 650 }}>Recorded as sent{n.sent_by ? ` by ${n.sent_by}` : ""} · <span suppressHydrationWarning>{ago(n.sent_at)}</span>{n.sent_note ? ` — ${n.sent_note}` : ""}</Box>
+            ) : approvalAnswer(n, round) ? (
+              <Box sx={{ fontSize: 13, color: "var(--muted)" }}>The client received it: they answered through the approval link. Not recorded as sent by a person.</Box>
             ) : (
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "flex-end" }}>
                 <AppButton size="small" onClick={() => void copy(n.id, `Subject: ${n.subject}\n\n${n.body}`)} startIcon={<Icon name={copied === n.id ? "check" : "file"} size={15} />}>

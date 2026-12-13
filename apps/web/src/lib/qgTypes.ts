@@ -214,6 +214,8 @@ export type RoundDetail = RoundSummary & {
   scan_mode: string;
   scanned_at: string | null;
   reconciled: boolean;
+  /** When the client answered the latest approval request through its link; null until then (reset by a new request). */
+  client_decided_at: string | null;
   /** The client's comment on their last decision (changes requested, or a note with the approval). */
   client_comment: string | null;
   /** Opened to follow up changes the client says we missed (pilot measure "Rework after issue"). */

@@ -18,7 +18,7 @@ const NOTE: Record<CheckResult, string> = {
   PASS: "Met on the documents as uploaded.",
 };
 
-function CheckRow({ c, run, roundId, canAdd }: { c: QgCheck; run: AiRun | null; roundId: string; canAdd: boolean }) {
+function CheckRow({ c, checks, run, roundId, canAdd }: { c: QgCheck; checks: QgCheck[]; run: AiRun | null; roundId: string; canAdd: boolean }) {
   return (
     <Box component="li" sx={{ display: "grid", gap: 0.75, p: 1.75, borderRadius: "12px", border: "1px solid var(--border)", bgcolor: "var(--surface)", minWidth: 0 }}>
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, minWidth: 0 }}>
@@ -32,7 +32,7 @@ function CheckRow({ c, run, roundId, canAdd }: { c: QgCheck; run: AiRun | null; 
           {c.qa_evidence}
         </Box>
       )}
-      {c.kind === "redline_verification" && <AiOpinion check={c} run={run} />}
+      {c.kind === "redline_verification" && <AiOpinion check={c} checks={checks} run={run} />}
       {canAdd && canAddCheck(c.result) && <AddToKnowledge roundId={roundId} source={{ check_id: c.id }} label={c.title} />}
     </Box>
   );
@@ -68,7 +68,7 @@ export default function ChecksPanel({ round, perms }: PanelProps) {
             </Box>
             <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 1 }}>
               {list.map((c) => (
-                <CheckRow key={c.id} c={c} run={round.ai.runs.check} roundId={round.id} canAdd={has(perms, "qg.kb.edit")} />
+                <CheckRow key={c.id} c={c} checks={round.checks} run={round.ai.runs.check} roundId={round.id} canAdd={has(perms, "qg.kb.edit")} />
               ))}
             </Box>
           </Box>

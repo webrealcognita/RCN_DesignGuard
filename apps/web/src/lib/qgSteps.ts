@@ -1,4 +1,4 @@
-import type { RoundDetail, RoundStatus } from "@/lib/qgTypes";
+import type { QgNotification, RoundDetail, RoundStatus } from "@/lib/qgTypes";
 
 export const STATUS_LABEL: Record<RoundStatus, string> = {
   INTAKE_REVIEW: "Intake review",
@@ -42,6 +42,39 @@ export function stageState(status: RoundStatus, i: number, readyToVerify = false
   const cur = stageIndex(status, readyToVerify);
   return i < cur ? "done" : i === cur ? "current" : "todo";
 }
+
+/** The tab a round opens on: where its current work is. A closed round opens on Sign-off (decisions and handover). */
+export const OPENING_TAB: Record<RoundStatus, string> = {
+  INTAKE_REVIEW: "register",
+  AWAITING_CLIENT_APPROVAL: "messages",
+  APPROVED_FOR_DRAFTING: "register",
+  IN_PROGRESS: "register",
+  READY_FOR_LEAD: "signoff",
+  READY_FOR_QA: "signoff",
+  READY_TO_NOTIFY: "messages",
+  CLOSED: "signoff",
+};
+
+export type ApprovalAnswer = "approved" | "changes" | null;
+
+/**
+ * How the client answered an approval request through its link, or null while it waits (or for another message).
+ * A new request is only possible after the client asked for changes, so an older request was answered with changes.
+ */
+export function approvalAnswer(
+  n: QgNotification,
+  r: Pick<RoundDetail, "status" | "client_decided_at" | "notifications">,
+): ApprovalAnswer {
+  if (n.kind !== "client_approval") return null;
+  const newer = r.notifications.some((m) => m.kind === "client_approval" && m.created_at > n.created_at);
+  if (newer) return "changes";
+  if (!r.client_decided_at || r.client_decided_at < n.created_at) return null;
+  return r.status === "INTAKE_REVIEW" ? "changes" : "approved";
+}
+
+/** A message still waiting to be sent: not recorded as sent, and not an approval request the client already answered. */
+export const awaitingSend = (n: QgNotification, r: Pick<RoundDetail, "status" | "client_decided_at" | "notifications">): boolean =>
+  n.status === "PREVIEW" && approvalAnswer(n, r) === null;
 
 /** Lanes on the home board: the stages a round waits in (the quality check is an action, not a waiting place). */
 export const LANES: { key: string; label: string; statuses: RoundStatus[] }[] = [

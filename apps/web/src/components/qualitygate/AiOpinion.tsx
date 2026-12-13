@@ -1,5 +1,5 @@
 import Box from "@mui/material/Box";
-import { isRunning, opinionLabel, runProgress } from "@/lib/qgAi";
+import { checkProgress, isRunning, opinionLabel } from "@/lib/qgAi";
 import { ago } from "@/lib/qgFormat";
 import type { AiRun, QgCheck } from "@/lib/qgTypes";
 import Chip from "./Chip";
@@ -8,12 +8,12 @@ import KnowledgeRefs from "./KnowledgeRefs";
 const COLOR = { PASS: "var(--pass)", FAIL: "var(--fail)", REVIEW: "var(--review)", SKIPPED: "var(--muted)" } as const;
 
 /** The AI's opinion of one change check. Advice only: the check's own result and QA evidence stay as they are. */
-export default function AiOpinion({ check, run }: { check: QgCheck; run: AiRun | null }) {
-  const running = isRunning(run);
-  if (!check.ai_result && !running) return null;
+export default function AiOpinion({ check, checks, run }: { check: QgCheck; checks: QgCheck[]; run: AiRun | null }) {
+  const progress = run && isRunning(run) ? checkProgress(run, checks, check.id) : null;
+  if (!check.ai_result && !progress) return null;
   const lines = (check.ai_evidence ?? "").split("\n").filter(Boolean);
   const box = { display: "grid", gap: 0.5, p: 1.25, borderRadius: "10px", bgcolor: "var(--subtle)", border: "1px dashed var(--border)", fontSize: 13, lineHeight: 1.5, minWidth: 0 } as const;
-  if (!check.ai_result) return <Box sx={{ ...box, color: "var(--muted)" }}>{run ? runProgress(run) : null}</Box>;
+  if (!check.ai_result) return <Box sx={{ ...box, color: "var(--muted)" }}>{progress}</Box>;
   return (
     <Box sx={box}>
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75 }}>

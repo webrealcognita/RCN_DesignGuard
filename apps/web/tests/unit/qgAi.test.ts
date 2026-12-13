@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  aiNotice, anyRunning, dependsOn, handoverControls, opinionLabel, planControls, riskChip, runProgress, scopeLabel,
+  aiNotice, anyRunning, checkProgress, dependsOn, handoverControls, opinionLabel, planControls, riskChip, runProgress, scopeLabel,
   sendWarning, showHandover, showPlan, staleText,
 } from "@/lib/qgAi";
 import type { AiNote, AiRun, HandoverPayload, PlanPayload, PlanTask, RoundAi, RoundDetail, RoundStatus } from "@/lib/qgTypes";
@@ -51,6 +51,18 @@ test("progress and running", () => {
   expect(anyRunning(ai(null))).toBe(false);
   expect(anyRunning(ai(run({ status: "DONE" })))).toBe(false);
   expect(anyRunning(ai(null, run({ kind: "CHECK_CHANGES" })))).toBe(true);
+});
+
+test("each change check shows its own place in an AI check run", () => {
+  const checks = [
+    { id: "a", kind: "redline_verification" }, { id: "s", kind: "schedule" },
+    { id: "b", kind: "redline_verification" }, { id: "c", kind: "redline_verification" },
+  ];
+  const at = (done: number) => checks.map((c) => checkProgress(run({ kind: "CHECK_CHANGES", total: 3, done }), checks, c.id));
+  expect(at(0)).toEqual(["AI checking change 1 of 3", null, "Waiting for AI: change 2 of 3", "Waiting for AI: change 3 of 3"]);
+  expect(at(1)).toEqual([null, null, "AI checking change 2 of 3", "Waiting for AI: change 3 of 3"]);
+  expect(at(2)).toEqual([null, null, null, "AI checking change 3 of 3"]);
+  expect(at(3)).toEqual([null, null, null, null]);
 });
 
 test("plan and handover runs: progress, and polling keeps going while they run", () => {
