@@ -69,6 +69,19 @@ def _say(v: object, cap: int, what: str) -> str:
     return t
 
 
+# A model with nothing to ask still fills the field: "None.", "N/A", "No ambiguity or missing information."
+_NO_QUESTION = re.compile(
+    r"^(?:-+|—|n/?a|nil|none(?:\s+(?:needed|required|identified))?"
+    r"|no(?:\s+(?:further|additional|outstanding|open))?\s+(?:ambiguit(?:y|ies)|questions?|clarifications?"
+    r"|issues?|missing\s+information|information\s+missing|concerns?)\b[^?.;:,]{0,40})[.!]?$", re.I)
+
+
+def _question(v: object, cap: int, what: str) -> str:
+    """A question, or '' when the model wrote a placeholder that asks nothing."""
+    t = _say(v, cap, what)
+    return "" if _NO_QUESTION.match(t) else t
+
+
 def _list(v: object, what: str) -> list:
     if not isinstance(v, list):
         raise _invalid(what)
@@ -98,8 +111,8 @@ def clean_plan(data: object, ids: list[str]) -> dict:
                 deps.append(d)
         tasks.append({"task_id": tid, "discipline": _say(r.get("discipline"), 60, "task plan"), "action": action,
                       "acceptance": acceptance, "dependencies": deps,
-                      "clarification": _say(r.get("clarification"), 1000, "task plan"), "risk": r["risk"]})
-    qs = [_say(q, 500, "task plan") for q in _list(data.get("scope_questions"), "task plan")]
+                      "clarification": _question(r.get("clarification"), 1000, "task plan"), "risk": r["risk"]})
+    qs = [_question(q, 500, "task plan") for q in _list(data.get("scope_questions"), "task plan")]
     return {"tasks": tasks, "scope_questions": [q for q in qs if q][:20]}
 
 

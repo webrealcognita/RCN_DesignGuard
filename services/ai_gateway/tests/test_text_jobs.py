@@ -86,6 +86,29 @@ def test_plan_caps_and_trims_text(client, fake_provider):
     assert len(j["scope_questions"]) == 20 and all(len(q) == 500 for q in j["scope_questions"])
 
 
+@pytest.mark.parametrize("filler", [
+    "No ambiguity or missing information.", "None", "None needed.", "N/A", "n/a", "-", "—",
+    "No questions.", "No clarification needed", "No further questions at this stage.", "Nil",
+])
+def test_plan_drops_placeholder_questions(client, fake_provider, filler):
+    out = plan_out(rec("T1", clarification=filler), rec("T2", clarification="Which window size?"),
+                   questions=[filler, "Confirm the garage door width?"])
+    j = post_plan(client, fake_provider, out)[0].json()
+    assert [t["clarification"] for t in j["tasks"]] == ["", "Which window size?"]
+    assert j["scope_questions"] == ["Confirm the garage door width?"]
+
+
+@pytest.mark.parametrize("real", [
+    "No dimension is given for the new window: confirm the width.",
+    "No ambiguity on the door, but is the window sill height kept?",
+    "Nonetheless, confirm the porch depth.",
+    "No questions about the door; confirm the sill height on the window.",
+])
+def test_plan_keeps_real_questions(client, fake_provider, real):
+    j = post_plan(client, fake_provider, plan_out(rec("T1", clarification=real), rec("T2"), questions=[real]))[0].json()
+    assert j["tasks"][0]["clarification"] == real and j["scope_questions"] == [real]
+
+
 @pytest.mark.parametrize("recs", [
     [rec("T1", dependencies=[["T2"]]), rec("T2")],
     [rec("T1", dependencies=[{"a": 1}]), rec("T2")],
