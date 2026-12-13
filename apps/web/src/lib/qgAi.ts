@@ -67,6 +67,30 @@ export function checkProgress(run: AiRun, checks: Pick<QgCheck, "id" | "kind">[]
 
 export const isRunning = (run: AiRun | null | undefined): boolean => run?.status === "RUNNING";
 
+/** The run's own reason, shortened for one line: no trailing full stop, at most 200 characters. */
+function shortReason(error: string | null): string {
+  const why = (error ?? "").replace(/\s+/g, " ").trim().replace(/[\s.]+$/, "");
+  if (!why) return "no reason given";
+  return why.length > 200 ? `${why.slice(0, 199).trimEnd()}…` : why;
+}
+
+/** In place of the check progress lines once an AI check run ended FAILED; null for any other run. */
+export function checkFailure(run: AiRun | null | undefined): string | null {
+  if (run?.status !== "FAILED") return null;
+  return `The AI check did not finish: ${shortReason(run.error)}. Nothing was decided.`;
+}
+
+/** Statuses at which a person may ask for AI opinions on the change checks again (the engine's ai/check). */
+export const CHECK_STATUSES: RoundStatus[] = ["READY_FOR_LEAD", "READY_FOR_QA"];
+
+/**
+ * "Check again with AI" after a failed AI check: the permissions the engine's ai/check requires (qg.draft or
+ * qg.lead), at Team Leader or QA/QC review, with change checks to compare and AI able to run.
+ */
+export const canCheckAgain = (r: Pick<RoundDetail, "status" | "checks" | "ai">, perms: string[]): boolean =>
+  (perms.includes("qg.draft") || perms.includes("qg.lead")) && CHECK_STATUSES.includes(r.status) && r.ai.available
+  && r.checks.some((c) => c.kind === "redline_verification") && checkFailure(r.ai.runs.check) !== null;
+
 /** Any AI run going on for the round: the screen polls while this is true. */
 export const anyRunning = (ai: RoundAi | undefined): boolean =>
   !!ai && Object.values(ai.runs).some((r) => isRunning(r));

@@ -8,6 +8,7 @@ import { ago } from "@/lib/qgFormat";
 import { canAddCheck } from "@/lib/qgKnowledge";
 import type { AiRun, CheckResult, QgCheck } from "@/lib/qgTypes";
 import AddToKnowledge from "./AddToKnowledge";
+import AiCheckFailed from "./AiCheckFailed";
 import AiOpinion from "./AiOpinion";
 import { has, type PanelProps } from "./types";
 
@@ -39,7 +40,7 @@ function CheckRow({ c, checks, run, roundId, canAdd }: { c: QgCheck; checks: QgC
 }
 
 /** Quality check results, worst first. The check itself runs from the next-step panel. */
-export default function ChecksPanel({ round, perms }: PanelProps) {
+export default function ChecksPanel({ round, perms, act }: PanelProps) {
   if (round.checks.length === 0) {
     return (
       <EmptyState
@@ -57,6 +58,7 @@ export default function ChecksPanel({ round, perms }: PanelProps) {
         <KpiTile label="REVIEW" value={count("REVIEW")} hint="Needs a person's check" tone="REVIEW" />
         <KpiTile label="PASS" value={count("PASS")} hint="Met as uploaded" tone="PASS" />
       </Box>
+      <AiCheckFailed round={round} perms={perms} act={act} />
       {ORDER.map((r) => {
         const list = round.checks.filter((c) => c.result === r);
         if (list.length === 0) return null;

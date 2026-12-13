@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -16,6 +17,23 @@ const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
 async function switchUser(page: Page, email: string) {
   await page.context().clearCookies();
   await signInAs(page, email);
+}
+
+const BAD_ANSWER = "The AI's change check was not valid, so it was not used.";
+
+/** AI is off in e2e, so an AI check run that ended FAILED (the model's answer was not valid) is put in the engine's table. */
+async function insertFailedCheckRun(roundId: string): Promise<void> {
+  const db = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL });
+  await db.connect();
+  try {
+    await db.query(
+      `INSERT INTO quality_gate.ai_runs (id, round_id, kind, status, total, done, provider, model, error, started_by, started_at, finished_at)
+       VALUES ($1, $2, 'CHECK_CHANGES', 'FAILED', 3, 1, 'local', 'qwen3-vl:4b-instruct', $3, 'e2e', now(), now())`,
+      [randomUUID().replace(/-/g, ""), roundId, BAD_ANSWER],
+    );
+  } finally {
+    await db.end();
+  }
 }
 
 test("a markup round goes from intake to client approval, drafting, sign-off and close", async ({ page, browser }) => {
@@ -87,9 +105,18 @@ test("a markup round goes from intake to client approval, drafting, sign-off and
   await expect(tab(page, /Quality check/)).toHaveAttribute("aria-selected", "true");
   await expect(main(page).getByRole("heading", { name: /^REVIEW · \d+$/ })).toBeVisible();
 
+  // The AI check failed: the Team Leader sees why where its progress was. AI is off, so no "Check again with AI".
+  await insertFailedCheckRun(id);
+  const failed = main(page).getByText(`The AI check did not finish: ${BAD_ANSWER} Nothing was decided.`);
+
   // Team Leader approves.
   await switchUser(page, "manager@rcn.test");
   await page.goto(roundUrl);
+  await expect(failed).toBeVisible();
+  await tab(page, /Quality check/).click();
+  await expect(failed).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check again with AI" })).toHaveCount(0);
+  await tab(page, /Sign-off/).click();
   await page.getByRole("button", { name: "Approve for QA/QC" }).click();
   await expect(main(page).getByText(/Team Leader approved · Morgan Manager/)).toBeVisible();
 

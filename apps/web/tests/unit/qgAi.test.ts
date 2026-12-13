@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  aiNotice, anyRunning, checkProgress, dependsOn, handoverControls, opinionLabel, planControls, riskChip, runProgress, scopeLabel,
+  aiNotice, anyRunning, canCheckAgain, checkFailure, checkProgress, dependsOn, handoverControls, opinionLabel, planControls, riskChip, runProgress, scopeLabel,
   sendWarning, showHandover, showPlan, staleText,
 } from "@/lib/qgAi";
 import type { AiNote, AiRun, HandoverPayload, PlanPayload, PlanTask, RoundAi, RoundDetail, RoundStatus } from "@/lib/qgTypes";
@@ -151,6 +151,43 @@ test("handover buttons: Team Leader only, at Team Leader review, with checks", (
   const running = rnd("READY_FOR_LEAD", { ai: ai(null, null, { runs: { read: null, check: null, plan: null, handover } }) });
   expect(handoverControls(running, ["qg.lead"])).toEqual({ generate: false, stop: true, offNotice: false });
   expect(handoverControls(running, ["qg.draft"]).stop).toBe(false);
+});
+
+test("a failed AI check says why and that nothing was decided; other runs say nothing", () => {
+  const failed = (error: string | null) => checkFailure(run({ kind: "CHECK_CHANGES", status: "FAILED", total: 3, done: 1, error }));
+  expect(failed("The AI's change check was not valid, so it was not used.")).toBe(
+    "The AI check did not finish: The AI's change check was not valid, so it was not used. Nothing was decided.",
+  );
+  expect(failed(null)).toBe("The AI check did not finish: no reason given. Nothing was decided.");
+  expect(failed("  \n ")).toBe("The AI check did not finish: no reason given. Nothing was decided.");
+  const long = failed("x".repeat(500))!;
+  expect(long).toMatch(/^The AI check did not finish: x{199}…\. Nothing was decided\.$/);
+  for (const status of ["RUNNING", "DONE", "STOPPED"] as const) {
+    expect(checkFailure(run({ kind: "CHECK_CHANGES", status }))).toBeNull();
+  }
+  expect(checkFailure(null)).toBeNull();
+  expect(checkFailure(undefined)).toBeNull();
+});
+
+test("check again with AI: qg.draft or qg.lead, at Team Leader or QA/QC review, after a failed check, AI ready", () => {
+  const change = { kind: "redline_verification" } as RoundDetail["checks"][number];
+  const failedRun = run({ kind: "CHECK_CHANGES", status: "FAILED", total: 1, done: 0, error: "bad JSON" });
+  const at = (status: RoundStatus, over: Partial<RoundAi> = {}, checks = [change]) =>
+    rnd(status, { checks, ai: ai(null, failedRun, over) });
+  for (const s of ["READY_FOR_LEAD", "READY_FOR_QA"] as const) {
+    expect(canCheckAgain(at(s), ["qg.view", "qg.draft"])).toBe(true);
+    expect(canCheckAgain(at(s), ["qg.view", "qg.lead"])).toBe(true);
+    // Permissions, never roles: QA/QC, intake and view-only may not start it.
+    for (const p of [["qg.view", "qg.signoff"], ["qg.view", "qg.intake"], ["qg.view"]]) expect(canCheckAgain(at(s), p)).toBe(false);
+  }
+  for (const s of ["IN_PROGRESS", "READY_TO_NOTIFY", "CLOSED"] as const) expect(canCheckAgain(at(s), ALL)).toBe(false);
+  expect(canCheckAgain(at("READY_FOR_LEAD", { available: false, reason: "AI is not connected to this engine." }), ALL)).toBe(false);
+  expect(canCheckAgain(at("READY_FOR_LEAD", {}, [{ kind: "schedule" } as RoundDetail["checks"][number]]), ALL)).toBe(false);
+  for (const status of ["RUNNING", "DONE", "STOPPED"] as const) {
+    const r = rnd("READY_FOR_LEAD", { checks: [change], ai: ai(null, { ...failedRun, status }) });
+    expect(canCheckAgain(r, ALL)).toBe(false);
+  }
+  expect(canCheckAgain(rnd("READY_FOR_LEAD", { checks: [change], ai: ai(null, null) }), ALL)).toBe(false);
 });
 
 test("sendWarning builds the text from both facts", () => {

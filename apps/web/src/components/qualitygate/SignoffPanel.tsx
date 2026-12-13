@@ -7,11 +7,12 @@ import StatusTag from "@/components/designguard/StatusTag";
 import AppButton from "@/components/ui/AppButton";
 import Icon from "@/components/ui/Icon";
 import { cardSx } from "@/components/ui/SectionCard";
-import { showHandover } from "@/lib/qgAi";
+import { CHECK_STATUSES, showHandover } from "@/lib/qgAi";
 import { ago } from "@/lib/qgFormat";
 import { roundReturns } from "@/lib/qgKnowledge";
 import type { SignOff } from "@/lib/qgTypes";
 import AddToKnowledge from "./AddToKnowledge";
+import AiCheckFailed from "./AiCheckFailed";
 import AiHandover from "./AiHandover";
 import AiOpinion from "./AiOpinion";
 import { Field } from "./inputs";
@@ -60,6 +61,7 @@ export default function SignoffPanel({ round, perms, userId, userName, act }: Pa
 
   return (
     <Box sx={{ display: "grid", gap: 2.5 }}>
+      {CHECK_STATUSES.includes(round.status) && <AiCheckFailed round={round} perms={perms} act={act} />}
       {showHandover(round) && <AiHandover round={round} perms={perms} userId={userId} userName={userName} act={act} />}
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) minmax(0, 1.4fr)" }, alignItems: "start" }}>
         <Card title="Team Leader" sub="Approves the round for QA/QC, or returns it to drafting.">
