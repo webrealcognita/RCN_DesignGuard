@@ -43,15 +43,16 @@ class ClaudeProvider:
             )
         except Exception as e:  # SDK errors: keep the type only, never the request
             raise ProviderError(f"The AI provider returned an error ({type(e).__name__}).") from None
+        used = (resp.usage.input_tokens, resp.usage.output_tokens)  # billed even when the answer is unusable
         if resp.stop_reason == "refusal":
-            raise ProviderError("The AI provider declined this request.")
+            raise ProviderError("The AI provider declined this request.", *used)
         if resp.stop_reason == "max_tokens":
-            raise ProviderError("The AI answer was cut off.")
+            raise ProviderError("The AI answer was cut off.", *used)
         text = next((b.text for b in resp.content if getattr(b, "type", None) == "text"), None)
         try:
             data = json.loads(text)
         except (TypeError, ValueError):
-            raise ProviderError("The model's answer was not valid JSON.") from None
+            raise ProviderError("The model's answer was not valid JSON.", *used) from None
         if not isinstance(data, dict):
-            raise ProviderError("The model's answer was not valid JSON.")
-        return RunResult(data, resp.usage.input_tokens, resp.usage.output_tokens)
+            raise ProviderError("The model's answer was not valid JSON.", *used)
+        return RunResult(data, *used)

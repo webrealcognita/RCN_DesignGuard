@@ -167,3 +167,12 @@ def test_synthetic_set_keys_cannot_leave_their_root(client, fake_provider, monke
         r = client.post("/api/jobs/read-redlines", json={**ACCURACY, "file_key": key})
         assert r.status_code == 400
     assert {row["outcome"] for row in rows()} == {"refused"}
+
+
+def test_refused_answer_counts_toward_the_cap(client, fake_provider):
+    fake_provider(location="EXTERNAL", paid=True,
+                  queue=[ProviderError("The AI provider declined this request.", 40, 5)])
+    r = client.post("/api/jobs/check-change", json={**CHECK, "consent_scope": "EXTERNAL"})
+    assert r.status_code == 502
+    (row,) = rows()
+    assert row["outcome"] == "error" and (row["tokens_in"], row["tokens_out"]) == (40, 5) and row["cost_usd"] > 0

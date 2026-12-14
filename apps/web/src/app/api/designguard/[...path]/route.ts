@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth/session";
 import { engineErr, err } from "@/lib/dgRoute";
 import { forward, GLOBAL_RULES, matchRule } from "@/lib/dgProxy";
 import { actingUser } from "@/lib/engine";
+import { auditedProxy } from "@/lib/moduleAudit";
 import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,9 @@ async function handle(req: Request, { params }: { params: { path: string[] } }):
   if (!s) return err("Sign in required", 401);
   if (!can(s, rule.perm)) return err("No access", 403);
   try {
-    return await forward(req, actingUser(s), `/api/${params.path.join("/")}`, rule);
+    const path = params.path.join("/");
+    return await auditedProxy(req, s, "designguard", "dgGlobal", path, rule.kind === "json",
+      () => forward(req, actingUser(s), `/api/${path}`, rule));
   } catch (e) {
     return engineErr(e);
   }

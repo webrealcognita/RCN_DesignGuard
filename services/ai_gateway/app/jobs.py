@@ -195,8 +195,10 @@ def _run(body: dict, job: str, user: dict | None, refs: list[dict], make_calls):
     try:
         payload = make_calls(p, images, results)
     except ProviderError as exc:
-        # Calls that finished before the failure were billed: count them toward the cap.
-        used_in, used_out = sum(r.tokens_in for r in results), sum(r.tokens_out for r in results)
+        # Calls that finished before the failure were billed, and so was a failed call that reached the model
+        # (refused, cut off, unreadable answer): count them all toward the cap.
+        used_in = sum(r.tokens_in for r in results) + exc.tokens_in
+        used_out = sum(r.tokens_out for r in results) + exc.tokens_out
         _log(body, job, user, p, "error", started, pages_n=len(images), sha=shas, tokens=(used_in, used_out),
              cost=providers.cost_usd(s, p, used_in, used_out), error=str(exc))
         raise Refused(502, str(exc))

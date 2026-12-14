@@ -3,6 +3,7 @@ import { getJobProject } from "@/lib/designguard";
 import { engineErr, err, guard } from "@/lib/dgRoute";
 import { forward, JOB_RULES, matchRule } from "@/lib/dgProxy";
 import { actingUser } from "@/lib/engine";
+import { auditedProxy } from "@/lib/moduleAudit";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,9 @@ async function handle(req: Request, { params }: Ctx) {
     const user = actingUser(g.s);
     const project = await getJobProject(g.job.jobRef, user);
     if (!project) return err("No DesignGuard project for this job yet.", 404);
-    return await forward(req, user, `/api/projects/${project.id}/${params.rest.join("/")}`, rule);
+    const path = params.rest.join("/");
+    return await auditedProxy(req, g.s, "designguard", "dgJob", path, rule.kind === "json",
+      () => forward(req, user, `/api/projects/${project.id}/${path}`, rule), g.job.jobRef);
   } catch (e) {
     return engineErr(e);
   }

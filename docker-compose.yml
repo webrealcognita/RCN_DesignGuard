@@ -102,6 +102,8 @@ services:
       ENGINE_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
       DESIGNGUARD_URL: http://designguard:8765
       QUALITY_GATE_URL: http://quality_gate:8770
+      # RDMS events feed (/api/events/*): off until set; 16+ characters, kept in .env / Secrets Manager
+      EVENTS_API_TOKEN: ${EVENTS_API_TOKEN:-}
       FILE_STORE_DIR: /data/files
       COOKIE_SECURE: "false"
       HOSTNAME: 0.0.0.0
