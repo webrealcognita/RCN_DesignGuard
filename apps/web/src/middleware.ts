@@ -16,4 +16,5 @@ export async function middleware(req: NextRequest) {
 }
 
 // client/approve: the public client approval page and its API (token links, no sign-in).
-export const config = { matcher: ["/((?!_next/|brand/|favicon\\.ico|icon\\.png|apple-icon\\.png|signin|client/approve/|api/client/approve/).*)"] };
+// api/events/: the RDMS events feed (server-to-server, its own bearer token; see lib/events.ts).
+export const config = { matcher: ["/((?!_next/|brand/|favicon\\.ico|icon\\.png|apple-icon\\.png|signin|client/approve/|api/client/approve/|api/events/).*)"] };
