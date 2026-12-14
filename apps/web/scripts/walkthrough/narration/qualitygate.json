@@ -1,0 +1,16 @@
+[
+  { "id": "intro", "text": "This is the RCN AI Quality Gate, part of RDMS Modules. It tracks every client markup from the first redline to the final sign-off, so no requested change is missed or left unchecked." },
+  { "id": "roles", "text": "Five parties share a markup round. The Intake Coordinator logs the markup and gets the client's approval. The Design Manager plans the work and leads the review. The Drafting Team makes the changes. The QA Reviewer gives the independent final check. And the client approves the scope through a link." },
+  { "id": "intake-register", "text": "Each client markup opens a round. Every redline becomes a line in the change register, with its sheet, the file it came from and what the client asked for." },
+  { "id": "intake-scan", "text": "A rules scan reads the client's PDF comments and redline notes into the register first. The AI reads the marked-up sheets too, and anything it finds is only a suggestion, for a person to add or dismiss." },
+  { "id": "manager-plan", "text": "The AI drafts a task plan with an instruction for each change. It takes reviewed knowledge as its reference, and it asks a question when something is unclear." },
+  { "id": "client-approval", "text": "Before any drafting starts, the client confirms the scope through an approval link. Nothing is drawn until the client approves." },
+  { "id": "drafter", "text": "The drafter runs a timer on the work, marks each change done, and records whether the AI instruction needed rewriting." },
+  { "id": "check", "text": "At the quality check, the AI gives a second opinion on each change against the revised sheet. It is an opinion only; a person makes every decision." },
+  { "id": "lead", "text": "The Design Manager, as Team Leader, reads the AI handover note, then approves the round or sends it back." },
+  { "id": "qa", "text": "The QA Reviewer gives the independent final sign-off, and the completion message to the client is recorded." },
+  { "id": "knowledge", "text": "Our own knowledge base holds client standards, regional requirements and past errors. A second person reviews each entry before the AI may use it, and each client's standards stay separate." },
+  { "id": "accuracy", "text": "We test the AI on a fictional test set with a known answer key. The standard is zero silent misses. The local model we use today does not meet it yet, which is why the next step is approval to use Claude." },
+  { "id": "measures", "text": "Pilot measures show how the process performs: silent misses, task accuracy, false alarms, turnaround and time capture, each against a target the team leaders agree." },
+  { "id": "outro", "text": "Every change accounted for, every decision made by a person, and a full record ready for RDMS. Next, the AI Quality Gate moves into RDMS alongside DesignGuard." }
+]

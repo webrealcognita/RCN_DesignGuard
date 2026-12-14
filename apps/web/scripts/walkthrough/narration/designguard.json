@@ -1,0 +1,16 @@
+[
+  { "id": "intro", "text": "This is DesignGuard, part of RDMS Modules. It checks residential drawing packages against planning rules before anything leaves our office, so errors are caught by us, not by councils or clients." },
+  { "id": "roles", "text": "Four roles share the work. The Design Manager sets up jobs and compliance guides. The Drafting Team uploads drawings and fixes what the check finds. The QA Reviewer approves rule changes and signs work off as ready for issue. An administrator controls who can do what." },
+  { "id": "manager-job", "text": "The Design Manager opens a job for the client, with the lot, the council and the estate." },
+  { "id": "manager-guide", "text": "Compliance guides from councils and estates are read figure by figure, checked, and printed back in the compliance team's own format." },
+  { "id": "drafter-upload", "text": "The Drafting Team uploads the drawing package, PDF or CAD. The files stay on our own system." },
+  { "id": "drafter-run", "text": "One click runs the check. DesignGuard reads setbacks, site cover, open space and more, and tests each one against layered rules: national, state, council, estate and client." },
+  { "id": "findings", "text": "Every finding shows the rule and clause, the requirement, the value on the drawing, where it sits on the sheet, and what to fix." },
+  { "id": "verify", "text": "It never guesses. A missing or unclear value is marked verify. A fail only comes from an approved rule with clear evidence." },
+  { "id": "redline", "text": "The drafter gets a marked-up PDF showing exactly where each issue is, plus a full report." },
+  { "id": "manager-rule", "text": "When a rule needs to change, the Design Manager proposes it. Every change is versioned." },
+  { "id": "qa-validate", "text": "The QA Reviewer validates the change. Nobody can approve their own change; that separation is built into the system." },
+  { "id": "qa-signoff", "text": "QA also closes each action with a sign-off." },
+  { "id": "accuracy", "text": "We test DesignGuard against known drawings. The standard is zero false passes, and the gate is met." },
+  { "id": "outro", "text": "Fewer errors reaching clients, faster checks, and a clear audit trail. Next, DesignGuard moves into RDMS, alongside the AI Quality Gate." }
+]

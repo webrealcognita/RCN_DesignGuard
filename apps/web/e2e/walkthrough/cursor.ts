@@ -18,8 +18,19 @@ export async function installCursor(page: Page): Promise<void> {
       const dot = document.createElement("div");
       dot.id = "pw-cursor";
       dot.setAttribute("aria-hidden", "true");
+      // Start where the mouse was on the previous page (the real mouse does not move on a page load), not at 0,0.
+      let last: { x: number; y: number } | null = null;
+      try { last = JSON.parse(sessionStorage.getItem("pw-cursor") ?? "null"); } catch { /* opaque origin */ }
+      if (last) { dot.style.left = `${last.x}px`; dot.style.top = `${last.y}px`; } else dot.style.opacity = "0";
       document.body.appendChild(dot);
-      document.addEventListener("mousemove", (e) => { dot.style.left = `${e.clientX}px`; dot.style.top = `${e.clientY}px`; }, true);
+      document.addEventListener("mousemove", (e) => {
+        dot.style.left = `${e.clientX}px`;
+        dot.style.top = `${e.clientY}px`;
+        dot.style.opacity = "";
+        try { sessionStorage.setItem("pw-cursor", JSON.stringify({ x: e.clientX, y: e.clientY })); } catch { /* opaque origin */ }
+      }, true);
+      // Hydration can drop the node; put it back.
+      setInterval(() => { if (!dot.isConnected && document.body) document.body.appendChild(dot); }, 200);
       document.addEventListener("mousedown", (e) => {
         const r = document.createElement("div");
         r.className = "pw-ripple";
@@ -38,12 +49,12 @@ export async function installCursor(page: Page): Promise<void> {
 export async function glideClick(page: Page, target: Locator): Promise<void> {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
-  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 });
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
   await target.click();
 }
 
 /** Glide the mouse over an element without clicking. */
 export async function glideTo(page: Page, target: Locator): Promise<void> {
   const box = await target.boundingBox();
-  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 });
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
 }
