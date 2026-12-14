@@ -60,7 +60,7 @@ def key_for(item: str, sub: str) -> str | None:
     return None
 
 
-_HEADER_ITEM = re.compile(r"^(compliance\s+)?(item|topic|element|requirement|criteria|control)s?$", re.I)
+_HEADER_ITEM = re.compile(r"^(compliance\s+|review\s+)?(item|topic|element|requirement|criteria|control)s?$", re.I)
 _HEADER_SUB = re.compile(r"^sub[- ]?(item|requirement|topic|element|criteria)s?$", re.I)
 
 
@@ -189,6 +189,51 @@ def _matrix_rows(cells: list[str], m: dict, title: str | None, pno: int, n: int)
     return out
 
 
+_RULE_HDR = re.compile(r"rule|requirement|standard|check", re.I)
+_REF_HDR = re.compile(r"reference|clause|source", re.I)
+_STATUS_HDR = re.compile(r"status", re.I)
+
+
+def _text_columns(cells: list[str]) -> tuple[int, dict[str, int]]:
+    """Rule column and (principle, reference, status) columns of a text table, by header name.
+    "Compliance Topic | Context | Key Rule | Action | Reference | Status" -> 2, {principle 3, reference 4, status 5}."""
+    rule = next((i for i, c in enumerate(cells) if i > 0 and _RULE_HDR.search(c) and not _HEADER_SUB.match(c)), 2)
+    after = list(range(rule + 1, len(cells)))
+    ref = next((i for i in after if _REF_HDR.search(cells[i])), None)
+    status = next((i for i in after if _STATUS_HDR.search(cells[i])), None)
+    principle = next((i for i in after if i not in (ref, status)), None)
+    return rule, {"principle": principle, "reference": ref, "status": status}
+
+
+def _compact(table: list[list]) -> list[list]:
+    """A Word table exported with each column spread over several grid columns ("", "Compliance item", "", "",
+    "Standard / verification", ...): every cell goes to the column of its nearest heading, and a row that only
+    continues the text of the row above (no item, reference or status) is joined to it."""
+    rows = [[_clean(c) for c in r] for r in table]
+    h = next((n for n, r in enumerate(rows) if len(r) >= 6 and not r[0]
+              and any(c and _HEADER_ITEM.match(c) for c in r[1:3])), None)
+    if h is None:
+        return table
+    heads = [i for i, c in enumerate(rows[h]) if c and (i == 0 or c != rows[h][i - 1])]
+    out = rows[:h] + [[rows[h][i] for i in heads]]
+    for r in rows[h + 1:]:
+        cols: list[list[str]] = [[] for _ in heads]
+        for i, c in enumerate(r):
+            if c:
+                k = min(range(len(heads)), key=lambda j: (abs(heads[j] - i), heads[j]))
+                if c not in cols[k]:
+                    cols[k].append(c)
+        merged = [" ".join(c) for c in cols]
+        if not any(merged):
+            continue
+        prev = out[-1] if len(out) > h + 1 else None
+        if prev and not merged[0] and not any(merged[-2:]):
+            out[-1] = [f"{a} {b}".strip() for a, b in zip(prev, merged)]
+            continue
+        out.append(merged)
+    return out
+
+
 def _page_tables(page, ocr_lines: list[dict] | None) -> list[tuple[list[list], str | None]]:
     """(rows, group heading) per table on the page: filled from OCR lines when the page has no text layer;
     a table with a broken grid re-read by position (the text boxes laid over it are part of it)."""
@@ -196,7 +241,7 @@ def _page_tables(page, ocr_lines: list[dict] | None) -> list[tuple[list[list], s
     if ocr_lines is not None:
         return [(ocr.table_rows(t, ocr_lines), None) for t in found]
     broken = [t.bbox for t in found if guide_grid.is_broken(t, _HEADER_ITEM.match)]
-    return [guide_grid.read(t, _HEADER_ITEM.match) if t.bbox in broken else (t.extract(), None)
+    return [guide_grid.read(t, _HEADER_ITEM.match) if t.bbox in broken else (_compact(t.extract()), None)
             for t in found if t.bbox in broken or not any(_inside(t.bbox, b) for b in broken)]
 
 
@@ -230,6 +275,7 @@ def extract(pdf_path: Path) -> dict:
         for pno, page in enumerate(pdf.pages, start=1):
             for table, group in _page_tables(page, ocr_lines[pno - 1] if ocr_lines else None):
                 carry = {"item": "", "principle": "", "reference": ""}
+                tail_at = None   # a text table's principle / reference / status columns, by header name
                 for raw in table:
                     cells = [_clean(c) for c in raw]
                     if cells and _TABLE_TITLE_RE.match(cells[0]) and not any(cells[1:]):
@@ -269,13 +315,17 @@ def extract(pdf_path: Path) -> dict:
                         lay()["col_index"].update({code: i for i, code in cols.items()})
                         continue
                     if len(cells) >= 4 and _HEADER_ITEM.match(cells[0]) and cols is None:
-                        cols = {2: TEXT_COL}
-                        labels[TEXT_COL] = cells[2] or "Rule"
+                        rule, tail_at = _text_columns(cells)
+                        cols = {rule: TEXT_COL}
+                        labels[TEXT_COL] = cells[rule] or "Rule"
                         continue
                     if not cols or len(cells) <= max(cols) or not any(cells[i] for i in cols):
                         continue
                     last = max(cols)
                     tail = cells[last + 1:] + ["", "", ""]
+                    if tail_at and TEXT_COL in cols.values():
+                        tail = [cells[i] if i is not None and i < len(cells) else ""
+                                for i in (tail_at["principle"], tail_at["reference"], tail_at["status"])]
                     if is_header({"item": cells[0], "sub": cells[1] if min(cols) > 1 else ""}):
                         continue
                     item = cells[0] or carry["item"]
