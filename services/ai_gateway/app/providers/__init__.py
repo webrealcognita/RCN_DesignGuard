@@ -6,7 +6,14 @@ from ..config import Settings
 
 
 class ProviderError(Exception):
-    """A provider failure with a plain-language message safe to show a user."""
+    """A provider failure with a plain-language message safe to show a user.
+
+    `tokens_in`/`tokens_out`: what a call that did reach the model used (a refusal, a cut-off or an
+    unreadable answer is still billed), so the spend cap counts it."""
+
+    def __init__(self, message: str, tokens_in: int = 0, tokens_out: int = 0):
+        super().__init__(message)
+        self.tokens_in, self.tokens_out = tokens_in, tokens_out
 
 
 @dataclass

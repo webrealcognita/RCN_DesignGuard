@@ -90,8 +90,9 @@ def test_claude_request_shape():
 
 def test_claude_refusal():
     p = ClaudeProvider("claude-haiku-5-5", "api", None, client=FakeClient("refusal"))
-    with pytest.raises(ProviderError, match="declined this request"):
+    with pytest.raises(ProviderError, match="declined this request") as e:
         p.run("s", "p", [], SCHEMA)
+    assert (e.value.tokens_in, e.value.tokens_out) == (7, 2)  # a refusal is still billed
 
 
 def test_claude_max_tokens():
