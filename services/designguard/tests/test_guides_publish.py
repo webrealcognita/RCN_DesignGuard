@@ -53,6 +53,23 @@ def test_results_name_the_guide_edition_checked_against(g):
     assert engine.assess({**p, "council": ""}, {})["guides"] == []
 
 
+def test_result_checked_against_an_older_edition_is_flagged(g):
+    guides.decide(g, rid(g, "primary_street_setback_m"), "R60", "correct", "Reviewer", value="3m")
+    published(g)
+    p = {"state": "WA", "council": "wanneroo", "density_code": "R60", "manual": {}, "files": []}
+    p["results"] = engine.assess(p, {})
+    assert rules.outdated_guides(p) == []
+    lib_file = next(PUBLISHED_RULES_DIR.rglob("wanneroo.json"))
+    lib = json.loads(lib_file.read_text(encoding="utf-8"))
+    lib["library"]["edition"] = 2
+    lib_file.write_text(json.dumps(lib), encoding="utf-8")
+    assert rules.outdated_guides(p) == [{"name": "Wanneroo test", "checked_edition": 1, "current_edition": 2,
+                                         "current_published_on": lib["library"]["published_on"]}]
+    assert rules.outdated_guides({**p, "results": None}) == []
+    row = next(x for x in guides.list_all() if x["id"] == g)
+    assert row["edition"] == 1 and row["updated_on"] == guides.get(g)["uploaded_on"]
+
+
 def test_publish_open_space_becomes_site_cover(g):
     guides.decide(g, rid(g, "open_space_min_pct"), "R20", "accept", "Reviewer")
     (r,) = published(g)["rules"]

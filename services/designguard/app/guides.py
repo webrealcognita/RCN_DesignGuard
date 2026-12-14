@@ -364,6 +364,7 @@ def _summary(g: dict) -> dict:
             decided += bool((r.get("review", {}).get(code) or {}).get("decision"))
     return {k: g.get(k) for k in ("id", "name", "authority", "authority_slug", "state", "uploaded_on", "readable",
                                   "rows_confirmed_by", "published_on")} | {"edition": g.get("edition", 1),
+        "updated_on": ((g.get("editions") or [{}])[-1].get("uploaded_on") or g.get("uploaded_on")),
         "rows": len(g["rows"]), "cells": cells, "decided": decided, "counts": counts}
 
 

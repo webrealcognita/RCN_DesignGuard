@@ -145,6 +145,13 @@ export default function ReportStep({
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 2.5 }}>
           {STATUSES.map((s) => <StatusTag key={s} status={s} count={results.summary[s] ?? 0} />)}
         </Box>
+        {(results.guides_outdated?.length ?? 0) > 0 && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Checked against an older compliance guide:{" "}
+            {results.guides_outdated!.map((g) => `${g.name} is now edition ${g.current_edition}, published ${g.current_published_on ?? "–"} (this check used edition ${g.checked_edition ?? "–"})`).join("; ")}.
+            Run the check again before relying on this report.
+          </Alert>
+        )}
         {(results.guides?.length ?? 0) > 0 && (
           <Box sx={{ fontSize: 13.5, color: "var(--muted)", mb: 2 }}>
             Checked against compliance guide:{" "}

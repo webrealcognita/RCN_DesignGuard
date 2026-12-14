@@ -146,6 +146,8 @@ export type DgResults = {
   not_applicable: { rule_id: string; title: string; layer: string | null }[];
   /** Published compliance guides the check used (absent on results saved before guide editions). */
   guides?: DgGuideApplied[];
+  /** GET /api/projects/{pid} only: guides republished since this check (new edition or decisions); run the check again. */
+  guides_outdated?: { name: string; checked_edition: number | null; current_edition: number; current_published_on: string | null }[];
   findings: DgFinding[];
   measures: Record<string, DgMeasurement>;
 };
@@ -348,6 +350,9 @@ export type DgGuideSummary = {
   readable: boolean;
   rows_confirmed_by: string | null;
   published_on: string | null;
+  /** Edition number and the date the current edition was uploaded. */
+  edition: number;
+  updated_on: string;
   rows: number;
   cells: number;
   decided: number;

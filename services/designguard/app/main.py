@@ -179,7 +179,10 @@ def project_for_job(job_ref: str, user=require("designguard.view")):
 
 @app.get("/api/projects/{pid}")
 def get_project(pid: str, user=require("designguard.view")):
-    return _get(pid)
+    doc = _get(pid)
+    if doc.get("results"):
+        doc["results"]["guides_outdated"] = rules.outdated_guides(doc)
+    return doc
 
 
 @app.put("/api/projects/{pid}")
