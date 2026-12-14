@@ -7,7 +7,7 @@ import type { DgGuide, DgGuideSummary } from "@/lib/dgTypes";
 const counts = { match: 0, mismatch: 0, source_needed: 0, needs_judgement: 0, not_in_reference: 0, checklist: 0 };
 const g = (o: Partial<DgGuideSummary> = {}): DgGuideSummary => ({
   id: "g1", name: "Guide", authority: "council", authority_slug: "x", state: "WA", uploaded_on: "2026-12-01",
-  readable: true, rows_confirmed_by: null, published_on: null, rows: 2, cells: 6, decided: 0, counts, ...o,
+  readable: true, rows_confirmed_by: null, published_on: null, edition: 1, updated_on: "2026-12-01", rows: 2, cells: 6, decided: 0, counts, ...o,
 });
 
 describe("guideStatus", () => {

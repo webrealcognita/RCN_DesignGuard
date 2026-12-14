@@ -87,6 +87,12 @@ sources = sa.Table(
     sa.Column("created_by", sa.Text, nullable=False),
     sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
     sa.Column("updated_by", sa.Text, nullable=True),
+    sa.Column("watch_status", sa.Text, nullable=True),
+    sa.Column("watch_note", sa.Text, nullable=True),
+    sa.Column("watch_fingerprint", sa.Text, nullable=True),
+    sa.Column("watch_pending", sa.Text, nullable=True),
+    sa.Column("watch_checked_at", sa.DateTime(timezone=True), nullable=True),
+    sa.Column("watch_changed_at", sa.DateTime(timezone=True), nullable=True),
 )
 
 accuracy_runs = sa.Table(

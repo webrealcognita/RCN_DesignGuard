@@ -67,6 +67,20 @@ def guide_libraries(p: dict) -> list[dict]:
     return out
 
 
+def outdated_guides(p: dict) -> list[dict]:
+    """Guides the saved result was checked against that have been republished since (new edition or new
+    decisions): the result is out of date until the check is run again."""
+    used = (p.get("results") or {}).get("guides") or []
+    now = {(g["guide_id"], g["name"]): g for g in guide_libraries(p)}
+    out = []
+    for g in used:
+        cur = now.get((g.get("guide_id"), g.get("name")))
+        if cur and (cur["edition"], cur["published_on"]) != (g.get("edition"), g.get("published_on")):
+            out.append({"name": g["name"], "checked_edition": g.get("edition"), "current_edition": cur["edition"],
+                        "current_published_on": cur["published_on"]})
+    return out
+
+
 def load_for_project(p: dict):
     """The rules a project is assessed against: archived rules are withdrawn."""
     return [r for r in _load(library_files(p)) if not r.get("archived") and not _pending_only(r)]

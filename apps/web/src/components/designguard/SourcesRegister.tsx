@@ -16,7 +16,7 @@ import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/Table
 import { dgCall } from "@/lib/dgGuides";
 import { formatStamp } from "@/lib/dgFormat";
 import { buildSource, emptySource, sourceChanges, sourceToForm, suggestSourceId, type SourceForm } from "@/lib/dgRules";
-import type { DgMeta, DgSource } from "@/lib/dgTypes";
+import type { DgMeta, DgSource, DgSourceWatch } from "@/lib/dgTypes";
 import { GuideSelect, useGuideAction } from "./guides/shared";
 import Segments from "./Segments";
 import { Tag } from "./StatusTag";
@@ -149,19 +149,71 @@ function Issuer({ s }: { s: DgSource }) {
   );
 }
 
+/** The official-page check: flags a possible new edition for a person; it never changes the source or its rules. */
+function Watch({ s }: { s: DgSource }) {
+  if (s.status !== "current" || !s.watch_status) return null;
+  const when = s.watch_checked_at ? ` · ${formatStamp(s.watch_checked_at)}` : "";
+  if (s.watch_status === "changed") {
+    const rules = s.rule_count ? ` ${s.rule_count} rule${s.rule_count === 1 ? "" : "s"} cite this source.` : "";
+    return (
+      <Box sx={{ mt: 0.75, display: "grid", gap: 0.5 }}>
+        <Box><Tag tone="review">Update found: needs review</Tag></Box>
+        <Box sx={{ ...muted, color: "var(--text)" }}>{s.watch_note}{rules}</Box>
+      </Box>
+    );
+  }
+  const label = { ok: "Official page unchanged", error: "Page check failed", skipped: "Not watched" }[s.watch_status];
+  return (
+    <Box sx={{ mt: 0.75 }}>
+      <Box sx={muted}>{label}{s.watch_status === "skipped" ? "" : when}</Box>
+      {(s.watch_status === "error" || s.watch_status === "skipped") && s.watch_note && <Box sx={muted}>{s.watch_note}</Box>}
+    </Box>
+  );
+}
+
 function Checked({ s }: { s: DgSource }) {
   return (
     <Box sx={{ minWidth: 0 }}>
       {s.checked_on ? <Box>Checked {formatStamp(s.checked_on)}</Box> : <Box sx={muted}>Not checked</Box>}
       {s.checked_by && <Box sx={muted}>{s.checked_by}</Box>}
+      <Watch s={s} />
+    </Box>
+  );
+}
+
+/** When the official pages were last checked, with a button to check them now. */
+function WatchPanel({ watch, changed, canEdit }: { watch: DgSourceWatch | null; changed: number; canEdit: boolean }) {
+  const { run, busy, error } = useGuideAction();
+  const [note, setNote] = useState<string | null>(null);
+  const checkNow = () => run(async () => {
+    const r = await dgCall<{ started: boolean }>("source-watch", "POST", {});
+    if (r.error) return r.error;
+    setNote(r.data?.started ? "Checking the official pages now. Reload this page in a minute or two to see the results." : "A check is already running.");
+    return null;
+  });
+  const schedule = watch?.enabled
+    ? `Official pages are checked every ${watch.interval_hours} hours${watch.last_run_at ? `; last run ${formatStamp(watch.last_run_at)}` : ""}.`
+    : "The daily check of official pages is off on this server; use Check official pages now.";
+  return (
+    <Box sx={{ display: "grid", gap: 1.5 }}>
+      {changed > 0 && (
+        <Alert severity="warning">
+          {changed === 1 ? "1 source" : `${changed} sources`} may have a new edition. Open the official page and check it. If it is a new edition, add it as a new source and mark the old one superseded: rules citing it then raise REVIEW until a reviewer re-verifies them. If nothing that the rules use changed, choose Mark update reviewed. No rule changes by itself.
+        </Alert>
+      )}
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
+        <Box sx={muted}>{schedule}{watch?.running ? " A check is running now." : ""}</Box>
+        {canEdit && <AppButton size="small" loading={busy} disabled={watch?.running} onClick={() => void checkNow()}>Check official pages now</AppButton>}
+      </Box>
+      {(note || error) && <Alert severity={error ? "error" : "info"}>{error ?? note}</Alert>}
     </Box>
   );
 }
 
 /** The source register: official documents with edition and status; add, edit, mark checked, mark superseded. */
 export default function SourcesRegister({
-  sources, meta, canEdit, canValidate,
-}: { sources: DgSource[]; meta: DgMeta; canEdit: boolean; canValidate: boolean }) {
+  sources, meta, watch = null, canEdit, canValidate,
+}: { sources: DgSource[]; meta: DgMeta; watch?: DgSourceWatch | null; canEdit: boolean; canValidate: boolean }) {
   const [seg, setSeg] = useState<Seg>("all");
   const [juris, setJuris] = useState("all");
   const [form, setForm] = useState<DgSource | "new" | null>(null);
@@ -172,11 +224,16 @@ export default function SourcesRegister({
   const shown = sources.filter((s) => (seg === "all" || s.status === seg) && (juris === "all" || s.jurisdiction === juris));
   const byId = new Map(sources.map((s) => [s.id, s]));
   const checked = (s: DgSource) => run(async () => (await dgCall(`sources/${encodeURIComponent(s.id)}/checked`, "POST", {})).error ?? null);
+  const reviewed = (s: DgSource) => run(async () => (await dgCall(`sources/${encodeURIComponent(s.id)}/watch/reviewed`, "POST", {})).error ?? null);
+  const changed = sources.filter((s) => s.status === "current" && s.watch_status === "changed").length;
 
   const actions = (s: DgSource) => (
     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
       {canEdit && <AppButton size="small" disabled={busy} onClick={() => setForm(s)} aria-label={`Edit ${s.id}`}>Edit</AppButton>}
       {canEdit && <AppButton size="small" disabled={busy} onClick={() => void checked(s)} aria-label={`Mark ${s.id} checked`}>Mark checked</AppButton>}
+      {canEdit && s.status === "current" && s.watch_status === "changed" && (
+        <AppButton size="small" disabled={busy} onClick={() => void reviewed(s)} aria-label={`Mark update to ${s.id} reviewed`}>Mark update reviewed</AppButton>
+      )}
       {canValidate && s.status === "current" && (
         <AppButton size="small" disabled={busy} onClick={() => setSuperseding(s)} aria-label={`Mark ${s.id} superseded`}>Mark superseded</AppButton>
       )}
@@ -189,7 +246,9 @@ export default function SourcesRegister({
         <KpiTile label="Sources" value={sources.length} />
         <KpiTile label="Current" value={current} hint="Rules citing these can stay validated" tone="PASS" />
         <KpiTile label="Superseded" value={sources.length - current} hint="Rules citing these are stale" tone="VERIFY" />
+        <KpiTile label="Updates to review" value={changed} hint="Official page changed since last reviewed" tone={changed ? "REVIEW" : "neutral"} />
       </Box>
+      <WatchPanel watch={watch} changed={changed} canEdit={canEdit} />
       {form && canEdit && <SourceFormCard key={form === "new" ? "new" : form.id} editing={form === "new" ? null : form} meta={meta} onClose={() => setForm(null)} />}
       {error && <Alert severity="error">{error}</Alert>}
       <SectionCard

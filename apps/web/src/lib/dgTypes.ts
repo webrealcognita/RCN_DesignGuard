@@ -63,6 +63,23 @@ export type DgSource = DgSourceRef & {
   created_by: string;
   updated_at: string;
   updated_by: string;
+  /** Source watch (official page check): flags only, never edits the source or its rules. */
+  watch_status?: "ok" | "changed" | "error" | "skipped" | null;
+  watch_note?: string | null;
+  watch_checked_at?: string | null;
+  watch_changed_at?: string | null;
+  /** Rules that cite this source (list endpoint only). */
+  rule_count?: number;
+};
+
+/** GET /api/source-watch */
+export type DgSourceWatch = {
+  enabled: boolean;
+  interval_hours: number;
+  hosts: string[];
+  running: boolean;
+  last_run_at: string | null;
+  last_summary: Record<string, number | string> | null;
 };
 
 export type DgEvidence = {
@@ -129,6 +146,8 @@ export type DgResults = {
   not_applicable: { rule_id: string; title: string; layer: string | null }[];
   /** Published compliance guides the check used (absent on results saved before guide editions). */
   guides?: DgGuideApplied[];
+  /** GET /api/projects/{pid} only: guides republished since this check (new edition or decisions); run the check again. */
+  guides_outdated?: { name: string; checked_edition: number | null; current_edition: number; current_published_on: string | null }[];
   findings: DgFinding[];
   measures: Record<string, DgMeasurement>;
 };
@@ -331,6 +350,9 @@ export type DgGuideSummary = {
   readable: boolean;
   rows_confirmed_by: string | null;
   published_on: string | null;
+  /** Edition number and the date the current edition was uploaded. */
+  edition: number;
+  updated_on: string;
   rows: number;
   cells: number;
   decided: number;

@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, sources, state_guide, storage
+from . import activity, annotate, identity, engine, extraction, filestore, gate, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, source_watch, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
@@ -179,7 +179,10 @@ def project_for_job(job_ref: str, user=require("designguard.view")):
 
 @app.get("/api/projects/{pid}")
 def get_project(pid: str, user=require("designguard.view")):
-    return _get(pid)
+    doc = _get(pid)
+    if doc.get("results"):
+        doc["results"]["guides_outdated"] = rules.outdated_guides(doc)
+    return doc
 
 
 @app.put("/api/projects/{pid}")
@@ -568,7 +571,22 @@ def state_guide_pdf(state: str, user=require("designguard.view")):
 
 @app.get("/api/sources")
 def list_sources(user=require("designguard.library.view")):
-    return sources.list_sources()
+    cites: dict[str, int] = {}
+    for r in rules.load_all():
+        if r.get("source_id"):
+            cites[r["source_id"]] = cites.get(r["source_id"], 0) + 1
+    return [s | {"rule_count": cites.get(s["id"], 0)} for s in sources.list_sources()]
+
+
+@app.get("/api/source-watch")
+def source_watch_status(user=require("designguard.library.view")):
+    return source_watch.status()
+
+
+@app.post("/api/source-watch", status_code=202)
+def source_watch_run(user=require("designguard.rules.edit")):
+    """Check every current source's official page now (in the background). Flags only; changes no rule."""
+    return {"started": source_watch.run_in_background()} | source_watch.status()
 
 
 @app.get("/api/sources/{sid}")
@@ -592,6 +610,11 @@ def edit_source(sid: str, body: SourceEditIn, user=require("designguard.rules.ed
 @app.post("/api/sources/{sid}/checked")
 def check_source(sid: str, body: ByIn, user=require("designguard.rules.edit")):
     return _rule_call(sources.mark_checked, sid, _rule_by(user, body.by))
+
+
+@app.post("/api/sources/{sid}/watch/reviewed")
+def source_watch_reviewed(sid: str, body: ByIn, user=require("designguard.rules.edit")):
+    return _rule_call(source_watch.mark_reviewed, sid, _rule_by(user, body.by))
 
 
 @app.post("/api/sources/{sid}/supersede")

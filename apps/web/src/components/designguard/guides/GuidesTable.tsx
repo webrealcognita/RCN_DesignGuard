@@ -47,7 +47,7 @@ export default function GuidesTable({ guides }: { guides: DgGuideSummary[] }) {
                   <td>
                     <Box sx={{ fontWeight: 700, color: "var(--heading)" }}>{g.name}</Box>
                     <Box sx={{ fontSize: 12.5, color: "var(--muted)" }}>
-                      {g.authority_slug} · {g.state} · uploaded {g.uploaded_on.slice(0, 10)}
+                      {g.authority_slug} · {g.state} · edition {g.edition} · updated {g.updated_on.slice(0, 10)}
                     </Box>
                   </td>
                   <Box component="td" sx={num}>{g.rows}</Box>
