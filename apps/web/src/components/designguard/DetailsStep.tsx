@@ -31,14 +31,22 @@ const DENSITY_CODES = [
   "R-MD25", "R-MD30", "R-MD35", "R-MD40", "R-MD50", "R-MD60",
 ];
 
+/** Select value for "Other (type the name)"; saved as an empty library plus the typed `<field>_other` name. */
+const OTHER = "__other__";
+const PLACES = ["council", "estate", "client"] as const;
+type Place = (typeof PLACES)[number];
+const otherKey = (k: Place) => `${k}_other` as const;
+
 const EMPTY: DgDetails = {
-  council: "", estate: "", client: "", zone: "", overlays: [], density_code: "", drafter: "", revision: "", building_class: "", building_type: "",
+  council: "", estate: "", client: "", council_other: "", estate_other: "", client_other: "", zone: "", overlays: [], density_code: "", drafter: "", revision: "", building_class: "", building_type: "",
 };
 
 const pick = (p: DgProject | null): DgDetails =>
   p
     ? {
-        council: p.council ?? "", estate: p.estate ?? "", client: p.client ?? "", zone: p.zone ?? "",
+        council: p.council || (p.council_other ? OTHER : ""), estate: p.estate || (p.estate_other ? OTHER : ""),
+        client: p.client || (p.client_other ? OTHER : ""),
+        council_other: p.council_other ?? "", estate_other: p.estate_other ?? "", client_other: p.client_other ?? "", zone: p.zone ?? "",
         overlays: p.overlays ?? [], density_code: p.density_code ?? "", drafter: p.drafter ?? "", revision: p.revision ?? "",
         building_class: p.building_class ?? "", building_type: p.building_type ?? "",
       }
@@ -108,7 +116,24 @@ function SelectField({
   );
 }
 
-const libOptions = (libs: DgLibrary[]): Option[] => libs.map((l) => ({ value: l.id, label: l.name, suffix: libraryStatusNote(l) }));
+const libOptions = (libs: DgLibrary[]): Option[] => [
+  ...libs.map((l) => ({ value: l.id, label: l.name, suffix: libraryStatusNote(l) })),
+  { value: OTHER, label: "Other (type the name)" },
+];
+
+/** The details as the engine takes them: "Other" becomes an empty library and the typed name. */
+export function toSaved(d: DgDetails): DgDetails {
+  const out = { ...d };
+  for (const k of PLACES) {
+    const other = d[k] === OTHER;
+    out[k] = other ? "" : d[k];
+    out[otherKey(k)] = other ? (d[otherKey(k)] ?? "").trim() : "";
+  }
+  return out;
+}
+
+/** Names typed under "Other" (they bring no rules). */
+const otherNames = (d: DgDetails): string[] => PLACES.filter((k) => d[k] === OTHER && d[otherKey(k)]?.trim()).map((k) => d[otherKey(k)]!.trim());
 
 const LAYERS: Record<string, string> = { national: "National", state: "State", council: "Council", estate: "Estate", client: "Client" };
 const layerName = (l: string | null) => (l ? LAYERS[l] ?? l : "—");
@@ -207,7 +232,10 @@ function RulesPreview({ project, rules, rulesError, dirty }: { project: DgProjec
 }
 
 function ReadOnlyDetails({ d, meta, state }: { d: DgDetails; meta: DgMeta; state: string }) {
-  const lib = (k: LibraryKind, id: string) => libraryName(meta, k, state, id);
+  const lib = (k: LibraryKind, id: string) => {
+    const place = k.slice(0, -1) as Place;
+    return id === OTHER ? `${d[otherKey(place)]} (no rule library yet)` : libraryName(meta, k, state, id);
+  };
   return (
     <>
       <FactGrid
@@ -266,13 +294,18 @@ export default function DetailsStep({
   const overlays = Object.entries(meta.overlays ?? {});
 
   async function save() {
+    const unnamed = PLACES.find((k) => d[k] === OTHER && !d[otherKey(k)]?.trim());
+    if (unnamed) {
+      setError(`Type the ${unnamed} name, or choose "None / not applicable".`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/jobs/${encodeURIComponent(jobRef)}/designguard`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(d),
+        body: JSON.stringify(toSaved(d)),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -320,6 +353,12 @@ export default function DetailsStep({
             No state rule library is configured for {stateName} yet. Only national rules{councils.length || estates.length ? ", and the council and estate rules you choose," : ""} will apply.
           </Alert>
         )}
+        {otherNames(d).length > 0 && (
+          <Alert severity="info" sx={{ mb: 2.5 }}>
+            No rule library yet for {otherNames(d).join(", ")}: only national and state rules{otherNames(d).length < 3 ? " and the libraries you chose" : ""} apply.
+            Ask the compliance team to add its guide.
+          </Alert>
+        )}
         {canAssess ? (
           <Box component="form" onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
             {/* Two columns at most (one below ~740px), wide enough that library names read in full. */}
@@ -329,21 +368,42 @@ export default function DetailsStep({
                 gridTemplateColumns: "repeat(auto-fill, minmax(max(min(100%, 360px), calc(50% - 10px)), 1fr))",
               }}
             >
-              <SelectField
-                id="dg-council" label="Council" value={d.council} onChange={(v) => set("council", v)}
-                options={libOptions(councils)} empty={councils.length ? "None / not applicable" : `No council libraries for ${state} yet`}
-                disabled={!councils.length && !d.council}
-              />
-              <SelectField
-                id="dg-estate" label="Estate" value={d.estate} onChange={(v) => set("estate", v)}
-                options={libOptions(estates)} empty={estates.length ? "None / not applicable" : `No estate libraries for ${state} yet`}
-                disabled={!estates.length && !d.estate}
-              />
-              <SelectField
-                id="dg-client" label="Client" value={d.client} onChange={(v) => set("client", v)}
-                options={libOptions(clients)} empty={clients.length ? "None / not applicable" : "No client libraries yet"}
-                disabled={!clients.length && !d.client}
-              />
+              <Box sx={{ display: "grid", gap: 1.25 }}>
+                <SelectField
+                  id="dg-council" label="Council" value={d.council} onChange={(v) => set("council", v)}
+                  options={libOptions(councils)} empty="None / not applicable"
+                />
+                {d.council === OTHER && (
+                  <FormField id="dg-council-other" label="Council name">
+                    <OutlinedInput id="dg-council-other" value={d.council_other ?? ""} onChange={(e) => set("council_other", e.target.value)}
+                      inputProps={{ maxLength: 120 }} placeholder="Type the council name" sx={fieldSx} />
+                  </FormField>
+                )}
+              </Box>
+              <Box sx={{ display: "grid", gap: 1.25 }}>
+                <SelectField
+                  id="dg-estate" label="Estate" value={d.estate} onChange={(v) => set("estate", v)}
+                  options={libOptions(estates)} empty="None / not applicable"
+                />
+                {d.estate === OTHER && (
+                  <FormField id="dg-estate-other" label="Estate name">
+                    <OutlinedInput id="dg-estate-other" value={d.estate_other ?? ""} onChange={(e) => set("estate_other", e.target.value)}
+                      inputProps={{ maxLength: 120 }} placeholder="Type the estate name" sx={fieldSx} />
+                  </FormField>
+                )}
+              </Box>
+              <Box sx={{ display: "grid", gap: 1.25 }}>
+                <SelectField
+                  id="dg-client" label="Client" value={d.client} onChange={(v) => set("client", v)}
+                  options={libOptions(clients)} empty="None / not applicable"
+                />
+                {d.client === OTHER && (
+                  <FormField id="dg-client-other" label="Client name">
+                    <OutlinedInput id="dg-client-other" value={d.client_other ?? ""} onChange={(e) => set("client_other", e.target.value)}
+                      inputProps={{ maxLength: 120 }} placeholder="Type the client name" sx={fieldSx} />
+                  </FormField>
+                )}
+              </Box>
               <SelectField
                 id="dg-zone" label="Zone" value={d.zone} onChange={(v) => set("zone", v)}
                 options={(meta.zones ?? []).map((z) => ({ value: z, label: z }))} empty="Unknown"

@@ -104,6 +104,7 @@ services:
       QUALITY_GATE_URL: http://quality_gate:8770
       # RDMS events feed (/api/events/*): off until set; 16+ characters, kept in .env / Secrets Manager
       EVENTS_API_TOKEN: ${EVENTS_API_TOKEN:-}
+      JOB_REF_PREFIX: ${JOB_REF_PREFIX:-A1}
       FILE_STORE_DIR: /data/files
       COOKIE_SECURE: "false"
       HOSTNAME: 0.0.0.0

@@ -57,6 +57,9 @@ def pdf_report(project: dict, results: dict) -> bytes:
     cat = catalog()
     def lib(kind, pid):
         lst = cat["clients"] if kind == "clients" else cat[kind].get(project.get("state"), [])
+        other = (project.get(f"{kind[:-1]}_other") or "").strip()
+        if not pid and other:
+            return f"{other} (no rule library)"
         return next((x["name"] for x in lst if x["id"] == pid), pid or "-")
 
     info = [

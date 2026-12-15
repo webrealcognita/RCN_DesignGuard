@@ -11,7 +11,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import { AU_STATES } from "@/lib/newJob";
 
 const grid = { display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))" } as const;
-const EMPTY = { jobRef: "", title: "", customer: "", address: "", suburb: "", state: "VIC", postcode: "", lot: "" };
+const EMPTY = { title: "", customer: "", address: "", suburb: "", state: "VIC", postcode: "", lot: "" };
 
 /** "New job" button and inline form. Shown only to people with jobs.create (the page decides). Posts to /api/jobs. */
 export default function NewJobPanel() {
@@ -53,10 +53,9 @@ export default function NewJobPanel() {
   }
   return (
     <Box sx={{ mb: 2.5 }}>
-      <SectionCard id="newjob" title="New job" subtitle="Until jobs come from RDMS. The job number must be unused, for example A1-0123-26.">
+      <SectionCard id="newjob" title="New job" subtitle="Until jobs come from RDMS. The job number is given automatically when you create the job.">
         <Box component="form" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }} sx={{ display: "grid", gap: 2.5 }}>
           <Box sx={grid}>
-            <TextInput id="new-job-ref" label="Job number" value={f.jobRef} disabled={busy} placeholder="A1-0123-26" maxLength={20} onChange={(v) => set("jobRef")(v.toUpperCase())} />
             <TextInput id="new-job-title" label="Title" value={f.title} disabled={busy} maxLength={120} onChange={set("title")} />
             <TextInput id="new-job-customer" label="Customer name" value={f.customer} disabled={busy} maxLength={120} onChange={set("customer")} />
           </Box>

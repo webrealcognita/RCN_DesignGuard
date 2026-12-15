@@ -38,6 +38,10 @@ class ProjectIn(BaseModel):
     overlays: list[str] = []
     estate: str = Field("", pattern=SLUG, max_length=80)
     client: str = Field("", pattern=SLUG, max_length=80)
+    # "Other": a council, estate or client typed by name that has no rule library yet (no rules come from it).
+    council_other: str = Field("", max_length=120)
+    estate_other: str = Field("", max_length=120)
+    client_other: str = Field("", max_length=120)
     drafter: str = Field("", max_length=120)
     revision: str = Field("", max_length=20)
     job_ref: str = Field("", pattern=JOB_REF, max_length=40)  # used on create only; immutable afterwards

@@ -3,7 +3,8 @@ import { normaliseJobRef, parseJobRef } from "@/lib/jobRef";
 export const AU_STATES = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"] as const;
 
 export type NewJobInput = {
-  jobRef: string;
+  /** null: the server gives the next free number. */
+  jobRef: string | null;
   title: string;
   customer: string;
   address: string;
@@ -19,9 +20,9 @@ const MAX = { title: 120, customer: 120, address: 120, suburb: 60, lot: 40 } as 
 export function validateNewJob(body: unknown): { ok: true; value: NewJobInput } | { ok: false; error: string } {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const str = (k: string) => (typeof b[k] === "string" ? (b[k] as string).trim() : "");
-  const jobRef = normaliseJobRef(str("jobRef"));
-  // A new job is a base job: revisions (-AV1, -C1, -CT1) are not created here.
-  if (!jobRef || parseJobRef(jobRef)?.kind) return { ok: false, error: "Job number must look like A1-0123-26." };
+  // Left blank, the job number is generated. A new job is a base job: revisions (-AV1, -C1, -CT1) are not created here.
+  const jobRef = str("jobRef") ? normaliseJobRef(str("jobRef")) : null;
+  if (str("jobRef") && (!jobRef || parseJobRef(jobRef)?.kind)) return { ok: false, error: "Job number must look like A1-0123-26." };
   const need = (k: "title" | "customer" | "address" | "suburb", label: string): string | null => {
     const v = str(k);
     if (!v) return `${label} is required.`;
@@ -43,4 +44,18 @@ export function validateNewJob(body: unknown): { ok: true; value: NewJobInput } 
       suburb: str("suburb"), state, postcode, lot: lot || null,
     },
   };
+}
+
+/** JOB_REF_PREFIX (a letter and a digit, default A1): the start of generated job numbers. */
+export function jobRefPrefix(value = process.env.JOB_REF_PREFIX): string {
+  const v = (value ?? "").trim().toUpperCase();
+  return /^[A-Z]\d$/.test(v) ? v : "A1";
+}
+
+/** The next free job number of the year: PREFIX-NNNN-YY, one past the highest base job number in `taken`. */
+export function nextJobRef(prefix: string, year: number, taken: string[]): string {
+  const yy = String(year % 100).padStart(2, "0");
+  const re = new RegExp(`^${prefix}-(\\d{4})-${yy}$`);
+  const last = taken.reduce((n, ref) => Math.max(n, Number(re.exec(ref)?.[1] ?? 0)), 0);
+  return `${prefix}-${String(last + 1).padStart(4, "0")}-${yy}`;
 }

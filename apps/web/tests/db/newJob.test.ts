@@ -55,6 +55,19 @@ test("a taken job number is a 409 with a clear message", async () => {
   expect((await res.json()).error).toBe(`Job number ${REF} is already in use.`);
 });
 
+test("without a job number the next free one of the year is given", async () => {
+  const yy = String(new Date().getFullYear() % 100).padStart(2, "0");
+  const res = await post({ ...body, jobRef: "" });
+  expect(res.status).toBe(201);
+  const { jobRef } = await res.json();
+  expect(jobRef).toMatch(new RegExp(`^A1-\\d{4}-${yy}$`));
+  const again = await post({ ...body, jobRef: undefined });
+  const next = (await again.json()).jobRef;
+  expect(Number(next.slice(3, 7))).toBe(Number(jobRef.slice(3, 7)) + 1);
+  await db.auditLog.deleteMany({ where: { jobRef: { in: [jobRef, next] } } });
+  await db.job.deleteMany({ where: { jobRef: { in: [jobRef, next] } } });
+});
+
 test("invalid input is a 400", async () => {
   expect((await post({ ...body, postcode: "12" })).status).toBe(400);
   expect(await db.job.count({ where: { jobRef: REF } })).toBe(0);
