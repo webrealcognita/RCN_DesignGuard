@@ -121,6 +121,16 @@ test("reviewer uploads a guide, checks it, verifies the reference, decides and p
   await main.getByRole("tab", { name: /Rows/ }).click();
   await main.getByRole("button", { name: "Confirm rows" }).click();
   await expect(main.getByRole("tab", { name: /Publish$/ })).toBeEnabled({ timeout: 30_000 });
+
+  // Guide accuracy: the confirmed rows are the answer key for DesignGuard's first reading of edition 2.
+  await page.goto("/designguard/guides");
+  await main.getByRole("link", { name: "Guide accuracy" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Guide accuracy" })).toBeVisible();
+  await expect(main.getByRole("region", { name: "Accuracy by state" })).toContainText("WA");
+  await main.getByRole("link", { name: GUIDE_NAME }).click();
+  await expect(main.getByRole("heading", { level: 1, name: GUIDE_NAME })).toBeVisible();
+  await expect(main.getByText("None. Every value DesignGuard read was confirmed as read.")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "False matches" })).toBeVisible();
 });
 
 test("drafter sees guides without any write control", async ({ page }) => {
