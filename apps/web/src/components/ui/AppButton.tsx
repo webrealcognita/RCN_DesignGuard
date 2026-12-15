@@ -2,7 +2,8 @@ import Button, { type ButtonProps } from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import type { ElementType } from "react";
 
-export type AppButtonVariant = "primary" | "secondary" | "danger";
+/** danger = solid red, for the confirming click; dangerSoft = red outline, for the button that opens the confirmation. */
+export type AppButtonVariant = "primary" | "secondary" | "danger" | "dangerSoft";
 
 export type AppButtonProps = Omit<ButtonProps, "variant" | "size" | "color"> & {
   variant?: AppButtonVariant;
@@ -59,6 +60,19 @@ const VARIANTS = {
       boxShadow: "0 1px 0 rgba(255,255,255,.18) inset, 0 14px 26px -10px rgba(180,35,24,.7)",
     },
     "&.Mui-disabled": { color: "#fff", opacity: 0.55 },
+  },
+  dangerSoft: {
+    color: "var(--fail)",
+    border: "1px solid var(--fail-line)",
+    background: "var(--surface)",
+    boxShadow: "0 1px 2px rgba(7,23,28,.05)",
+    "&:hover": {
+      ...lift,
+      borderColor: "color-mix(in srgb, var(--fail) 55%, var(--fail-line))",
+      background: "var(--fail-bg)",
+      boxShadow: "0 6px 16px -6px color-mix(in srgb, var(--fail) 35%, transparent)",
+    },
+    "&.Mui-disabled": { color: "var(--fail)", borderColor: "var(--fail-line)", opacity: 0.55 },
   },
 } as const;
 

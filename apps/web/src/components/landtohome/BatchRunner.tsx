@@ -32,19 +32,23 @@ export default function BatchRunner({ ranges, canRun }: { ranges: RangeSummary[]
   }
 
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <SectionCard title="Lots" subtitle={`Paste a table with a header row (CSV or from a spreadsheet). Columns: ${BATCH_COLUMNS.join(", ")}.`}>
-        {(bad || error) && <Alert severity="error">{bad ?? error}</Alert>}
-        <Box sx={{ maxWidth: 420 }}>
-          <EstSelect id="batch-range" label="Product range" value={range} onChange={setRange}
-            options={usable.length ? usable.map((r) => ({ value: r.id, label: `${r.name}${r.training ? "" : ` (reviewed v${r.version})`}` })) : [{ value: "", label: "No reviewed range yet" }]} />
+        <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
+          {(bad || error) && <Alert severity="error">{bad ?? error}</Alert>}
+          <Box sx={{ maxWidth: 420 }}>
+            <EstSelect id="batch-range" label="Product range" value={range} onChange={setRange}
+              options={usable.length ? usable.map((r) => ({ value: r.id, label: `${r.name}${r.training ? "" : ` (reviewed v${r.version})`}` })) : [{ value: "", label: "No reviewed range yet" }]} />
+          </Box>
+          <Field id="batch-text" label="Lots table" value={text} onChange={setText} multiline minRows={8} maxLength={200_000} placeholder={BATCH_EXAMPLE} />
+          <Box sx={{ display: "grid", gap: 1.25, gridTemplateColumns: "minmax(0, 1fr)" }}>
+            <Row>
+              {canRun && <AppButton variant="primary" onClick={run} disabled={!!busy || !range || !text.trim()}>{busy ? "Matching…" : "Match every lot"}</AppButton>}
+              <AppButton onClick={() => setText(BATCH_EXAMPLE)}>Fill with the example (fictional)</AppButton>
+            </Row>
+            <Muted>Setbacks are required; a blank limit is not checked. Nothing here is saved: start a lot assessment for a lot you take further.</Muted>
+          </Box>
         </Box>
-        <Field id="batch-text" label="Lots table" value={text} onChange={setText} multiline minRows={8} maxLength={200_000} placeholder={BATCH_EXAMPLE} />
-        <Row>
-          {canRun && <AppButton variant="primary" onClick={run} disabled={!!busy || !range || !text.trim()}>{busy ? "Matching…" : "Match every lot"}</AppButton>}
-          <AppButton onClick={() => setText(BATCH_EXAMPLE)}>Fill with the example (fictional)</AppButton>
-        </Row>
-        <Muted>Setbacks are required; a blank limit is not checked. Nothing here is saved: start a lot assessment for a lot you take further.</Muted>
       </SectionCard>
 
       {out && (

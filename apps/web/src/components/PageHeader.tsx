@@ -64,7 +64,17 @@ export default function PageHeader({
           </Box>
         )}
       </Box>
-      {actions && <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, flex: "none", maxWidth: "100%" }}>{actions}</Box>}
+      {actions && (
+        <Box
+          sx={{
+            display: "flex", flexWrap: "wrap", gap: 1, flex: { xs: "1 1 100%", sm: "none" }, maxWidth: "100%",
+            // Phones: the buttons share the row, two to a line, instead of a ragged stack.
+            "& > .MuiButton-root": { flex: { xs: "1 1 calc(50% - 4px)", sm: "none" } },
+          }}
+        >
+          {actions}
+        </Box>
+      )}
     </Box>
   );
 }

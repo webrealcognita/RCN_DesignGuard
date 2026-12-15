@@ -78,7 +78,7 @@ export default function RangeEditor({ initial, canEdit, canReview, meId }: { ini
 
   const reviewed = r.status === "REVIEWED";
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       {r.training && <Alert severity="info">The training range is fictional and fixed. It is only ever used for training examples.</Alert>}
       {(bad || error) && <Alert severity="error">{bad ?? error}</Alert>}
       <SectionCard
@@ -125,10 +125,10 @@ export default function RangeEditor({ initial, canEdit, canReview, meId }: { ini
         {canEdit && !r.training && (confirmDelete ? (
           <>
             <Muted>Delete this range? Assessments that use it keep their results.</Muted>
-            <AppButton onClick={remove} disabled={!!busy}>Yes, delete</AppButton>
+            <AppButton variant="danger" onClick={remove} disabled={!!busy}>Yes, delete</AppButton>
             <AppButton onClick={() => setConfirmDelete(false)}>Keep it</AppButton>
           </>
-        ) : <AppButton onClick={() => setConfirmDelete(true)}>Delete range</AppButton>)}
+        ) : <AppButton variant="dangerSoft" onClick={() => setConfirmDelete(true)}>Delete range</AppButton>)}
       </Row>
     </Box>
   );

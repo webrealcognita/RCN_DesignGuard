@@ -288,7 +288,7 @@ export default function AccuracyPanel({
               title="Running"
               subtitle={`${stepText(shown)} · started by ${shown.started_by}`}
               actions={canRun && (
-                <AppButton size="small" variant="danger" loading={busy === "stop"} onClick={() => void act("stop", `${BASE}/${shown.id}/stop`)}
+                <AppButton size="small" variant="dangerSoft" loading={busy === "stop"} onClick={() => void act("stop", `${BASE}/${shown.id}/stop`)}
                   startIcon={<Icon name="x" size={15} />}>
                   Stop
                 </AppButton>

@@ -96,7 +96,7 @@ export default function ApproveTab({ ctx, userId }: { ctx: EstCtx; userId: strin
               <AppButton onClick={() => setConfirmDelete(false)}>Keep it</AppButton>
             </Row>
           ) : (
-            <AppButton variant="danger" onClick={() => setConfirmDelete(true)} disabled={est.children.length > 0}>
+            <AppButton variant="dangerSoft" onClick={() => setConfirmDelete(true)} disabled={est.children.length > 0}>
               {est.children.length ? "Delete its sales and production estimates first" : "Delete this estimate"}
             </AppButton>
           )}

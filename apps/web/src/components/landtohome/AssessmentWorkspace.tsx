@@ -121,7 +121,7 @@ export default function AssessmentWorkspace({ initial, meta, ranges, libraries, 
   const editTab = tab === "lot" || tab === "site" || tab === "plan";
 
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       {a.training
         ? <Alert severity="info">Training example: a fictional lot, range and rates. It never feeds a real job or estimate.</Alert>
         : <Alert severity="info">Preliminary feasibility only: not a planning approval, a quote or a contract price.</Alert>}
@@ -174,10 +174,10 @@ export default function AssessmentWorkspace({ initial, meta, ranges, libraries, 
           {confirmDelete ? (
             <>
               <Muted>Delete this assessment?</Muted>
-              <AppButton onClick={remove} disabled={!!busy}>Yes, delete</AppButton>
+              <AppButton variant="danger" onClick={remove} disabled={!!busy}>Yes, delete</AppButton>
               <AppButton onClick={() => setConfirmDelete(false)}>Keep it</AppButton>
             </>
-          ) : <AppButton onClick={() => setConfirmDelete(true)}>Delete assessment</AppButton>}
+          ) : <AppButton variant="dangerSoft" onClick={() => setConfirmDelete(true)}>Delete assessment</AppButton>}
         </Row>
       )}
     </Box>

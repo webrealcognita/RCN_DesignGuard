@@ -5,7 +5,7 @@ import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import PageHeader from "@/components/PageHeader";
 import { countsLine, PdfButton, StateGuideRules } from "@/components/designguard/StateGuides";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { engineJson } from "@/lib/designguard";
@@ -64,7 +64,7 @@ export default async function StateGuidePage({ params }: { params: { state: stri
         }
         actions={<PdfButton state={g.state} />}
       />
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: 2, mb: 3 }}>
+      <Box sx={{ ...kpiGridSx(4), mb: 3 }}>
         <KpiTile label="State rules" value={g.counts.rules} />
         <KpiTile label="Validated" value={g.counts.validated} tone="PASS" />
         <KpiTile label="Draft" value={g.counts.draft} />

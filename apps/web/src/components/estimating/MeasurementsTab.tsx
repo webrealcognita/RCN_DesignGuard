@@ -67,7 +67,11 @@ export default function MeasurementsTab({ ctx }: { ctx: EstCtx }) {
             <Box key={g} sx={{ minWidth: 0 }}>
               <Box component="h3" sx={{ m: 0, mb: 1, fontSize: 14, fontWeight: 700, color: "var(--heading)" }}>{g}</Box>
               <TableScroll minWidth={720} label={`${g} measurements`}>
-                <Box component="table" sx={denseTableSx}>
+                {/* Fixed column widths so every group's columns line up under the one before. */}
+                <Box component="table" sx={{ ...denseTableSx, tableLayout: "fixed" }}>
+                  <colgroup>
+                    <col /><col style={{ width: 132 }} /><col style={{ width: 72 }} /><col style={{ width: "32%" }} /><col style={{ width: 96 }} />
+                  </colgroup>
                   <thead>
                     <tr><th>Measure</th><th style={{ textAlign: "right" }}>Value</th><th>Unit</th><th>Source</th><th>Checked</th></tr>
                   </thead>

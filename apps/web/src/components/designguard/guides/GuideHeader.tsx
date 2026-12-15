@@ -190,7 +190,7 @@ export default function GuideHeader({
                 Upload new edition
               </AppButton>
               <AppButton onClick={() => setEditing((v) => !v)} aria-expanded={editing}>Edit details</AppButton>
-              <AppButton variant="danger" onClick={() => { remove.setError(null); setDel(true); }} startIcon={<Icon name="trash" size={16} />}>
+              <AppButton variant="dangerSoft" onClick={() => { remove.setError(null); setDel(true); }} startIcon={<Icon name="trash" size={16} />}>
                 Delete guide
               </AppButton>
             </>

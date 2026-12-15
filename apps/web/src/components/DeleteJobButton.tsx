@@ -33,7 +33,7 @@ export default function DeleteJobButton({ jobRef, title, userName }: { jobRef: s
 
   return (
     <>
-      <AppButton variant="danger" onClick={() => { setError(null); setOpen(true); }} startIcon={<Icon name="trash" size={16} />}>
+      <AppButton variant="dangerSoft" onClick={() => { setError(null); setOpen(true); }} startIcon={<Icon name="trash" size={16} />}>
         Delete job
       </AppButton>
       <ConfirmDialog

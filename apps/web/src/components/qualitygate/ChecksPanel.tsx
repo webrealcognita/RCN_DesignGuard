@@ -3,7 +3,7 @@
 import Box from "@mui/material/Box";
 import StatusTag from "@/components/designguard/StatusTag";
 import EmptyState from "@/components/ui/EmptyState";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import { ago } from "@/lib/qgFormat";
 import { canAddCheck } from "@/lib/qgKnowledge";
 import type { AiRun, CheckResult, QgCheck } from "@/lib/qgTypes";
@@ -53,7 +53,7 @@ export default function ChecksPanel({ round, perms, act }: PanelProps) {
   const count = (r: CheckResult) => round.checks.filter((c) => c.result === r).length;
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
+      <Box sx={kpiGridSx(3)}>
         <KpiTile label="FAIL" value={count("FAIL")} hint="Must be fixed" tone="FAIL" />
         <KpiTile label="REVIEW" value={count("REVIEW")} hint="Needs a person's check" tone="REVIEW" />
         <KpiTile label="PASS" value={count("PASS")} hint="Met as uploaded" tone="PASS" />

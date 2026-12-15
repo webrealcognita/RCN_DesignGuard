@@ -25,6 +25,11 @@
 /* Page content: one 1280px column (plus 32px gutters), centred when the window is wider. */
 .main { padding: 28px 32px 64px; width: 100%; max-width: calc(1760px + 64px); margin-inline: auto; display: flex; flex-direction: column; gap: 24px; }
 .main:focus { outline: none; }
+/* Plain links in page text (no component styling): brand colour, quiet underline. :where keeps it below any component's own link style. */
+.main :where(a:not([class])) { color: var(--link); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent); text-underline-offset: 3px;
+  transition: color .15s var(--ease), text-decoration-color .15s var(--ease); }
+.main :where(a:not([class])):hover { color: var(--link-hover); text-decoration-color: currentColor; }
 .main > * { animation: rise .55s var(--ease) both; }
 .scrim { display: none; }
 

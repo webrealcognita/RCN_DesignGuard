@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import { useToast } from "@/components/ui/Toast";
 import { updateActionRequest } from "@/lib/dgClient";
@@ -59,7 +59,7 @@ export default function ActionsBoard({
 
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" } }}>
+      <Box sx={kpiGridSx(3)}>
         <KpiTile label="Open" value={counts.open} hint="Not yet closed" />
         <KpiTile label="Awaiting sign-off" value={counts.signoff} hint="Waiting for a reviewer" tone="VERIFY" />
         <KpiTile label="Closed" value={counts.closed} hint="Signed off by a reviewer" tone="PASS" />

@@ -296,7 +296,7 @@ export default function RapidEditor({ initial, info, canEdit, canDesignGuard }: 
               <AppButton onClick={() => setConfirmDelete(false)}>Keep it</AppButton>
             </>
           ) : (
-            <AppButton variant="danger" onClick={() => setConfirmDelete(true)}>Delete concept estimate</AppButton>
+            <AppButton variant="dangerSoft" onClick={() => setConfirmDelete(true)}>Delete concept estimate</AppButton>
           )}
         </Row>
       )}

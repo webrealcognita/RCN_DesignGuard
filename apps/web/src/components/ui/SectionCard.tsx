@@ -16,7 +16,7 @@ export const cardSx = {
 const slug = (t: ReactNode) =>
   typeof t === "string" ? `sec-${t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : undefined;
 
-/** A page section: card with a title row (title left, actions right, baseline-aligned) and 20-24px padding. */
+/** A page section: card with a title row (title left, actions right, centred on the title block) and 20-24px padding. */
 export default function SectionCard({
   title, subtitle, actions, children, id, sx,
 }: {
@@ -32,7 +32,7 @@ export default function SectionCard({
     <Box component="section" aria-labelledby={headingId} id={id} sx={[cardSx, { p: CARD_PAD }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Box
         sx={{
-          display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between",
+          display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between",
           columnGap: 2, rowGap: 1.5, mb: children ? 2.5 : 0,
         }}
       >
@@ -51,7 +51,7 @@ export default function SectionCard({
           )}
         </Box>
         {actions && (
-          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 1, flex: "none", maxWidth: "100%" }}>{actions}</Box>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, flex: "none", maxWidth: "100%" }}>{actions}</Box>
         )}
       </Box>
       {children}

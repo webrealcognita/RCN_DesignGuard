@@ -150,7 +150,7 @@ export default function KbEntryView({
                     </AppButton>
                   )}
                   {canReview && !retired && (
-                    <AppButton variant="danger" disabled={!!busy} onClick={() => { setError(null); setDialog("retire"); }}>Retire</AppButton>
+                    <AppButton variant="dangerSoft" disabled={!!busy} onClick={() => { setError(null); setDialog("retire"); }}>Retire</AppButton>
                   )}
                   {canReview && block && !retired && entry.state !== "REVIEWED" && <Box sx={muted}>{block}</Box>}
                 </Box>

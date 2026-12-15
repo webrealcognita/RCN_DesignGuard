@@ -5,6 +5,7 @@ export const ICONS = {
   arrow: "M5 12h14 M13 6l6 6-6 6",
   back: "M19 12H5 M11 6l-6 6 6 6",
   check: "m5 12 5 5 9-10",
+  plus: "M12 5v14 M5 12h14",
   upload: "M12 16V4 M7 9l5-5 5 5 M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   file: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6",
   report: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h5",

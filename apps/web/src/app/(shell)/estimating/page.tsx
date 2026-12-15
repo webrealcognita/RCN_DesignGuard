@@ -8,7 +8,7 @@ import NewEstimateForm from "@/components/estimating/NewEstimateForm";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { actingUser } from "@/lib/engine";
@@ -74,7 +74,7 @@ export default async function EstimatingPage({ searchParams }: { searchParams: {
     <Box>
       {header}
       <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-        <Box component="section" aria-label="Totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))" }}>
+        <Box component="section" aria-label="Totals" sx={kpiGridSx(4)}>
           <KpiTile label="In progress" value={real.filter((e) => e.status !== "APPROVED").length} hint={`${waiting} ready to approve`} />
           <KpiTile label="Approved" value={real.filter((e) => e.status === "APPROVED").length} tone="PASS" />
           <KpiTile label="Rate libraries" value={libraries.filter((l) => l.status === "REVIEWED").length} hint={`${libraries.filter((l) => l.status === "DRAFT").length} waiting for review`} />
