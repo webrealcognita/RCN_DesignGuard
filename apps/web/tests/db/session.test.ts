@@ -57,7 +57,9 @@ test("deactivated user is signed out", async () => {
 test("estimator permissions", async () => {
   const s = await getSessionFromToken(await login("estimator@rcn.test"));
   expect(can(s, "jobs.view")).toBe(true);
-  expect(can(s, "designguard.view")).toBe(false);
+  expect(can(s, "designguard.view")).toBe(true);
+  expect(can(s, "est.review")).toBe(true);
+  expect(can(s, "designguard.assess")).toBe(false);
   expect(can(null, "jobs.view")).toBe(false);
 });
 

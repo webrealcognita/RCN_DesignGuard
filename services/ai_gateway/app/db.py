@@ -18,7 +18,7 @@ calls = sa.Table(
     sa.Column("id", sa.BigInteger, primary_key=True, autoincrement=True),
     sa.Column("ts", TS, nullable=False),
     sa.Column("module", sa.Text, nullable=False),
-    sa.Column("job", sa.Text, nullable=False),            # read-redlines | check-change
+    sa.Column("job", sa.Text, nullable=False),  # read-redlines | check-change | read-quantities | ...
     sa.Column("job_ref", sa.Text, nullable=True),
     sa.Column("round_id", sa.Text, nullable=True),
     sa.Column("actor_id", sa.Text, nullable=True),

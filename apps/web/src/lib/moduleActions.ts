@@ -3,7 +3,7 @@
  * under which action key and label, and which also publish a job event for RDMS.
  * Routine edits (task fields, timers) are not listed: the engines keep their own detailed history.
  */
-export type ModuleName = "designguard" | "quality_gate";
+export type ModuleName = "designguard" | "quality_gate" | "estimating";
 export type ModuleAction = { action: string; label: string; event: boolean };
 
 type Entry = [method: string, path: string, action: string, label: string, event?: true];
@@ -66,15 +66,31 @@ const QG: Entry[] = [
   ["PUT", `measures/targets/${S}`, "qg.measures.target", "Set a pilot target"],
 ];
 
+/** AI Estimating paths relative to `/api/` (the proxy, plus the DesignGuard-figures and AI-read routes). */
+const E = `estimates/${S}`;
+const EST: Entry[] = [
+  ["POST", "estimates", "est.create", "Started an estimate", true],
+  ["DELETE", E, "est.delete", "Deleted an estimate"],
+  ["POST", `${E}/approve`, "est.approve", "Approved an estimate", true],
+  ["POST", `${E}/fork`, "est.fork", "Created a sales or production estimate", true],
+  ["POST", `${E}/rates/from-library`, "est.rates.library", "Priced an estimate from a rate library"],
+  ["GET", `${E}/boq\\.csv`, "est.export", "Exported a BOQ", true],
+  ["POST", `${E}/candidates`, "est.designguard", "Took DesignGuard's drawing figures"],
+  ["POST", `${E}/ai/read`, "est.ai.request", "Asked the AI to read a sheet"],
+  ["POST", `${E}/candidates/${S}/apply`, "est.suggestion.accept", "Used a suggested measurement"],
+  ["POST", "rate-libraries", "est.library.create", "Started a rate library"],
+  ["POST", `rate-libraries/${S}/review`, "est.library.review", "Reviewed a rate library"],
+];
+
 const compile = (list: Entry[]) => list.map(([method, path, action, label, event]) => ({
   method, re: new RegExp(`^${path}$`), a: { action, label, event: !!event },
 }));
-const TABLES = { dgJob: compile(DG_JOB), dgGlobal: compile(DG_GLOBAL), qg: compile(QG) };
+const TABLES = { dgJob: compile(DG_JOB), dgGlobal: compile(DG_GLOBAL), qg: compile(QG), est: compile(EST) };
 export type ActionTable = keyof typeof TABLES;
 
 /** Labels for the activity feed, keyed by action. */
 export const MODULE_LABELS: Record<string, string> = Object.fromEntries(
-  [...DG_JOB, ...DG_GLOBAL, ...QG].map(([, , action, label]) => [action, label]),
+  [...DG_JOB, ...DG_GLOBAL, ...QG, ...EST].map(([, , action, label]) => [action, label]),
 );
 MODULE_LABELS["designguard.check"] = "Ran a DesignGuard check";
 

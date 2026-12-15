@@ -12,7 +12,7 @@ test("seed is idempotent", async () => {
   await seed(db, PW);
   expect(await db.job.count()).toBe(10);
   expect(await db.user.count()).toBe(7);
-  expect(await db.permission.count()).toBe(21);
+  expect(await db.permission.count()).toBe(24);
 });
 
 test("every seeded name is labelled training", async () => {
@@ -37,13 +37,14 @@ test("job refs are RDMS format and revisions link", async () => {
 test("role permissions match the brief", async () => {
   const roles = await db.role.findMany({ include: { permissions: true } });
   const by = Object.fromEntries(roles.map((r) => [r.key, r.permissions.map((p) => p.permissionKey).sort()]));
-  expect(by.reviewer).toHaveLength(21);
+  expect(by.reviewer).toHaveLength(24);
   expect(by.drafter).toEqual(["designguard.assess", "designguard.library.view", "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.draft", "qg.view"]);
-  expect(by.estimator).toEqual(["jobs.view"]);
   // Team roles: each does its part of the flow only.
   expect(by["drafting-team"]).toEqual(["designguard.assess", "designguard.view", "jobs.view", "qg.draft", "qg.view"]);
   expect(by["design-manager"]).toEqual(["audit.view", "designguard.assess", "designguard.guide.verify", "designguard.library.view",
-    "designguard.rules.edit", "designguard.view", "jobs.create", "jobs.view", "qg.intake", "qg.kb.edit", "qg.lead", "qg.view"]);
+    "designguard.rules.edit", "designguard.view", "est.view", "jobs.create", "jobs.view", "qg.intake", "qg.kb.edit", "qg.lead", "qg.view"]);
+  // AI Estimating: estimators prepare and approve estimates, read DesignGuard's drawing figures and see markup rounds.
+  expect(by["estimator"]).toEqual(["designguard.view", "est.edit", "est.review", "est.view", "jobs.view", "qg.view"]);
   expect(by["qa-reviewer"]).toEqual(["audit.view", "designguard.accuracy.run", "designguard.action.signoff", "designguard.assess", "designguard.guide.publish",
     "designguard.guide.verify", "designguard.library.view", "designguard.rules.validate", "designguard.view", "jobs.view", "qg.accuracy.run",
     "qg.kb.edit", "qg.kb.review", "qg.signoff", "qg.view"]);

@@ -71,8 +71,8 @@ test("section tabs navigate between overview, actions and rule library", async (
   await expect(page).toHaveURL("/designguard");
 });
 
-test("estimator cannot open the overview or the rule library", async ({ page }) => {
-  await signInAs(page, "estimator@rcn.test");
+test("intake coordinator cannot open the overview or the rule library", async ({ page }) => {
+  await signInAs(page, "intake@rcn.test");
   for (const url of ["/designguard", "/designguard/rules"]) {
     await page.goto(url);
     await expect(page.getByText("You don't have access to this page.")).toBeVisible();

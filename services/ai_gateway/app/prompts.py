@@ -127,3 +127,29 @@ def handover_prompt(context: dict, checks: list[dict]) -> str:
         "FAIL and REVIEW as unresolved and include each one in risks. Never change a result, claim a check "
         "was completed, or approve a job. Never use the word 'compliant'. DATA: " + json.dumps(data)
     )
+
+
+def quantity_schema(keys: list[str]) -> dict:
+    """read-quantities output: candidate values for the estimate's own field keys only."""
+    return _obj({
+        "candidates": {"type": "array", "items": _obj({
+            "field": {"type": "string", "enum": keys}, "value": {"type": "number"},
+            "source": _S, "reason": _S})},
+        "notes": _S,
+    })
+
+
+def quantity_prompt(filename: str, page: int, fields: list[dict]) -> str:
+    """Adapted from the RCN Estimate AI v2 pilot (server.py); rates and commercial values are never asked for."""
+    allowed = json.dumps([{"field": f["key"], "label": f["label"], "unit": f["unit"]} for f in fields])
+    return (
+        "You are a residential estimating assistant. Return ONLY candidate metric quantities explicitly supported "
+        "by the dimensions, schedules or clearly calculable arithmetic on this sheet. Do not infer scale from "
+        "pixels; do not guess, extrapolate or treat missing as zero. Never return rates, prices, percentages, "
+        "multipliers or allowances. For each candidate give the source (sheet, view or schedule and the dimensions "
+        "used) and the reason (the arithmetic). Separate ground and upper levels; distinguish living areas from "
+        "garage and covered outdoor areas; never combine mirrored, optional or superseded layouts with the base "
+        "quantities. Do not infer slab, beam or reinforcement from floor plans: they need engineering schedules. "
+        "A count must be a whole number. Leave out anything missing, unclear, conflicting or duplicated and say so "
+        f"in notes. This image is page {page} of {filename}. Allowed fields: {allowed}"
+    )

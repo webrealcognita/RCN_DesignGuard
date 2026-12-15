@@ -74,8 +74,8 @@ test("job proxy rejects unknown paths and wrong methods before any engine call",
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test("estimator gets 403 before any engine call", async () => {
-  await sessionFor("estimator@rcn.test");
+test("a user without DesignGuard gets 403 before any engine call", async () => {
+  await sessionFor("intake@rcn.test");
   expect((await jobGet(req(), jobCtx(["measurements"]))).status).toBe(403);
   expect((await globalGet(req(), { params: { path: ["meta"] } })).status).toBe(403);
   expect(fetchMock).not.toHaveBeenCalled();
@@ -123,7 +123,7 @@ test("PUT details sends job fields from RDMS, not the body", async () => {
 });
 
 test("PUT details needs designguard.assess", async () => {
-  await sessionFor("estimator@rcn.test");
+  await sessionFor("intake@rcn.test");
   expect((await putDetails(req("PUT", {}), { params: { ref: REF } })).status).toBe(403);
   expect(fetchMock).not.toHaveBeenCalled();
 });

@@ -48,6 +48,7 @@ export default defineConfig({
         DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
         DESIGNGUARD_URL: "http://127.0.0.1:8766",
         QUALITY_GATE_URL: "http://127.0.0.1:8771",
+        ESTIMATING_URL: "http://127.0.0.1:8791",
         ENGINE_SERVICE_TOKEN,
         SESSION_SECRET,
         FILE_STORE_DIR: FILE_STORE,
@@ -87,6 +88,19 @@ export default defineConfig({
         // AI off and RDMS in CSV mode, whatever the developer's shell has set.
         QG_AI_GATEWAY_URL: "",
         QG_RDMS_WEBHOOK_URL: "",
+      },
+    },
+    {
+      command: "python run.py",
+      cwd: "../../services/estimating",
+      url: "http://127.0.0.1:8791/api/health",
+      timeout: 120_000,
+      reuseExistingServer: false,
+      env: {
+        EST_PORT: "8791",
+        EST_SERVICE_TOKEN: ENGINE_SERVICE_TOKEN,
+        EST_DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
+        EST_AI_GATEWAY_URL: "",
       },
     },
   ],

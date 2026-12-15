@@ -3,11 +3,12 @@ import { navFor, railWanted, type NavGroup } from "@/lib/nav";
 import { PERMISSION_KEYS } from "@/lib/permissions";
 
 const labels = (g: NavGroup[]) => g.flatMap((x) => x.items.map((i) => i.label));
-const SOON = ["AI Estimating", "AI Rapid Estimate", "AI Intelligence Engine"];
+const SOON = ["AI Intelligence Engine"];
 
 test("menu shows only permitted modules, plus the coming-soon ones", () => {
   expect(labels(navFor(["jobs.view"]))).toEqual(["Jobs", ...SOON]);
-  expect(labels(navFor([...PERMISSION_KEYS]))).toEqual(["Jobs", "DesignGuard", "Quality Gate", ...SOON]);
+  expect(labels(navFor([...PERMISSION_KEYS]))).toEqual(["Jobs", "DesignGuard", "Quality Gate", "AI Estimating", "AI Rapid Estimate", ...SOON]);
+  expect(labels(navFor(["jobs.view", "est.view"]))).toEqual(["Jobs", "AI Estimating", "AI Rapid Estimate", ...SOON]);
   expect(navFor([]).flatMap((g) => g.items).every((i) => i.soon)).toBe(true);
 });
 

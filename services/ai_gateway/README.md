@@ -21,6 +21,10 @@ Files: keys `jobs/<job_ref>/<id>` read the shared file store; keys `qg-accuracy/
 synthetic test set (fictional) under `AI_QG_ACCURACY_DIR` (a read-only mount in Docker). Anything else, or a key that
 resolves outside its root, is refused.
 
+Quantities: `read-quantities` (AI Estimating) reads one page and returns take-off figures for the fields it is given
+(key, label, unit; at most 80), each with where it was found and why. It never asks for rates or prices; unknown or
+repeated fields, negative or non-finite values and fractional counts are dropped.
+
 Knowledge: `plan-tasks` and `check-change` take an optional `knowledge` list (`kind`, `title`, `body` up to 1000
 characters, `source`, `version`; at most 30). The rule pack and knowledge together must stay within 20 000 characters
 (422 beyond). The prompt names it reviewed Realcognita knowledge, reference only. Without it, prompts are unchanged.

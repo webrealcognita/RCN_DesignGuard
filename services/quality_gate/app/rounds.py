@@ -739,7 +739,8 @@ def _summary(rnd: dict, task_count: int, done_count: int) -> dict:
     return {"id": rnd["id"], "job_ref": rnd["job_ref"], "round_no": rnd["round_no"], "client": rnd["client"],
             "job_name": rnd["job_name"], "region": rnd["region"], "status": rnd["status"],
             "due_date": _day(rnd["due_date"]), "task_count": task_count, "done_count": done_count,
-            "created_at": _iso(rnd["created_at"]), "updated_at": _iso(rnd["updated_at"])}
+            "created_at": _iso(rnd["created_at"]), "updated_at": _iso(rnd["updated_at"]),
+            "closed_at": _iso(rnd["closed_at"])}
 
 
 def list_rounds(conn, user: dict | None, job_ref: str | None = None, status: str | None = None) -> list[dict]:

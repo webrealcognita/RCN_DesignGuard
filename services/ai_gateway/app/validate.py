@@ -1,4 +1,5 @@
 """Clean model output and combine the two independent checks. AI never raises a result to PASS alone."""
+import math
 import re
 
 from .providers import ProviderError
@@ -160,3 +161,30 @@ def clean_handover(data: object, refs: list[str], open_refs: list[str]) -> dict:
     notes = [_say(h, 500, "handover") for h in _list(data.get("handover"), "handover")]
     return {"summary": summary, "risks": [{"check_ref": k, "action": v} for k, v in risks.items()],
             "handover": [n for n in notes if n][:20]}
+
+
+def clean_quantities(raw: object, units: dict[str, str], max_items: int = 80) -> dict:
+    """Keep candidates for known fields only: a field the model gave twice is dropped (conflict), values must be
+    finite and not negative, counts ('ea') whole, source and reason given. Everything kept is a suggestion."""
+    raw = raw if isinstance(raw, dict) else {}
+    rows = [r for r in raw.get("candidates") if isinstance(r, dict)] if isinstance(raw.get("candidates"), list) else []
+    seen: dict[str, int] = {}
+    for r in rows:
+        if isinstance(r.get("field"), str):
+            seen[r["field"]] = seen.get(r["field"], 0) + 1
+    out = []
+    for r in rows:
+        key, val = r.get("field"), r.get("value")
+        source, reason = _text(r.get("source"), 500), _text(r.get("reason"), 500)
+        if (key not in units or seen.get(key, 0) > 1 or isinstance(val, bool) or not isinstance(val, (int, float))
+                or not math.isfinite(val) or val < 0 or (units[key] == "ea" and val % 1)
+                or not source or not reason):
+            continue
+        out.append({"field": key, "value": val, "source": source, "reason": reason})
+        if len(out) >= max_items:
+            break
+    dropped = sorted(k for k, n in seen.items() if n > 1 and k in units)
+    notes = _text(raw.get("notes"), 2000)
+    if dropped:
+        notes = (notes + " " if notes else "") + f"Given more than once, so left out: {', '.join(dropped)}."
+    return {"candidates": out, "notes": notes}
