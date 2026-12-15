@@ -392,6 +392,8 @@ def create(name: str, authority: str, authority_slug: str, state: str, pdf_bytes
     except Exception:
         pdf_path(gid).unlink(missing_ok=True)
         raise ValueError("The PDF could not be opened. Re-export it from its source file and upload again.")
+    from .guide_accuracy import snapshot
+    g["first_read"] = snapshot(g["rows"])   # what DesignGuard read, scored later against the confirmed rows
     save(g)
     return g
 
@@ -561,6 +563,8 @@ def new_edition(guide_id: str, pdf_bytes: bytes, by: str) -> dict:
              editions=history + [{"edition": edition + 1, "uploaded_on": now, "uploaded_by": by,
                                   "changes": len(changes), "decisions_kept": kept}],
              edition_changes=changes, changed_cells=changed, rows_confirmed_by=None, rows_confirmed_on=None)
+    from .guide_accuracy import snapshot
+    g["first_read"] = snapshot(new["rows"], edition + 1)
     _downgrade_published(g)   # before compare: a cell now blank leaves changed_cells there, but its rule must go draft
     compare(g)
     save(g)

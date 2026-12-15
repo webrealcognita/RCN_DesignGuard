@@ -653,3 +653,28 @@ export type DgStateGuideRule = {
   corrective_action: string | null;
 };
 export type DgStateGuide = DgStateGuideSummary & { rules: DgStateGuideRule[]; national: DgStateGuideRule[]; national_counts: DgStateGuideCounts };
+
+/** Guide accuracy (engine guide_accuracy): DesignGuard's first reading and check scored against the reviewer's work. */
+export type DgGuideMisread = { row_id: string; item: string | null; sub: string | null; code: string; read: string | null; confirmed: string | null };
+export type DgGuideReading<L> = {
+  cells: number; correct: number; rows_read: number; tables_not_read: number; reread: boolean; edition: number;
+  misread: L extends "full" ? DgGuideMisread[] : number;
+  rows_removed: L extends "full" ? { row_id: string; item: string | null; sub: string | null }[] : number;
+  figures_relinked: L extends "full" ? { row_id: string; item: string | null; sub: string | null; read: string | null; confirmed: string | null }[] : number;
+};
+export type DgGuideChecking = { agreed: number; false_match: number; caught: number; variation: number; no_call: number; undecided: number };
+export type DgFalseMatch = {
+  row_id: string; item: string | null; sub: string | null; code: string; guide: number | null; rcodes: number | null;
+  unit: string | null; corrected: string | null; by: string | null;
+};
+type DgGuideAccuracyHead = { id: string; name: string; authority: string; state: string; rows_confirmed_by: string | null; rows_confirmed_on: string | null };
+export type DgGuideAccuracy = DgGuideAccuracyHead & {
+  reading: DgGuideReading<"full"> | null;
+  checking: (DgGuideChecking & { false_matches: DgFalseMatch[] }) | null;
+};
+export type DgAccuracyTotals = { guides: number; confirmed: number; scored: number; cells: number; correct: number; false_match: number; caught: number; decided: number };
+export type DgGuidesAccuracy = {
+  guides: (DgGuideAccuracyHead & { confirmed: boolean; reading: DgGuideReading<"brief"> | null; checking: DgGuideChecking | null })[];
+  states: Record<string, DgAccuracyTotals>;
+  total: DgAccuracyTotals;
+};

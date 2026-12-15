@@ -3,6 +3,7 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import OutlinedInput from "@mui/material/OutlinedInput";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
@@ -27,11 +28,14 @@ export function GuidesHeader({ canUpload, states }: { canUpload: boolean; states
         title="Compliance guides"
         subtitle="Council and estate guides are checked against R-Codes Volume 1 and verified by a named reviewer. Only verified figures are used on drawings."
         actions={
-          canUpload && !open ? (
-            <AppButton variant="primary" onClick={() => setOpen(true)} startIcon={<Icon name="upload" size={18} />}>
-              Upload guide
-            </AppButton>
-          ) : undefined
+          <>
+            <AppButton component={NextLink} href="/designguard/guides/accuracy">Guide accuracy</AppButton>
+            {canUpload && !open && (
+              <AppButton variant="primary" onClick={() => setOpen(true)} startIcon={<Icon name="upload" size={18} />}>
+                Upload guide
+              </AppButton>
+            )}
+          </>
         }
       />
       {open && (

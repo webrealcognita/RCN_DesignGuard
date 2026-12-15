@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, limits, extraction, filestore, gate, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, source_watch, sources, state_guide, storage
+from . import activity, annotate, identity, engine, limits, extraction, filestore, gate, guide_accuracy, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, source_watch, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
@@ -907,6 +907,17 @@ def wa_reference_verify(body: ByIn, user=require("designguard.guide.verify")):
 @app.get("/api/guides")
 def list_guides(user=require("designguard.view")):
     return guides.list_all()
+
+
+@app.get("/api/guides/accuracy")
+def guides_accuracy(user=require("designguard.view")):
+    """How well DesignGuard read and checked the guides, scored against reviewers' confirmed rows and decisions."""
+    return guide_accuracy.overview()
+
+
+@app.get("/api/guides/{gid}/accuracy")
+def guide_accuracy_detail(gid: str, user=require("designguard.view")):
+    return _guide_call(guide_accuracy.guide, gid)
 
 
 @app.post("/api/guides")
