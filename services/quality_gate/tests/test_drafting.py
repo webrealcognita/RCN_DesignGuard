@@ -162,7 +162,7 @@ def test_revision_upload_rules(platform, store_file):
     rid = rnd["id"]
     dupes = _revise(platform, store_file, rid, [("Rev.pdf", REVISED), ("rev.PDF", REVISED)])
     assert dupes.status_code == 422
-    bad = _revise(platform, store_file, rid, [("ok.pdf", REVISED), ("long.pdf", blank_pdf(81))])
+    bad = _revise(platform, store_file, rid, [("ok.pdf", REVISED), ("long.pdf", blank_pdf(301))])
     assert bad.status_code == 422 and bad.json()["detail"].startswith("long.pdf:")
     assert [d["kind"] for d in platform.get(f"/api/rounds/{rid}").json()["documents"]] == ["ORIGINAL"]
     early = create_round(platform, store_file)

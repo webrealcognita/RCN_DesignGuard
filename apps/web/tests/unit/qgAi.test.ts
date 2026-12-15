@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  aiNotice, anyRunning, canCheckAgain, checkFailure, checkProgress, dependsOn, handoverControls, opinionLabel, planControls, riskChip, runProgress, scopeLabel,
+  aiNotice, anyRunning, canCheckAgain, checkFailure, checkProgress, dependsOn, handoverControls, notReadText, opinionLabel, planControls, riskChip, runProgress, scopeLabel,
   sendWarning, showHandover, showPlan, staleText,
 } from "@/lib/qgAi";
 import type { AiNote, AiRun, HandoverPayload, PlanPayload, PlanTask, RoundAi, RoundDetail, RoundStatus } from "@/lib/qgTypes";
@@ -198,4 +198,12 @@ test("sendWarning builds the text from both facts", () => {
   expect(sendWarning(2, true)).toBe(
     "AI is still reading the markups. Sending now stops it. 2 AI suggestions are still undecided. Sending now closes them.",
   );
+});
+
+test("pages past the AI page limit are named so a person checks them", () => {
+  expect(notReadText(run())).toBeNull();
+  expect(notReadText(run({ not_read: [] }))).toBeNull();
+  expect(notReadText(run({ kind: "CHECK_CHANGES", not_read: [{ file: "a.pdf", first: 1, last: 1 }] }))).toBeNull();
+  expect(notReadText(run({ not_read: [{ file: "full_set.pdf", first: 13, last: 250 }, { file: "extra.pdf", first: 1, last: 1 }] })))
+    .toBe("AI reads at most 12 pages a run and did not read full_set.pdf pages 13–250 and extra.pdf page 1. Check those sheets yourself.");
 });

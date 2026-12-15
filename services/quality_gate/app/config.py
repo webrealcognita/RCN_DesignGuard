@@ -22,12 +22,16 @@ def ai_gateway_url() -> str | None:
     return (os.environ.get("QG_AI_GATEWAY_URL") or "").strip().rstrip("/") or None
 
 
-def ai_max_pages() -> int:
-    """QG_AI_MAX_PAGES: most pages one AI run will read (default 12)."""
+AI_MAX_PAGES = {"LOCAL": 12, "EXTERNAL": 300}   # the local model takes minutes a page; Claude reads a full set
+
+
+def ai_max_pages(location: str | None) -> int:
+    """QG_AI_MAX_PAGES: most pages one AI read run takes. Unset: 12 on the local model, 300 on Claude."""
+    default = AI_MAX_PAGES.get(location or "", AI_MAX_PAGES["LOCAL"])
     try:
-        return max(1, int(os.environ.get("QG_AI_MAX_PAGES") or 12))
+        return max(1, int(os.environ.get("QG_AI_MAX_PAGES") or default))
     except ValueError:
-        return 12
+        return default
 
 
 _warned: set[str] = set()   # bad QG_RDMS_WEBHOOK_URL values already warned about (one warning each)

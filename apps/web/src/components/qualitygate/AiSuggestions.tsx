@@ -4,7 +4,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import AppButton from "@/components/ui/AppButton";
 import Icon from "@/components/ui/Icon";
-import { confidenceLabel, isRunning, runProgress } from "@/lib/qgAi";
+import { confidenceLabel, isRunning, notReadText, runProgress } from "@/lib/qgAi";
 import type { AiSuggestion } from "@/lib/qgTypes";
 import Chip from "./Chip";
 import { has, type PanelProps } from "./types";
@@ -34,6 +34,7 @@ export default function AiSuggestions({ round, perms, act }: PanelProps) {
   const canRead = ai.available && canDecide && !running;
   const showError = !!act.error && (act.errorPath === "ai/read" || act.errorPath === "ai/stop:read" || act.errorPath?.startsWith("suggestions/"));
   const decide = (id: string, verb: "add" | "dismiss") => act.run(`suggestions/${id}/${verb}`);
+  const notRead = notReadText(run);
 
   return (
     <Box component="section" aria-label="Suggested by AI" sx={{ display: "grid", gap: 1.25, p: 2, borderRadius: "12px", border: "1px dashed var(--border)", bgcolor: "var(--subtle)" }}>
@@ -63,6 +64,7 @@ export default function AiSuggestions({ round, perms, act }: PanelProps) {
           )}
         </Box>
       )}
+      {notRead && <Alert severity="warning">{notRead}</Alert>}
       {run?.status === "FAILED" && <Alert severity="warning">The AI reading stopped: {run.error ?? "no reason given."}</Alert>}
       {showError && <Alert severity="error" role="alert">{act.error}</Alert>}
 

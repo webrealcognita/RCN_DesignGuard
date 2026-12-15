@@ -9,13 +9,13 @@ import { normaliseJobRef } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
 import { jsonBody, qgJson } from "@/lib/qg";
 import { consentScope } from "@/lib/qgAi";
-import { checkUploads, QG_MAX_FILES, QG_MAX_MB } from "@/lib/qgFiles";
+import { checkUploads, QG_MAX_TOTAL_MB } from "@/lib/qgFiles";
 import type { RoundDetail } from "@/lib/qgTypes";
 import { discardUploads, formFiles, storeUploads, type StoredUpload } from "@/lib/qgUpload";
 
 export const dynamic = "force-dynamic";
 
-const MAX_BODY = QG_MAX_FILES * QG_MAX_MB * 1024 * 1024 + 1024 * 1024;
+const MAX_BODY = QG_MAX_TOTAL_MB * 1024 * 1024 + 1024 * 1024;
 const text = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
 
 /** New markup round: store the client's markups on the job, then open the round in the engine. */
