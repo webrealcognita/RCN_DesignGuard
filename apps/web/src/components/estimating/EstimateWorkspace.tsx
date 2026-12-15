@@ -35,13 +35,13 @@ export type EstCtx = {
 type TabKey = "details" | "measures" | "rates" | "boq" | "variations" | "suggestions" | "approve";
 
 export default function EstimateWorkspace({
-  initial, info, libraries, files, aiStatus, canEdit, canReview, canDesignGuard, userId,
+  initial, info, libraries, files, aiStatus, canEdit, canReview, canDesignGuard, userId, startTab,
 }: {
   initial: EstimateDetail; info: EstMetaInfo; libraries: RateLibrary[]; files: DgFile[]; aiStatus: EstAiStatus | null;
-  canEdit: boolean; canReview: boolean; canDesignGuard: boolean; userId: string;
+  canEdit: boolean; canReview: boolean; canDesignGuard: boolean; userId: string; startTab?: string;
 }) {
   const [est, setEst] = useState(initial);
-  const [tab, setTab] = useState<TabKey>("measures");
+  const [tab, setTab] = useState<TabKey>(startTab === "suggestions" ? "suggestions" : "measures");
   const { call, busy, error, setError } = useEstCall();
   const base = `estimates/${est.id}`;
 

@@ -68,6 +68,7 @@ const QG: Entry[] = [
 
 /** AI Estimating paths relative to `/api/` (the proxy, plus the DesignGuard-figures and AI-read routes). */
 const E = `estimates/${S}`;
+const P = `rapid/${S}`;
 const EST: Entry[] = [
   ["POST", "estimates", "est.create", "Started an estimate", true],
   ["DELETE", E, "est.delete", "Deleted an estimate"],
@@ -80,6 +81,11 @@ const EST: Entry[] = [
   ["POST", `${E}/candidates/${S}/apply`, "est.suggestion.accept", "Used a suggested measurement"],
   ["POST", "rate-libraries", "est.library.create", "Started a rate library"],
   ["POST", `rate-libraries/${S}/review`, "est.library.review", "Reviewed a rate library"],
+  ["POST", "rapid", "est.rapid.create", "Started a concept estimate", true],
+  ["DELETE", P, "est.rapid.delete", "Deleted a concept estimate"],
+  ["GET", `${P}/export\\.csv`, "est.rapid.export", "Exported a concept estimate", true],
+  ["POST", `${P}/designguard`, "est.rapid.designguard", "Took DesignGuard's drawing figures into a concept estimate"],
+  ["POST", `${P}/handover`, "est.rapid.handover", "Started a measured estimate from a concept option", true],
 ];
 
 const compile = (list: Entry[]) => list.map(([method, path, action, label, event]) => ({

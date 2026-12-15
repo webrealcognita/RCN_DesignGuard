@@ -51,7 +51,8 @@ def update(conn, pid: str, expected: int, title: str | None, doc: dict) -> None:
     if expected != row["version"]:
         raise Problem(409, STALE.replace("estimate", "concept estimate"))
     conn.execute(db.rapid_projects.update().where(db.rapid_projects.c.id == pid).values(
-        title=title or row["title"], doc=doc, version=row["version"] + 1, updated_at=now()))
+        title=title or row["title"], doc=doc | {"demo": bool(row["doc"].get("demo"))}, version=row["version"] + 1,
+        updated_at=now()))
 
 
 def delete(conn, pid: str) -> None:

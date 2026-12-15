@@ -17,7 +17,7 @@ import { can } from "@/lib/permissions";
 export const metadata = { title: "Estimate · AI Estimating · RDMS Modules" };
 export const dynamic = "force-dynamic";
 
-export default async function EstimatePage({ params }: { params: { id: string } }) {
+export default async function EstimatePage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
   const s = await requireSession(`/estimating/${params.id}`);
   if (!can(s, "est.view")) return <NoAccess permission="est.view" />;
   const user = actingUser(s);
@@ -56,6 +56,7 @@ export default async function EstimatePage({ params }: { params: { id: string } 
       <EstimateWorkspace
         initial={est} info={info} libraries={libraries} files={files} aiStatus={ai}
         canEdit={can(s, "est.edit")} canReview={can(s, "est.review")} canDesignGuard={canDg} userId={user.id}
+        startTab={searchParams.tab}
       />
     </Box>
   );

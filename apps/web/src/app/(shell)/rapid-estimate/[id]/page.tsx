@@ -39,7 +39,7 @@ export default async function RapidPage({ params }: { params: { id: string } }) 
           </>
         }
       />
-      <RapidEditor initial={p} info={info.rapid} canEdit={can(s, "est.edit")} />
+      <RapidEditor initial={p} info={info.rapid} canEdit={can(s, "est.edit")} canDesignGuard={can(s, "designguard.view")} />
     </Box>
   );
 }

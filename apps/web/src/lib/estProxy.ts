@@ -44,6 +44,7 @@ export const EST_RULES: ProxyRule[] = [
   rule("GET", P, "est.view"),
   rule("PUT", P, "est.edit"),
   rule("DELETE", P, "est.edit"),
+  rule("POST", `${P}/handover`, "est.edit"),
   rule("GET", `${P}/export\\.csv`, "est.view", "binary"),
 ];
 

@@ -15,6 +15,7 @@ import type { Candidate, EstAiStatus } from "@/lib/estTypes";
 const ORIGIN: Record<Candidate["origin"], { label: string; color: string }> = {
   DESIGNGUARD: { label: "DesignGuard", color: "var(--teal-dark)" },
   AI: { label: "AI suggestion", color: "var(--review)" },
+  RAPID: { label: "Concept estimate", color: "var(--link)" },
 };
 
 export default function SuggestionsTab({ ctx, files, aiStatus, canDesignGuard }: {

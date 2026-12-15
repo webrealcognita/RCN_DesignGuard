@@ -27,7 +27,9 @@ Env: `EST_HOST`, `EST_PORT` (8790), `EST_DATABASE_URL`, `EST_TEST_DATABASE_URL`,
 - Training templates are fictional and can never be approved.
 - Rate libraries are per client: a draft until someone other than the last editor reviews it (all lines complete,
   effective date set). Estimates copy reviewed libraries only, with the library named as the rate source.
-- DesignGuard figures and AI reads arrive as suggestions; applying one fills the measure unchecked.
+- DesignGuard figures, AI reads and concept options arrive as suggestions; applying one fills the measure unchecked.
+- A priced concept option of a job (`POST /api/rapid/{id}/handover`, `est.edit`) becomes suggestions on that job's
+  master estimate, started if there is none; a training concept feeds only a training master, a real one only a real one.
 - AI reads need the estimate's consent scope (LOCAL or EXTERNAL) and a drawing of the same job.
 
 ## Code
@@ -35,5 +37,5 @@ Env: `EST_HOST`, `EST_PORT` (8790), `EST_DATABASE_URL`, `EST_TEST_DATABASE_URL`,
 - `app/measured.py`: measures, BOQ rules, evaluation, forks, option bundles, BOQ CSV.
 - `app/rapid.py`: concept options, elemental rates, comparison, CSV.
 - `app/estimates.py`, `app/rates.py`, `app/rapid_store.py`: storage and workflow; `app/main.py`: routes.
-- `app/ai_client.py`: AI gateway client.
+- `app/ai_client.py`: AI gateway client; `app/handover.py`: concept option → measured-estimate suggestions.
 - `tests/test_calc.py` pins the pilot's regression figures.

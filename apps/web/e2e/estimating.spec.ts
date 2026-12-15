@@ -44,3 +44,18 @@ test("drafter has no access to AI Estimating", async ({ page }) => {
   await expect(page.getByText("You don't have access to this page.")).toBeVisible();
   expect((await page.request.get("/api/estimating/estimates")).status()).toBe(403);
 });
+
+test("a concept option from a job starts the measured estimate's suggestions", async ({ page }) => {
+  await signInAs(page, "estimator@rcn.test");
+  await page.goto("/rapid-estimate?job=A1-0001-26");
+  const main = page.getByRole("main");
+  await page.locator("#new-training").click();
+  await page.getByRole("option", { name: /Training example/ }).click();
+  await main.getByRole("button", { name: "Start concept estimate" }).click();
+  await expect(page).toHaveURL(/\/rapid-estimate\/[0-9a-f]{32}$/);
+
+  await main.getByRole("button", { name: "Start the measured estimate" }).click();
+  await expect(page).toHaveURL(/\/estimating\/[0-9a-f]{32}\?tab=suggestions$/);
+  await expect(main.getByText("Concept estimate").first()).toBeVisible();
+  await expect(main.getByText(/Concept estimate '.+' v\d+, option/).first()).toBeVisible();
+});

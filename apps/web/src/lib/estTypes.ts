@@ -51,7 +51,7 @@ export type EstimateSummary = {
 };
 
 export type Candidate = {
-  id: string; origin: "DESIGNGUARD" | "AI"; field: string; value: number; source: string; reason: string;
+  id: string; origin: "DESIGNGUARD" | "AI" | "RAPID"; field: string; value: number; source: string; reason: string;
   status: "OPEN" | "APPLIED" | "DISMISSED"; decided_by: string | null; decided_at: string | null; created_at: string;
 };
 export type AiRead = {
@@ -108,5 +108,8 @@ export type RapidDetail = RapidSummary & {
   doc: RapidDoc; results: RapidResult[];
   references: ({ name: string; date: string; source: string; normalised: number } | null)[];
 };
+
+/** Result of starting (or feeding) the measured estimate from a concept option. */
+export type HandoverOut = { estimate_id: string; created: boolean; suggestions: number };
 
 export type EstAiStatus = { configured: boolean; ready: boolean; reason?: string | null; provider?: string; location?: string | null };

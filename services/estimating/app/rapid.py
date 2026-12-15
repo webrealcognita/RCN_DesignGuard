@@ -68,7 +68,7 @@ def make(training: bool = False, *, client: str = "", region: str = "") -> dict:
             {"name": "Premium facade", "values": {**values, "frontClad": 65, "facadeFeatures": 12000, "glazing": 20,
                                                   "roofComplex": 1.15}},
         ]
-    return {"version": 2, "client": client, "region": region, "currency": "AUD",
+    return {"version": 2, "demo": training, "client": client, "region": region, "currency": "AUD",
             "rateSource": "Training rates (fictional), illustration only" if training else "", "rateDate": "",
             "basis": "Illustrative", "scope": SCOPE, "margin": 20, "tax": 10, "overhead": 4, "contingency": 5,
             "low": 15, "high": 25, "target": 420000 if training else None, "market": None, "marketSource": "",
