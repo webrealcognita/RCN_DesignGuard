@@ -10,7 +10,7 @@ test.describe("as reviewer", () => {
     await expect(page).toHaveURL("/jobs/A1-0001-26");
     const main = page.getByRole("main");
     await expect(main.getByText("Sample Builder One (training)")).toBeVisible();
-    await expect(main.getByText("Alex Sample (training)")).toBeVisible();
+    await expect(main.getByText("Alex Sample (training)", { exact: true })).toBeVisible();
     await expect(main.getByRole("link", { name: "A1-0001-26-AV1" })).toBeVisible();
     await expect(main.getByText("DesignGuard engine connected")).toBeVisible();
   });

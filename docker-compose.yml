@@ -109,6 +109,27 @@ services:
         condition: service_started
     # No ports, no file store: the AI gateway reads the drawings; only the web service reaches this engine.
 
+  intelligence:
+    build: ./services/intelligence
+    environment:
+      INTEL_HOST: 0.0.0.0
+      INTEL_PORT: "8795"
+      INTEL_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
+      INTEL_DATABASE_URL: postgresql://rcn:${POSTGRES_PASSWORD}@db:5432/rcn
+      INTEL_DESIGNGUARD_URL: http://designguard:8765
+      INTEL_QUALITY_GATE_URL: http://quality_gate:8770
+      INTEL_ESTIMATING_URL: http://estimating:8790
+    depends_on:
+      db:
+        condition: service_healthy
+      designguard:
+        condition: service_started
+      quality_gate:
+        condition: service_started
+      estimating:
+        condition: service_started
+    # No ports: reads the module engines with view permissions only; only the web service reaches it.
+
   web:
     build: ./apps/web
     environment:
@@ -118,6 +139,7 @@ services:
       DESIGNGUARD_URL: http://designguard:8765
       QUALITY_GATE_URL: http://quality_gate:8770
       ESTIMATING_URL: http://estimating:8790
+      INTELLIGENCE_URL: http://intelligence:8795
       # RDMS events feed (/api/events/*): off until set; 16+ characters, kept in .env / Secrets Manager
       EVENTS_API_TOKEN: ${EVENTS_API_TOKEN:-}
       JOB_REF_PREFIX: ${JOB_REF_PREFIX:-A1}
@@ -136,6 +158,8 @@ services:
       quality_gate:
         condition: service_started
       estimating:
+        condition: service_started
+      intelligence:
         condition: service_started
 
   # One-shot demo loader: `docker compose --profile demo run --rm demo` (seeds, then loads the DesignGuard demo jobs).

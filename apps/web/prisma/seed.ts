@@ -31,29 +31,29 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
   {
     key: "drafter",
     name: "Drafter",
-    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.draft"],
+    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.draft", "intel.view"],
   },
-  { key: "estimator", name: "Estimator", permissions: ["jobs.view", "designguard.view", "est.view", "est.edit", "est.review", "qg.view"] },
+  { key: "estimator", name: "Estimator", permissions: ["jobs.view", "designguard.view", "est.view", "est.edit", "est.review", "qg.view", "intel.view"] },
   {
     key: "drafting-team",
     name: "Drafting Team",
-    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view", "qg.draft"],
+    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view", "qg.draft", "intel.view"],
   },
   {
     key: "design-manager",
     name: "Design Manager",
     permissions: ["jobs.view", "jobs.create", "audit.view", "designguard.view", "designguard.assess",
       "designguard.guide.verify", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.intake", "qg.lead",
-      "qg.kb.edit", "est.view"],
+      "qg.kb.edit", "est.view", "intel.view", "intel.sync"],
   },
   {
     key: "qa-reviewer",
     name: "QA Reviewer",
     permissions: ["jobs.view", "audit.view", "designguard.view", "designguard.assess", "designguard.guide.verify",
       "designguard.guide.publish", "designguard.library.view", "designguard.accuracy.run", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff",
-      "qg.accuracy.run", "qg.kb.edit", "qg.kb.review"],
+      "qg.accuracy.run", "qg.kb.edit", "qg.kb.review", "intel.view", "intel.sync"],
   },
-  { key: "intake-coordinator", name: "Intake Coordinator", permissions: ["jobs.view", "qg.view", "qg.intake"] },
+  { key: "intake-coordinator", name: "Intake Coordinator", permissions: ["jobs.view", "qg.view", "qg.intake", "intel.view"] },
 ];
 
 const USERS = [

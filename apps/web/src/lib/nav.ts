@@ -16,7 +16,7 @@ export const NAV: NavGroup[] = [
       { label: "Quality Gate", href: "/quality-gate", permission: "qg.view", icon: "shield-check" },
       { label: "AI Estimating", href: "/estimating", permission: "est.view", icon: "document" },
       { label: "AI Rapid Estimate", href: "/rapid-estimate", permission: "est.view", icon: "plus-square" },
-      { label: "AI Intelligence Engine", soon: true, icon: "sliders" },
+      { label: "AI Intelligence Engine", href: "/intelligence", permission: "intel.view", icon: "sliders" },
     ],
   },
 ];
