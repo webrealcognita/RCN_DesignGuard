@@ -23,6 +23,8 @@ export const PERMISSIONS = {
   "est.view": "Open AI Estimating",
   "est.edit": "Prepare estimates and rate libraries",
   "est.review": "Approve estimates and review rate libraries",
+  "intel.view": "Open the AI Intelligence Engine",
+  "intel.sync": "Refresh the AI Intelligence Engine from the modules",
 } as const satisfies Record<string, string>;
 
 export type Permission = keyof typeof PERMISSIONS;

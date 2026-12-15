@@ -3,7 +3,7 @@
  * under which action key and label, and which also publish a job event for RDMS.
  * Routine edits (task fields, timers) are not listed: the engines keep their own detailed history.
  */
-export type ModuleName = "designguard" | "quality_gate" | "estimating";
+export type ModuleName = "designguard" | "quality_gate" | "estimating" | "intelligence";
 export type ModuleAction = { action: string; label: string; event: boolean };
 
 type Entry = [method: string, path: string, action: string, label: string, event?: true];
@@ -88,15 +88,18 @@ const EST: Entry[] = [
   ["POST", `${P}/handover`, "est.rapid.handover", "Started a measured estimate from a concept option", true],
 ];
 
+/** AI Intelligence Engine paths relative to `/api/intelligence/`. */
+const INTEL: Entry[] = [["POST", "sync", "intel.sync", "Refreshed the AI Intelligence Engine from the modules"]];
+
 const compile = (list: Entry[]) => list.map(([method, path, action, label, event]) => ({
   method, re: new RegExp(`^${path}$`), a: { action, label, event: !!event },
 }));
-const TABLES = { dgJob: compile(DG_JOB), dgGlobal: compile(DG_GLOBAL), qg: compile(QG), est: compile(EST) };
+const TABLES = { dgJob: compile(DG_JOB), dgGlobal: compile(DG_GLOBAL), qg: compile(QG), est: compile(EST), intel: compile(INTEL) };
 export type ActionTable = keyof typeof TABLES;
 
 /** Labels for the activity feed, keyed by action. */
 export const MODULE_LABELS: Record<string, string> = Object.fromEntries(
-  [...DG_JOB, ...DG_GLOBAL, ...QG, ...EST].map(([, , action, label]) => [action, label]),
+  [...DG_JOB, ...DG_GLOBAL, ...QG, ...EST, ...INTEL].map(([, , action, label]) => [action, label]),
 );
 MODULE_LABELS["designguard.check"] = "Ran a DesignGuard check";
 
