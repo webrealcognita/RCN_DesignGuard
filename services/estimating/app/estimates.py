@@ -18,7 +18,7 @@ KINDS = ("MASTER", "SALES", "PRODUCTION")
 MODE = {"MASTER": "master", "SALES": "sales", "PRODUCTION": "production"}
 FORKS = {"MASTER": ("SALES", "PRODUCTION"), "SALES": ("PRODUCTION",), "PRODUCTION": ()}
 CONSENT = ("NONE", "LOCAL", "EXTERNAL")
-ORIGINS = {"DESIGNGUARD": "DesignGuard drawing reading", "AI": "AI read"}
+ORIGINS = {"DESIGNGUARD": "DesignGuard drawing reading", "AI": "AI read", "RAPID": "AI Rapid Estimate"}
 # The AI is never asked for quoted packages or engineering-only quantities (slab beams, reinforcement).
 AI_FIELDS = [(k, label, unit) for k, label, unit, _ in M.FIELDS
              if "(quoted" not in label and k not in ("beamConcrete", "reinforce")]
@@ -271,8 +271,8 @@ def delete_job(conn, job_ref: str) -> dict:
 # ------------------------------------------------------------------ suggested measurements
 
 def add_candidates(conn, eid: str, origin: str, items: list[dict], user: dict | None, read_id: str | None = None) -> int:
-    """Store suggestions. New DesignGuard figures replace its open ones; an AI read replaces open AI suggestions
-    for the same fields."""
+    """Store suggestions. New DesignGuard figures (or a newer concept option) replace that origin's open ones; an AI
+    read replaces open AI suggestions for the same fields."""
     get_row(conn, eid)
     c = db.candidates.c
     stale = sa.and_(c.estimate_id == eid, c.origin == origin, c.status == "OPEN")

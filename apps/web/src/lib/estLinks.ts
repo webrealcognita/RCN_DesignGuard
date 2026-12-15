@@ -18,10 +18,18 @@ export const DG_TO_ESTIMATE: { dg: string; field: string; note: string }[] = [
 
 export type SuggestionItem = { field: string; value: number; source: string; reason: string };
 
-/** DesignGuard's resolved figures -> estimate suggestions. Missing, conflicting and negative values are skipped. */
-export function designguardSuggestions(measures: Record<string, DgMeasure | undefined>): SuggestionItem[] {
+/** DesignGuard figures that fill a concept option's inputs (AI Rapid Estimate). */
+export const DG_TO_RAPID: { dg: string; field: string; note: string }[] = [
+  { dg: "gross_floor_area_m2", field: "ground", note: "check it leaves out the garage and porch; split it if there is an upper floor" },
+  { dg: "wall_height_m", field: "groundHeight", note: "external wall height from the drawings" },
+];
+
+/** DesignGuard's resolved figures -> suggestions. Missing, conflicting and negative values are skipped. */
+export function designguardSuggestions(
+  measures: Record<string, DgMeasure | undefined>, map: typeof DG_TO_ESTIMATE = DG_TO_ESTIMATE,
+): SuggestionItem[] {
   const out: SuggestionItem[] = [];
-  for (const m of DG_TO_ESTIMATE) {
+  for (const m of map) {
     const d = measures[m.dg];
     if (!d || d.value === null || !Number.isFinite(d.value) || d.value < 0 || d.conflict) continue;
     const where = (d.evidence ?? []).filter((e) => e.source)

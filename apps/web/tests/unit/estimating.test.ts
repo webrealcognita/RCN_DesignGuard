@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { matchRule } from "@/lib/dgProxy";
 import { money, moneyDelta, parseNum, stateText } from "@/lib/estFormat";
-import { designguardSuggestions, roundsAfterApproval } from "@/lib/estLinks";
+import { DG_TO_RAPID, designguardSuggestions, roundsAfterApproval } from "@/lib/estLinks";
 import { estQuery, EST_RULES } from "@/lib/estProxy";
 import { namedAction } from "@/lib/moduleActions";
 
@@ -18,6 +18,7 @@ test("proxy allow-list: permission per path; AI reads and DesignGuard figures ha
     ["GET", `estimates/${ID}/boq.csv`, "est.view"],
     ["POST", `rate-libraries/${ID}/review`, "est.review"],
     ["PUT", `rapid/${ID}`, "est.edit"],
+    ["POST", `rapid/${ID}/handover`, "est.edit"],
   ];
   for (const [method, path, perm] of rows) {
     const r = matchRule(EST_RULES, method, path.split("/"));
@@ -25,6 +26,7 @@ test("proxy allow-list: permission per path; AI reads and DesignGuard figures ha
   }
   expect(matchRule(EST_RULES, "POST", ["estimates", ID, "ai", "read"])).toBe("not_found");
   expect(matchRule(EST_RULES, "POST", ["estimates", ID, "candidates"])).toBe("not_found");
+  expect(matchRule(EST_RULES, "POST", ["rapid", ID, "designguard"])).toBe("not_found");
   expect(matchRule(EST_RULES, "DELETE", ["jobs", "A1-0001-26", "estimating"])).toBe("not_found");
   expect(matchRule(EST_RULES, "PATCH", ["estimates", ID])).toBe("method_not_allowed");
 });
@@ -39,7 +41,20 @@ test("approvals, forks and exports are audited events; edits are not", () => {
   expect(namedAction("est", "POST", `estimates/${ID}/approve`)).toMatchObject({ action: "est.approve", event: true });
   expect(namedAction("est", "GET", `estimates/${ID}/boq.csv`)).toMatchObject({ action: "est.export", event: true });
   expect(namedAction("est", "POST", `estimates/${ID}/ai/read`)).toMatchObject({ action: "est.ai.request" });
+  expect(namedAction("est", "POST", `rapid/${ID}/handover`)).toMatchObject({ action: "est.rapid.handover", event: true });
+  expect(namedAction("est", "POST", `rapid/${ID}/designguard`)).toMatchObject({ action: "est.rapid.designguard", event: false });
   expect(namedAction("est", "PUT", `estimates/${ID}`)).toBeNull();
+  expect(namedAction("est", "PUT", `rapid/${ID}`)).toBeNull();
+});
+
+test("DesignGuard figures for a concept estimate: floor area and wall height only", () => {
+  const items = designguardSuggestions({
+    gross_floor_area_m2: { label: "GFA", unit: "m²", value: 212, source: "drawing" },
+    wall_height_m: { label: "Wall height", unit: "m", value: 2.7, source: "drawing" },
+    building_footprint_m2: { label: "Footprint", unit: "m²", value: 182.5, source: "drawing" },
+  }, DG_TO_RAPID);
+  expect(items.map((i) => [i.field, i.value])).toEqual([["ground", 212], ["groundHeight", 2.7]]);
+  expect(items[0].reason).toMatch(/garage/);
 });
 
 test("DesignGuard figures become checked-later suggestions with their source", () => {

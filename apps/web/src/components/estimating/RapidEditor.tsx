@@ -5,6 +5,7 @@ import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import RapidLinks from "@/components/estimating/RapidLinks";
 import { CellInput, denseTableSx, EstSelect, Muted, numText, Row, useEstCall } from "@/components/estimating/shared";
 import { Field } from "@/components/qualitygate/inputs";
 import AppButton from "@/components/ui/AppButton";
@@ -56,7 +57,9 @@ function nums(o: Strs, where: (k: string) => string): Record<string, number | nu
   }));
 }
 
-export default function RapidEditor({ initial, info, canEdit }: { initial: RapidDetail; info: EstMetaInfo["rapid"]; canEdit: boolean }) {
+export default function RapidEditor({ initial, info, canEdit, canDesignGuard }: {
+  initial: RapidDetail; info: EstMetaInfo["rapid"]; canEdit: boolean; canDesignGuard: boolean;
+}) {
   const router = useRouter();
   const { call, busy, error } = useEstCall();
   const [p, setP] = useState(initial);
@@ -146,6 +149,9 @@ export default function RapidEditor({ initial, info, canEdit }: { initial: Rapid
           </Box>
         </TableScroll>
       </SectionCard>
+
+      <RapidLinks p={p} canEdit={canEdit} canDesignGuard={canDesignGuard} label={vLabel}
+        onUse={(field, value) => setD((x) => ({ ...x, scenarios: x.scenarios.map((s) => ({ ...s, values: { ...s.values, [field]: numText(value) } })) }))} />
 
       {shown?.rows && (
         <SectionCard title={`Elements: ${shown.name}`} subtitle={`Gross area ${qty(shown.area)} m² · living ${qty(shown.living)} m² · roof ${qty(shown.roof)} m²`}>

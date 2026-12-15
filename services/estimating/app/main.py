@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
-from . import ai_client, db, estimates, rapid, rapid_store, rates, service_auth
+from . import ai_client, db, estimates, handover, rapid, rapid_store, rates, service_auth
 from . import measured as M
 from .config import VERSION
 from .estimates import Problem
@@ -550,6 +550,17 @@ def delete_rapid(pid: str, user=require("est.edit")):
     with _tx() as conn:
         rapid_store.delete(conn, pid)
     return {"deleted": pid}
+
+
+class HandoverIn(BaseModel):
+    scenario: int = Field(ge=0, lt=rapid.MAX_SCENARIOS)
+
+
+@app.post("/api/rapid/{pid}/handover")
+def rapid_handover(pid: str, body: HandoverIn, user=require("est.edit")):
+    """The chosen option's figures go to the job's master estimate as suggestions (created if there is none)."""
+    with _tx() as conn:
+        return handover.handover(conn, pid, body.scenario, user)
 
 
 @app.get("/api/rapid/{pid}/export.csv")
