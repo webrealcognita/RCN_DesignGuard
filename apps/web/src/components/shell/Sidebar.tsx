@@ -41,6 +41,13 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M12 8v8M8 12h8" />
     </>
   ),
+  house: (
+    <>
+      <path d="M3 11 12 4l9 7" />
+      <path d="M5 10v10h14V10" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
   sliders: (
     <>
       <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />

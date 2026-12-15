@@ -188,3 +188,22 @@ def clean_quantities(raw: object, units: dict[str, str], max_items: int = 80) ->
     if dropped:
         notes = (notes + " " if notes else "") + f"Given more than once, so left out: {', '.join(dropped)}."
     return {"candidates": out, "notes": notes}
+
+
+def clean_feasibility(data: object, fits: list[int]) -> dict:
+    """best_reference must be a fitting design (or 0 when none fits); every text is trimmed and never says
+    'compliant'. The engine's statuses and ranking are never changed by this."""
+    data = data if isinstance(data, dict) else {}
+    summary = _say(data.get("summary"), 3000, "explanation")
+    if not summary:
+        raise _invalid("explanation")
+    best = data.get("best_reference")
+    if isinstance(best, bool) or not isinstance(best, int) or (best != 0 and best not in fits) or (best == 0 and fits):
+        raise _invalid("explanation")
+
+    def items(key: str) -> list[str]:
+        out = [_say(x, 500, "explanation") for x in _list(data.get(key), "explanation")]
+        return [x for x in out if x][:10]
+
+    return {"summary": summary, "best_reference": best, "trade_offs": items("trade_offs"),
+            "missing_evidence": items("missing_evidence"), "next_steps": items("next_steps")}

@@ -1,0 +1,7 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import sys
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox']); page=b.new_page(accept_downloads=True);page.route('https://**/*',lambda r:r.abort());errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept());page.set_content(Path(sys.argv[1]).read_text());page.get_by_role('button',name='Training example',exact=True).click();page.get_by_role('button',name='7 · Floor plan review').click();page.locator('#cExample').click();page.locator('#cRun').click();print(page.locator('#cOutput').inner_text()[:800]);assert 'PROVISIONAL FIT' in page.locator('#cOutput').inner_text();assert page.locator('#cExport').is_enabled();withdownload=False
+ with page.expect_download() as d: page.locator('#cExport').click()
+ assert d.value.suggested_filename=='RCN-floor-plan-review.json';page.locator('#cMode').select_option('fixed');assert page.locator('#cExport').is_disabled();page.locator('#cX').fill('0');page.locator('#cY').fill('0');page.locator('#cRun').click();assert 'FAILS SUPPLIED SCREEN' in page.locator('#cOutput').inner_text();page.get_by_role('button',name='New assessment',exact=True).click();page.get_by_role('button',name='7 · Floor plan review').click();assert page.locator('#cParts').input_value()=='';assert page.locator('#cExport').is_disabled();assert not errors,errors;print('Compliance UI smoke test passed');b.close()

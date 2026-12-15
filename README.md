@@ -1,10 +1,11 @@
 # RDMS Modules
 
-The module workspace for RDMS (DesignGuard, RCN AI Quality Gate, AI Estimating, AI Rapid Estimate, AI Intelligence Engine), built outside RDMS first and moved into it later: a Next.js web app plus Python engines.
+The module workspace for RDMS (DesignGuard, RCN AI Quality Gate, AI Estimating, AI Rapid Estimate, AI Intelligence Engine, Land-to-Home), built outside RDMS first and moved into it later: a Next.js web app plus Python engines.
 
 ## Layout
 
 - `services/designguard/` — DesignGuard drawing compliance engine (FastAPI) with the Quality Gate sub-app. See [services/designguard/README.md](services/designguard/README.md).
+- `services/land_to_home/` — RCN Land-to-Home Intelligence engine (designs × lot, earthworks, floor plan check), ported from the V4 prototype. See [services/land_to_home/README.md](services/land_to_home/README.md).
 - `apps/web/` — Next.js web app (sign-in, permissions, jobs, module shell). Calls the engines from the server only.
 - `infra/db/` — database bootstrap SQL.
 - `docs/` — project documentation.

@@ -6,6 +6,7 @@ import { deleteProject, getJobProject } from "@/lib/designguard";
 import { err } from "@/lib/dgRoute";
 import { actingUser } from "@/lib/engine";
 import { deleteJobEstimates } from "@/lib/est";
+import { deleteJobAssessments } from "@/lib/l2h";
 import { deleteStoredFile } from "@/lib/fileStore";
 import { jobRefFromParam } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
@@ -49,6 +50,12 @@ export async function DELETE(_req: Request, { params }: { params: { ref: string 
   } catch (e) {
     console.error("AI Estimating delete failed", e);
     return err("AI Estimating could not be reached, so the job was not deleted. Try again.", 502);
+  }
+  try {
+    await deleteJobAssessments(job.jobRef, user);
+  } catch (e) {
+    console.error("Land-to-Home delete failed", e);
+    return err("Land-to-Home could not be reached, so the job was not deleted. Try again.", 502);
   }
   for (const f of job.files) await deleteStoredFile(f.key);
   await db.$transaction([db.file.deleteMany({ where: { jobId: job.id } }), db.job.delete({ where: { id: job.id } })]);

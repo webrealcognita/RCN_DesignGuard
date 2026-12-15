@@ -11,8 +11,8 @@ test("seed is idempotent", async () => {
   await seed(db, PW);
   await seed(db, PW);
   expect(await db.job.count()).toBe(10);
-  expect(await db.user.count()).toBe(7);
-  expect(await db.permission.count()).toBe(26);
+  expect(await db.user.count()).toBe(8);
+  expect(await db.permission.count()).toBe(29);
 });
 
 test("every seeded name is labelled training", async () => {
@@ -37,17 +37,19 @@ test("job refs are RDMS format and revisions link", async () => {
 test("role permissions match the brief", async () => {
   const roles = await db.role.findMany({ include: { permissions: true } });
   const by = Object.fromEntries(roles.map((r) => [r.key, r.permissions.map((p) => p.permissionKey).sort()]));
-  expect(by.reviewer).toHaveLength(26);
-  expect(by.drafter).toEqual(["designguard.assess", "designguard.library.view", "designguard.rules.edit", "designguard.view", "intel.view", "jobs.create", "jobs.view", "qg.draft", "qg.view"]);
+  expect(by.reviewer).toHaveLength(29);
+  expect(by.drafter).toEqual(["designguard.assess", "designguard.library.view", "designguard.rules.edit", "designguard.view", "intel.view", "jobs.create", "jobs.view",
+    "l2h.edit", "l2h.view", "qg.draft", "qg.view"]);
   // Team roles: each does its part of the flow only.
-  expect(by["drafting-team"]).toEqual(["designguard.assess", "designguard.view", "intel.view", "jobs.view", "qg.draft", "qg.view"]);
+  expect(by["drafting-team"]).toEqual(["designguard.assess", "designguard.view", "intel.view", "jobs.view", "l2h.view", "qg.draft", "qg.view"]);
   expect(by["design-manager"]).toEqual(["audit.view", "designguard.assess", "designguard.guide.verify", "designguard.library.view",
-    "designguard.rules.edit", "designguard.view", "est.view", "intel.sync", "intel.view", "jobs.create", "jobs.view", "qg.intake", "qg.kb.edit", "qg.lead", "qg.view"]);
+    "designguard.rules.edit", "designguard.view", "est.view", "intel.sync", "intel.view", "jobs.create", "jobs.view", "l2h.edit", "l2h.review", "l2h.view",
+    "qg.intake", "qg.kb.edit", "qg.lead", "qg.view"]);
   // AI Estimating: estimators prepare and approve estimates, read DesignGuard's drawing figures and see markup rounds.
-  expect(by["estimator"]).toEqual(["designguard.view", "est.edit", "est.review", "est.view", "intel.view", "jobs.view", "qg.view"]);
+  expect(by["estimator"]).toEqual(["designguard.view", "est.edit", "est.review", "est.view", "intel.view", "jobs.view", "l2h.edit", "l2h.view", "qg.view"]);
   expect(by["qa-reviewer"]).toEqual(["audit.view", "designguard.accuracy.run", "designguard.action.signoff", "designguard.assess", "designguard.guide.publish",
-    "designguard.guide.verify", "designguard.library.view", "designguard.rules.validate", "designguard.view", "intel.sync", "intel.view", "jobs.view", "qg.accuracy.run",
-    "qg.kb.edit", "qg.kb.review", "qg.signoff", "qg.view"]);
+    "designguard.guide.verify", "designguard.library.view", "designguard.rules.validate", "designguard.view", "intel.sync", "intel.view", "jobs.view", "l2h.review",
+    "l2h.view", "qg.accuracy.run", "qg.kb.edit", "qg.kb.review", "qg.signoff", "qg.view"]);
   // Only the QA Reviewer (and the administrator) runs the Quality Gate AI accuracy check and reviews knowledge entries.
   for (const k of ["drafter", "estimator", "drafting-team", "design-manager", "intake-coordinator"]) {
     expect(by[k]).not.toContain("qg.accuracy.run");
@@ -65,6 +67,10 @@ test("role permissions match the brief", async () => {
     expect(by[k]).not.toContain("designguard.rules.validate");
     expect(by[k]).not.toContain("designguard.accuracy.run");
   }
+  // Land-to-Home: sales consultants assess lots and create the job; product ranges are reviewed by the Design Manager
+  // or QA Reviewer only (a second person); nobody else reviews them.
+  expect(by["sales-consultant"]).toEqual(["est.view", "intel.view", "jobs.create", "jobs.view", "l2h.edit", "l2h.view"]);
+  for (const k of ["drafter", "estimator", "drafting-team", "intake-coordinator", "sales-consultant"]) expect(by[k]).not.toContain("l2h.review");
   // The drafting team works jobs only: no rule library, sources or accuracy.
   expect(by["drafting-team"]).not.toContain("designguard.library.view");
 });

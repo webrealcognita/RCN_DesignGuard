@@ -6,6 +6,7 @@ import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import DesignGuardPanel from "@/components/designguard/DesignGuardPanel";
 import JobEstimatesCard from "@/components/estimating/JobEstimatesCard";
+import JobAssessmentsCard from "@/components/landtohome/JobAssessmentsCard";
 import PageHeader from "@/components/PageHeader";
 import JobRoundsCard from "@/components/qualitygate/JobRoundsCard";
 import FactGrid from "@/components/ui/FactGrid";
@@ -17,6 +18,8 @@ import { actingUser, designguardStatus } from "@/lib/engine";
 import { listEstimates, listRapid } from "@/lib/est";
 import type { EstimateSummary, RapidSummary } from "@/lib/estTypes";
 import { getJob } from "@/lib/jobs";
+import { listAssessments } from "@/lib/l2h";
+import type { AssessmentSummary } from "@/lib/l2hTypes";
 import { jobRefFromParam } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
 import { listRounds } from "@/lib/qg";
@@ -96,6 +99,15 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
       console.error("AI Estimating load failed", e);
     }
   }
+  const showL2h = can(s, "l2h.view");
+  let assessments: AssessmentSummary[] | null = null;
+  if (showL2h) {
+    try {
+      assessments = await listAssessments(actingUser(s), job.jobRef);
+    } catch (e) {
+      console.error("Land-to-Home load failed", e);
+    }
+  }
 
   return (
     <Box>
@@ -150,6 +162,8 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
         {showEst && (
           <JobEstimatesCard jobRef={job.jobRef} estimates={estimates} rapid={rapid} rounds={rounds} canStart={can(s, "est.edit")} />
         )}
+
+        {showL2h && <JobAssessmentsCard jobRef={job.jobRef} items={assessments} canStart={can(s, "l2h.edit")} />}
       </Box>
     </Box>
   );

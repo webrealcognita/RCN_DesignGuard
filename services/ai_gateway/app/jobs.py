@@ -1,5 +1,5 @@
 """The AI jobs: read redlines from a sheet, check a change against original + revised sheets, read candidate
-quantities from a sheet for an estimate, and the text-only plan-tasks and handover jobs.
+quantities from a sheet for an estimate, and the text-only plan-tasks, handover and explain-feasibility jobs.
 
 Guards run in a fixed order and every refusal or failure is logged in `calls` (hashes, counts, cost only).
 check-change and plan-tasks may carry reviewed Realcognita knowledge (`knowledge`, reference only); without it their
@@ -147,6 +147,67 @@ class HandoverRequest(_Base):
         refs = [c.ref for c in self.checks]
         if len(set(refs)) != len(refs):
             raise ValueError("check refs must be unique")
+        return self
+
+
+class FeasibilityLot(BaseModel):
+    """Land-to-Home: the lot as numbers only (no address, client, coordinates or free text)."""
+    width: float | None = None
+    depth: float | None = None
+    facing: Literal["N", "E", "S", "W"] | None = None
+    front: float | None = None
+    rear: float | None = None
+    left: float | None = None
+    right: float | None = None
+    coverage: float | None = None
+    permeable: float | None = None
+    height: float | None = None
+    maxStoreys: float | None = None
+    budget: float | None = None
+    bedrooms: float | None = None
+    productType: str = Field("Any", max_length=40)
+
+
+class FeasibilityDesign(BaseModel):
+    reference: int = Field(ge=1, le=30)
+    type: str = Field("", max_length=40)
+    width: float
+    depth: float
+    area: float
+    height: float
+    storeys: float
+    beds: float
+    status: Literal["FITS", "OVER_BUDGET", "RETAINING_REVIEW", "NOT_SUITABLE"]
+    failures: list[str] = Field(default_factory=list, max_length=12)
+    coverage: float
+    permeability: float
+    build: float | None = None
+    score: float | None = None
+    solar: float | None = None
+    mirrored: bool | None = None
+    earthworks_cost: float | None = None
+    retaining_review: bool = False
+
+    @field_validator("failures")
+    @classmethod
+    def _short(cls, v: list[str]) -> list[str]:
+        if any(len(f) > 300 for f in v):
+            raise ValueError("a failure reason is over 300 characters")
+        return v
+
+
+class FeasibilityRequest(_Base):
+    """explain-feasibility: Land-to-Home's design match for one lot, calculated by its deterministic engine."""
+    lot: FeasibilityLot
+    limits_confirmed: bool = False
+    terrain: bool = False
+    designs: list[FeasibilityDesign] = Field(min_length=1, max_length=30)
+
+    @model_validator(mode="after")
+    def _unique_refs(self):
+        refs = [d.reference for d in self.designs]
+        if len(set(refs)) != len(refs):
+            raise ValueError("design references must be unique")
         return self
 
 
@@ -313,3 +374,17 @@ def handover(body: dict, user: dict | None) -> dict:
         return {**validate.clean_handover(r.data, refs, open_refs), "prompt_version": prompts.PROMPT_VERSION}
 
     return _run(b, "handover", user, [], calls)
+
+
+def explain_feasibility(body: dict, user: dict | None) -> dict:
+    req = FeasibilityRequest(**body)
+    b = req.model_dump()
+    fits = [d["reference"] for d in b["designs"] if d["status"] != "NOT_SUITABLE"]
+    data = {k: b[k] for k in ("lot", "limits_confirmed", "terrain", "designs")}
+
+    def calls(p, images, results):
+        r = p.run(prompts.SYSTEM, prompts.feasibility_prompt(data), images, prompts.FEASIBILITY_SCHEMA)
+        results.append(r)
+        return {**validate.clean_feasibility(r.data, fits), "prompt_version": prompts.L2H_PROMPT_VERSION}
+
+    return _run(b, "explain-feasibility", user, [], calls)

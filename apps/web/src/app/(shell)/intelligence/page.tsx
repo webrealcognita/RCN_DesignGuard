@@ -31,8 +31,10 @@ const STATUS_TEXT: Record<IntelStatus, { label: string; color: string }> = {
   RETIRED: { label: "Retired", color: "var(--muted)" },
 };
 const CATEGORY_TEXT = { technical: "Technical knowledge", client: "Client-specific standards", workflow: "Workflow intelligence" };
-const KIND_TEXT = { RULE: "Rule", SOURCE: "Official source", GUIDE: "Compliance guide", KNOWLEDGE: "Knowledge entry", RATE_LIBRARY: "Rate library" };
-const MODULE_TEXT: Record<string, string> = { designguard: "DesignGuard", quality_gate: "Quality Gate", estimating: "AI Estimating" };
+const KIND_TEXT = { RULE: "Rule", SOURCE: "Official source", GUIDE: "Compliance guide", KNOWLEDGE: "Knowledge entry", RATE_LIBRARY: "Rate library", PRODUCT_RANGE: "Product range" };
+const MODULE_TEXT: Record<string, string> = {
+  designguard: "DesignGuard", quality_gate: "Quality Gate", estimating: "AI Estimating", land_to_home: "Land-to-Home",
+};
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : "Never");
 
 type Params = { [k in keyof SearchFilters]?: string };
@@ -59,7 +61,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
       <PageHeader
         eyebrow="RCN AI Intelligence Engine"
         title="Shared knowledge"
-        subtitle="Rules, sources, guides, client standards, procedures, past errors and rate libraries from every module, in one place with one review status. Each module stays where knowledge is written and reviewed."
+        subtitle="Rules, sources, guides, client standards, procedures, past errors, rate libraries and product ranges from every module, in one place with one review status. Each module stays where knowledge is written and reviewed."
         actions={can(s, "intel.sync") && overview ? <SyncButton syncing={overview.syncing} /> : undefined}
       />
       {!overview || !found ? (
@@ -212,7 +214,7 @@ async function recentActivity(): Promise<ActivityRow[]> {
   const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
   const rows = await db.auditLog.groupBy({ by: ["action"], where: { at: { gte: since } }, _count: { _all: true } });
   const moduleOf = (a: string) => (a.startsWith("designguard.") ? "DesignGuard" : a.startsWith("qg.") ? "Quality Gate"
-    : a.startsWith("est.") ? "AI Estimating" : a.startsWith("intel.") ? "AI Intelligence Engine" : "Platform");
+    : a.startsWith("est.") ? "AI Estimating" : a.startsWith("intel.") ? "AI Intelligence Engine" : a.startsWith("l2h.") ? "Land-to-Home" : "Platform");
   return rows
     .map((r) => ({ module: moduleOf(r.action), action: r.action, label: MODULE_LABELS[r.action] ?? r.action, count: r._count._all }))
     .sort((a, b) => a.module.localeCompare(b.module) || b.count - a.count);

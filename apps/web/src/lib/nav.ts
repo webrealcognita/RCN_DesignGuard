@@ -17,6 +17,7 @@ export const NAV: NavGroup[] = [
       { label: "AI Estimating", href: "/estimating", permission: "est.view", icon: "document" },
       { label: "AI Rapid Estimate", href: "/rapid-estimate", permission: "est.view", icon: "plus-square" },
       { label: "AI Intelligence Engine", href: "/intelligence", permission: "intel.view", icon: "sliders" },
+      { label: "Land-to-Home", href: "/land-to-home", permission: "l2h.view", icon: "house" },
     ],
   },
 ];

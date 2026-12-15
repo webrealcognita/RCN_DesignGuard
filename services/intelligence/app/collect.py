@@ -17,13 +17,14 @@ from . import config, service_auth
 REVIEWED, DRAFT, STALE, RETIRED = "REVIEWED", "DRAFT", "STALE", "RETIRED"
 STATUSES = (REVIEWED, DRAFT, STALE, RETIRED)
 CATEGORIES = ("technical", "client", "workflow")
-KINDS = ("RULE", "SOURCE", "GUIDE", "KNOWLEDGE", "RATE_LIBRARY")
+KINDS = ("RULE", "SOURCE", "GUIDE", "KNOWLEDGE", "RATE_LIBRARY", "PRODUCT_RANGE")
 MODULES = tuple(config.MODULE_URL_KEYS)
 BODY_CAP = 4000
 
 # The Engine reads the modules as itself: view permissions only, never edit or review.
 SYSTEM_USER = {"id": "system:intelligence", "name": "AI Intelligence Engine",
-               "permissions": ["designguard.view", "designguard.library.view", "qg.view", "est.view"]}
+               "permissions": ["designguard.view", "designguard.library.view", "qg.view", "est.view",
+                               "l2h.view"]}
 
 KB_CATEGORY = {"CLIENT_STANDARD": "client", "REGIONAL_REQUIREMENT": "technical",
                "INTERNAL_PROCEDURE": "workflow", "HISTORICAL_ERROR": "workflow"}
@@ -70,6 +71,8 @@ def fetch(module: str) -> list[dict]:
                 + [guide_entry(g) for g in _get(base, "/api/guides")])
     if module == "quality_gate":
         return [kb_entry(k) for k in _get(base, "/api/kb")]
+    if module == "land_to_home":
+        return [product_range_entry(c) for c in _get(base, "/api/catalogues")]
     return [rate_library_entry(lib, today) for lib in _get(base, "/api/rate-libraries")]
 
 
@@ -205,3 +208,22 @@ def rate_library_entry(lib: dict, today: date) -> dict:
         source=f"Rate library v{lib.get('version')}, effective {effective or 'not set'}",
         owner=lib.get("reviewed_by") or lib.get("last_editor"), version=str(lib.get("version") or "") or None,
         review_due=due, updated_on=_day(lib.get("updated_at")), link=f"/estimating/rates/{lib.get('id')}")
+
+
+def product_range_entry(c: dict) -> dict:
+    """A builder's product range from Land-to-Home; the fictional training range is never fact."""
+    if c.get("training"):
+        status, note = DRAFT, "Fictional training range"
+    elif c.get("status") == "REVIEWED":
+        status, note = REVIEWED, f"Reviewed by {c.get('reviewed_by')}" if c.get("reviewed_by") else "Reviewed"
+    else:
+        status, note = DRAFT, "Draft: awaiting review by someone other than the last editor"
+    return _entry(
+        "land_to_home", "PRODUCT_RANGE", str(c.get("id")), subkind="designs", category="client",
+        title=f"Product range: {c.get('name')}",
+        body=_join(f"{c.get('designs', 0)} designs matched to lots by Land-to-Home",
+                   f"Builder: {c.get('client')}" if c.get("client") else ""),
+        client=c.get("client") or None, region=None, status=status, status_note=note,
+        source=f"Product range v{c.get('version')}", owner=c.get("reviewed_by") or c.get("last_editor"),
+        version=str(c.get("version") or "") or None, review_due=None, updated_on=_day(c.get("updated_at")),
+        link=f"/land-to-home/ranges/{c.get('id')}")

@@ -4,7 +4,7 @@ import { shellReady, signInAs } from "./helpers";
 test("reviewer menu lists every module", async ({ page }) => {
   await signInAs(page, "reviewer@rcn.test");
   const nav = page.getByRole("navigation", { name: "Main" });
-  for (const name of ["Jobs", "DesignGuard", "Quality Gate", "AI Estimating", "AI Rapid Estimate", "AI Intelligence Engine"]) {
+  for (const name of ["Jobs", "DesignGuard", "Quality Gate", "AI Estimating", "AI Rapid Estimate", "AI Intelligence Engine", "Land-to-Home"]) {
     await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   }
   await expect(nav.getByRole("button", { name: /Soon/ })).toHaveCount(0);

@@ -1,0 +1,26 @@
+# RCN Land-to-Home V2 — Terrain and Earthworks
+
+## Quick start
+Open index.html via the supplied local server (`python3 server.py`, then http://127.0.0.1:8765), or open the separate self-contained V2 HTML in a browser. The local terrain engine works without network access; the map uses Leaflet from a CDN and remote map tile services. The live AI endpoint requires environment variables OPENAI_API_KEY and RCN_AI_MODEL, and explicit user consent. Do not place credentials in the browser. V1 README describes existing functions; this document supersedes V1 terrain/architecture statements.
+
+## Map integration
+- OSM street, Esri World Imagery and World Topo base layers; selectable Vicmap parcel WMS overlay for Victoria. Add multiple HTTPS WMS layers (latest layer opacity control); import WGS84 GeoJSON overlay. Click map to populate location or enter WGS84 coordinates. The map is contextual only: it does not automatically retrieve a legal parcel, rotate the working grid or feed elevations into cost calculations. Live services not verified in this sandbox; confirm endpoint, attribution, terms and commercial rights. OSM public tiles are not intended for unrestricted bulk enterprise use; procure approved tiles. Do not enter private client coordinates without authorisation.
+- Production priorities: authoritative parcel ID/geometry; reproject to local MGA2020 zone; terrain from survey or ELVIS/Vicmap/state LiDAR DTM via approved access; preserve acquisition date, vertical datum (e.g. AHD), resolution and vertical accuracy; ingest GeoTIFF/LAS/LAZ via GIS backend; use source licence controls before AI transfer. Align terrain to actual parcel, not approximate imagery. Nearmap and Archistar are future licensed connectors, not integrated. Coarse DEM is context only; never turn satellite imagery or interpolated coarse elevations into certified quantities.
+
+## Earthworks inputs
+Supply equally spaced bare-earth spot level grid in metres covering the rectangular lot, inclusive of all edges. CSV rows run from street toward rear; columns left to right. External GIS/survey processing required to create this grid. Enter source, survey date, vertical datum, resolution. Synthetic sample is not real land. User must ensure grid matches dimensions. Rates are illustrative AUD, not market quotes. Existing base-site allowance must exclude earthworks/walls included here. Batch jobs require each lot's own terrain object; missing terrain disables detailed earthworks and uses previous slope allowance.
+
+## Calculation
+Bilinear terrain interpolation; midpoint grid (approximately 1m sampling) over rectangular house plus margin. Remove nominal topsoil thickness; cut = positive existing stripped level minus formation, fill = opposite. Rock percentage reduces reusable soil; reuse/yield convert bank to compacted volume; export swell converts excess bank to loose volume. Separate rates for excavation, rock premium, compaction, imported material, export, stripping, retaining face, linear wall allowance and drainage. Topsoil disposal, tax treatment and other exclusions must be separately assessed. Retaining potential from 0.5m perimeter samples: vertical differential relative to formation, cost by face area and length. This is not structural design or a guarantee walls are necessary. Fixed or automatic formation RL scan prioritises options below configured review threshold, then minimum indicative earthworks cost. Scan is approximate, not guaranteed global optimum. Product siting scans a limited rectangular placement grid plus envelope and obstacle edges, checks working margin/exclusions, prioritises lower retaining review risk, and scores affordability, solar preference, clearance, siting, cost. Terrain cost replaces previous generic fall allowance. Base build + allowances + contingency; land separately. Cost sensitivity is a user-assumed symmetric rate allowance, not a statistical confidence interval. Formation RL is NOT finished floor RL.
+
+## Limitations / engineering gate
+No statutory rule certification, irregular polygons, automatic DEM acquisition, spatial registration of house footprint to live map, retaining footing design, batter volumes, driveway gradients, stormwater design, flood level requirements, footing/slab design, actual geotech or contractor rates. Do not issue a fixed site cost or construction quote. Add engineering checks for minimum FFL/freeboard, sewer invert, site drainage, neighbour surcharge, fill depth, wall offset, boundary loads, slope stability and access before approval. Production server should enforce permissions, data provenance, tenant isolation, cost-rate governance and API quotas. Avoid sending licensed data to AI without explicit rights.
+
+## Tests
+`node test_engine.js` and `node test_terrain.js`: 16 existing and 21 new assertions. Offline browser smoke test: initial results, terrain on/off and reset passed. Live map tiles, WMS responses and live LLM not tested. V2 is a prototype.
+
+## Sources
+https://www.ga.gov.au/scientific-topics/national-location-information/elvis-elevation-information-system
+https://www.land.vic.gov.au/maps-and-spatial/spatial-data/vicmap-catalogue/vicmap-elevation/1m-dem
+https://www.land.vic.gov.au/maps-and-spatial/spatial-data/vicmap-catalogue/vicmap-property
+https://vicmap.land.vic.gov.au/agsgis/rest/services/vicmap/Vicmap_Parcel/MapServer
