@@ -222,6 +222,10 @@ export type DgDetails = {
   council: string;
   estate: string;
   client: string;
+  /** "Other": a council, estate or client typed by name, with no rule library yet. Optional on older projects. */
+  council_other?: string;
+  estate_other?: string;
+  client_other?: string;
   zone: string;
   overlays: string[];
   density_code: string;

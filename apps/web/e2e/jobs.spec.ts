@@ -71,8 +71,8 @@ test.describe("as reviewer", () => {
   });
 });
 
-test("estimator sees jobs but not DesignGuard", async ({ page }) => {
-  await signInAs(page, "estimator@rcn.test");
+test("intake coordinator sees jobs but not DesignGuard", async ({ page }) => {
+  await signInAs(page, "intake@rcn.test");
   await expect(page.getByRole("link", { name: "DesignGuard" })).toHaveCount(0);
   await page.goto("/designguard");
   await expect(page.getByText("You don't have access to this page.")).toBeVisible();

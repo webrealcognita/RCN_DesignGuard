@@ -5,6 +5,7 @@ import DeleteJobButton from "@/components/DeleteJobButton";
 import EngineStatusAlert from "@/components/EngineStatusAlert";
 import NoAccess from "@/components/NoAccess";
 import DesignGuardPanel from "@/components/designguard/DesignGuardPanel";
+import JobEstimatesCard from "@/components/estimating/JobEstimatesCard";
 import PageHeader from "@/components/PageHeader";
 import JobRoundsCard from "@/components/qualitygate/JobRoundsCard";
 import FactGrid from "@/components/ui/FactGrid";
@@ -13,6 +14,8 @@ import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { getJobProject, type DgProject } from "@/lib/designguard";
 import { actingUser, designguardStatus } from "@/lib/engine";
+import { listEstimates, listRapid } from "@/lib/est";
+import type { EstimateSummary, RapidSummary } from "@/lib/estTypes";
 import { getJob } from "@/lib/jobs";
 import { jobRefFromParam } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
@@ -83,6 +86,16 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
       console.error("Quality Gate rounds load failed", e);
     }
   }
+  const showEst = can(s, "est.view");
+  let estimates: EstimateSummary[] | null = null;
+  let rapid: RapidSummary[] | null = null;
+  if (showEst) {
+    try {
+      [estimates, rapid] = await Promise.all([listEstimates(actingUser(s), job.jobRef), listRapid(actingUser(s), job.jobRef)]);
+    } catch (e) {
+      console.error("AI Estimating load failed", e);
+    }
+  }
 
   return (
     <Box>
@@ -133,6 +146,10 @@ export default async function JobPage({ params }: { params: { ref: string } }) {
         )}
 
         {showQg && <JobRoundsCard jobRef={job.jobRef} rounds={rounds} canStart={can(s, "qg.intake")} />}
+
+        {showEst && (
+          <JobEstimatesCard jobRef={job.jobRef} estimates={estimates} rapid={rapid} rounds={rounds} canStart={can(s, "est.edit")} />
+        )}
       </Box>
     </Box>
   );

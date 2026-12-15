@@ -168,7 +168,7 @@ test("assess passes the engine's 'drawings changed' 409 through", async () => {
 });
 
 test("upload refuses without designguard.assess", async () => {
-  await sessionFor("estimator@rcn.test");
+  await sessionFor("intake@rcn.test");
   expect((await upload(req("plan.pdf"), params)).status).toBe(403);
   expect((await assess(post(), params)).status).toBe(403);
   expect((await getProject(new Request("http://web.test/x"), params)).status).toBe(403);

@@ -21,6 +21,9 @@ export function assertSeedPassword(pw: string | undefined): string {
  *   (Drafter, Drafting Team) make the changes; the Design Manager is the Team Leader; the QA Reviewer signs off QA/QC
  *   and runs the AI accuracy check on the synthetic test set. Design Manager and QA Reviewer write knowledge base
  *   entries; only the QA Reviewer reviews (never their own last edit) and retires them.
+ * AI Estimating: estimators prepare estimates and client rate libraries and approve each other's (never one they
+ *   changed); they see DesignGuard to use its drawing figures and Quality Gate (read only) for markup rounds that
+ *   change an approved estimate. The Design Manager can open estimates.
  * The "reviewer" key (all permissions) is the administrator account the automated tests use.
  */
 const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
@@ -30,7 +33,7 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
     name: "Drafter",
     permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.draft"],
   },
-  { key: "estimator", name: "Estimator", permissions: ["jobs.view"] },
+  { key: "estimator", name: "Estimator", permissions: ["jobs.view", "designguard.view", "est.view", "est.edit", "est.review", "qg.view"] },
   {
     key: "drafting-team",
     name: "Drafting Team",
@@ -41,7 +44,7 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
     name: "Design Manager",
     permissions: ["jobs.view", "jobs.create", "audit.view", "designguard.view", "designguard.assess",
       "designguard.guide.verify", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.intake", "qg.lead",
-      "qg.kb.edit"],
+      "qg.kb.edit", "est.view"],
   },
   {
     key: "qa-reviewer",

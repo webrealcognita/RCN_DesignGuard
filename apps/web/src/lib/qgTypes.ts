@@ -121,6 +121,8 @@ export type RoundSummary = {
   done_count: number;
   created_at: string;
   updated_at: string;
+  /** When the round closed (drawings issued to the client); null while open. */
+  closed_at?: string | null;
 };
 
 export type QgTask = {

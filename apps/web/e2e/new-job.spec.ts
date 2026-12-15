@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers";
 
-async function fill(page: Page, ref: string, title: string) {
-  await page.getByLabel("Job number").fill(ref);
+const GENERATED = /\/jobs\/A1-\d{4}-\d{2}$/;
+
+async function fill(page: Page, title: string) {
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Customer name").fill("E2E Customer");
   await page.getByLabel("Address").fill("9 Example St");
@@ -11,35 +12,29 @@ async function fill(page: Page, ref: string, title: string) {
   await page.getByRole("button", { name: "Create job" }).click();
 }
 
-test("reviewer creates a job and lands on its page", async ({ page }) => {
+test("reviewer creates a job without typing a job number and lands on its page", async ({ page }) => {
   await signInAs(page, "reviewer@rcn.test");
   await page.goto("/jobs");
   await page.getByRole("button", { name: "New job" }).click();
-  await fill(page, "Z8-0042-26", "E2E new house");
-  await expect(page).toHaveURL("/jobs/Z8-0042-26");
+  await expect(page.getByLabel("Job number")).toHaveCount(0);
+  await fill(page, "E2E new house");
+  await expect(page).toHaveURL(GENERATED);
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("E2E new house");
-});
-
-test("a taken job number shows the error and stays on the form", async ({ page }) => {
-  await signInAs(page, "reviewer@rcn.test");
-  await page.goto("/jobs");
-  await page.getByRole("button", { name: "New job" }).click();
-  await fill(page, "A1-0001-26", "Dup");
-  await expect(page.getByRole("alert").filter({ hasText: "already in use" })).toBeVisible();
 });
 
 test("reviewer deletes a job after confirming", async ({ page }) => {
   await signInAs(page, "reviewer@rcn.test");
   await page.goto("/jobs");
   await page.getByRole("button", { name: "New job" }).click();
-  await fill(page, "Z8-0043-26", "E2E job to delete");
-  await expect(page).toHaveURL("/jobs/Z8-0043-26");
+  await fill(page, "E2E job to delete");
+  await expect(page).toHaveURL(GENERATED);
+  const ref = page.url().split("/").pop()!;
   await page.getByRole("button", { name: "Delete job" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Z8-0043-26");
+  await expect(dialog).toContainText(ref);
   await dialog.getByRole("button", { name: "Delete job" }).click();
   await expect(page).toHaveURL("/jobs");
-  await expect(page.getByRole("main").getByText("Z8-0043-26")).toHaveCount(0);
+  await expect(page.getByRole("main").getByText(ref)).toHaveCount(0);
 });
 
 test("drafter sees no Delete job button", async ({ page }) => {

@@ -72,8 +72,8 @@ test("drafter is not offered Closed, and a forced Closed request is refused with
   expect(typeof (await forced.json()).error).toBe("string");
 });
 
-test("estimator has no access to the actions board", async ({ page }) => {
-  await signInAs(page, "estimator@rcn.test");
+test("intake coordinator has no access to the actions board", async ({ page }) => {
+  await signInAs(page, "intake@rcn.test");
   await page.goto(BOARD);
   await expect(page.getByText("You don't have access to this page.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "DesignGuard sections" })).toHaveCount(0);

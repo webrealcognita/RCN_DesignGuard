@@ -5,6 +5,7 @@ import { seed } from "../../prisma/seed";
 const mockSession = vi.hoisted(() => ({ current: null as unknown }));
 const engine = vi.hoisted(() => ({
   project: null as { id: string } | null, fail: false, deleted: [] as string[], qgFail: false, qgDeleted: [] as string[],
+  estFail: false, estDeleted: [] as string[],
 }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => mockSession.current }));
 vi.mock("@/lib/designguard", () => ({
@@ -19,6 +20,12 @@ vi.mock("@/lib/qg", () => ({
     if (engine.qgFail) throw new Error("quality gate down");
     engine.qgDeleted.push(ref);
     return [];
+  },
+}));
+vi.mock("@/lib/est", () => ({
+  deleteJobEstimates: async (ref: string) => {
+    if (engine.estFail) throw new Error("estimating down");
+    engine.estDeleted.push(ref);
   },
 }));
 
@@ -55,11 +62,11 @@ beforeAll(async () => { await seed(db, "test-password-123"); });
 afterAll(async () => { await cleanUp(); await db.$disconnect(); });
 beforeEach(async () => {
   await cleanUp();
-  Object.assign(engine, { project: null, fail: false, deleted: [], qgFail: false, qgDeleted: [] });
+  Object.assign(engine, { project: null, fail: false, deleted: [], qgFail: false, qgDeleted: [], estFail: false, estDeleted: [] });
   await sessionFor("reviewer@rcn.test");
 });
 
-test("reviewer deletes the job, its files, its DesignGuard project and Quality Gate rounds, and the deletion is recorded", async () => {
+test("reviewer deletes the job, its files, its DesignGuard project, Quality Gate rounds and estimates, and the deletion is recorded", async () => {
   const job = await makeJob();
   const reviewer = await db.user.findUniqueOrThrow({ where: { email: "reviewer@rcn.test" } });
   await db.file.create({ data: { jobId: job.id, key: `jobs/${REF}/f1`, name: "a.pdf", contentType: "application/pdf", size: 1, uploadedById: reviewer.id } });
@@ -69,6 +76,7 @@ test("reviewer deletes the job, its files, its DesignGuard project and Quality G
   expect(await res.json()).toEqual({ deleted: REF });
   expect(engine.deleted).toEqual(["p-1"]);
   expect(engine.qgDeleted).toEqual([REF]);
+  expect(engine.estDeleted).toEqual([REF]);
   expect(await db.job.count({ where: { jobRef: REF } })).toBe(0);
   expect(await db.file.count({ where: { jobId: job.id } })).toBe(0);
   expect(await db.auditLog.count({ where: { action: "job.delete", jobRef: REF } })).toBe(1);
@@ -96,6 +104,15 @@ test("Quality Gate unreachable: the job and its files stay", async () => {
   const res = await del();
   expect(res.status).toBe(502);
   expect((await res.json()).error).toMatch(/Quality Gate/);
+  expect(await db.job.count({ where: { jobRef: REF } })).toBe(1);
+});
+
+test("AI Estimating unreachable: the job stays", async () => {
+  await makeJob();
+  engine.estFail = true;
+  const res = await del();
+  expect(res.status).toBe(502);
+  expect((await res.json()).error).toMatch(/AI Estimating/);
   expect(await db.job.count({ where: { jobRef: REF } })).toBe(1);
 });
 

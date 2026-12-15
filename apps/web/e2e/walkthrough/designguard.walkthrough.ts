@@ -19,11 +19,12 @@ const SHOTS = PATHS.shots;
 const TMP = PATHS.tmp;
 const DEMO_PDF = path.resolve(WEB, "../../services/designguard/samples/demo/A1-0106-26.pdf"); // FAIL + VERIFY findings
 
-// The job the Design Manager creates on camera. Deleted and made again on every take (only when its title matches).
+// The job the Design Manager creates on camera; its number is generated, `ref` is updated once it exists.
 const JOB = {
   ref: "A1-0108-26", title: "Single storey home, Lot 108 (training)", customer: "Demo Builder Co (training)",
   address: "Lot 108 Example Court", suburb: "Riverbend", postcode: "3999", lot: "108",
 };
+const DRAWING = `${JOB.ref}.pdf`; // the uploaded file keeps the demo's name
 // The rule change: wording of a corrective action only (never a limit), alternating between two takes.
 const RULE = { library: "demo-builder", id: "DB-02" };
 const WORDING = [
@@ -116,7 +117,7 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   const dur = durations("designguard", NARRATION);
   const wording = await prepare(browser, password);
   fs.mkdirSync(TMP, { recursive: true });
-  const upload = path.join(TMP, `${JOB.ref}.pdf`);
+  const upload = path.join(TMP, DRAWING);
   fs.copyFileSync(DEMO_PDF, upload);
 
   const { ctx, page, videoStart } = await startRecording(browser, "designguard");
@@ -151,8 +152,7 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   await expect(main.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
   await glideClick(page, main.getByRole("button", { name: "New job" }));
   await d.say("manager-job");
-  await typeIn(page, page.getByLabel("Job number"), JOB.ref);
-  await page.getByLabel("Title").fill(JOB.title);
+  await typeIn(page, page.getByLabel("Title"), JOB.title);
   await page.getByLabel("Customer name").fill(JOB.customer);
   await page.getByLabel("Address").fill(JOB.address);
   await page.getByLabel("Suburb").fill(JOB.suburb);
@@ -160,7 +160,8 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   await typeIn(page, page.getByLabel("Lot (optional)"), JOB.lot, 40);
   await shot("03-manager-new-job");
   await glideClick(page, main.getByRole("button", { name: "Create job" }));
-  await expect(page).toHaveURL(`/jobs/${JOB.ref}`);
+  await expect(page).toHaveURL(/\/jobs\/A1-\d{4}-\d{2}$/);
+  JOB.ref = page.url().split("/").pop()!; // the job number is generated
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(JOB.title);
   await hold(page, 500);
   await glideClick(page, main.getByRole("link", { name: "Open DesignGuard" }));
@@ -223,7 +224,7 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   await glideTo(page, main.getByText(/Upload drawings/).first());
   await hold(page, 600);
   await upArea.setInputFiles(upload);
-  const drawing = main.getByRole("link", { name: `${JOB.ref}.pdf` });
+  const drawing = main.getByRole("link", { name: DRAWING });
   await expect(drawing).toBeVisible({ timeout: 120_000 });
   await glideTo(page, drawing);
   await hold(page, 1500);
@@ -284,14 +285,14 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   await glideClick(page, chip(/^All\s*\d+/));
 
   await glideClick(page, main.getByRole("link", { name: /^Report/ }));
-  const marked = main.getByRole("link", { name: `Open marked-up ${JOB.ref}.pdf` });
+  const marked = main.getByRole("link", { name: `Open marked-up ${DRAWING}` });
   await expect(marked).toBeVisible();
   await d.say("redline");
   await scrollToEl(page, marked, 900);
   await glideTo(page, marked);
   const redline = await page.request.get((await marked.getAttribute("href"))!, { timeout: 120_000 });
   expect(redline.headers()["content-type"]).toContain("application/pdf");
-  await preview(page, pdfPage(await redline.body(), "redline", 2), `Marked-up drawing · ${JOB.ref}.pdf`);
+  await preview(page, pdfPage(await redline.body(), "redline", 2), `Marked-up drawing · ${DRAWING}`);
   await hold(page, 3200);
   await shot("12-drafter-redline");
   await previewOut(page);

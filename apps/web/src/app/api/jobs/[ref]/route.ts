@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { deleteProject, getJobProject } from "@/lib/designguard";
 import { err } from "@/lib/dgRoute";
 import { actingUser } from "@/lib/engine";
+import { deleteJobEstimates } from "@/lib/est";
 import { deleteStoredFile } from "@/lib/fileStore";
 import { jobRefFromParam } from "@/lib/jobRef";
 import { can } from "@/lib/permissions";
@@ -13,7 +14,8 @@ import { deleteJobRounds } from "@/lib/qg";
 export const dynamic = "force-dynamic";
 
 /**
- * Delete one job: its DesignGuard project (findings, measurements, actions), its Quality Gate markup rounds, stored
+ * Delete one job: its DesignGuard project (findings, measurements, actions), its Quality Gate markup rounds, its
+ * estimates and concept estimates, stored
  * drawings and file rows, then the job. A job with revisions is refused (delete the revisions first). Activity entries are kept as the record.
  */
 export async function DELETE(_req: Request, { params }: { params: { ref: string } }) {
@@ -41,6 +43,12 @@ export async function DELETE(_req: Request, { params }: { params: { ref: string 
   } catch (e) {
     console.error("Quality Gate rounds delete failed", e);
     return err("Quality Gate could not be reached, so the job was not deleted. Try again.", 502);
+  }
+  try {
+    await deleteJobEstimates(job.jobRef, user);
+  } catch (e) {
+    console.error("AI Estimating delete failed", e);
+    return err("AI Estimating could not be reached, so the job was not deleted. Try again.", 502);
   }
   for (const f of job.files) await deleteStoredFile(f.key);
   await db.$transaction([db.file.deleteMany({ where: { jobId: job.id } }), db.job.delete({ where: { id: job.id } })]);

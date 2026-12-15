@@ -14,8 +14,8 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "DesignGuard", href: "/designguard", permission: "designguard.view", icon: "shield-lines" },
       { label: "Quality Gate", href: "/quality-gate", permission: "qg.view", icon: "shield-check" },
-      { label: "AI Estimating", soon: true, icon: "document" },
-      { label: "AI Rapid Estimate", soon: true, icon: "plus-square" },
+      { label: "AI Estimating", href: "/estimating", permission: "est.view", icon: "document" },
+      { label: "AI Rapid Estimate", href: "/rapid-estimate", permission: "est.view", icon: "plus-square" },
       { label: "AI Intelligence Engine", soon: true, icon: "sliders" },
     ],
   },

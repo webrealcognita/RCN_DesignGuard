@@ -75,6 +75,24 @@ def test_api_flow():
         c.delete(f"/api/projects/{pid}")
 
 
+def test_other_council_estate_client_are_kept_and_bring_no_rules():
+    """A council, estate or client typed under "Other" has no library: it is stored and named, and adds no rules."""
+    c = TestClient(app)
+    base = {"name": "Other test", "state": "VIC", "council": "", "estate": "", "client": ""}
+    pid = c.post("/api/projects", json=base).json()["id"]
+    try:
+        before = c.get(f"/api/projects/{pid}/rules").json()
+        p = c.put(f"/api/projects/{pid}", json=base | {"council_other": "Shire of Nowhere", "estate_other": "Hilltop Rise",
+                                                         "client_other": "New Builder"}).json()
+        assert (p["council_other"], p["estate_other"], p["client_other"]) == ("Shire of Nowhere", "Hilltop Rise", "New Builder")
+        assert c.get(f"/api/projects/{pid}/rules").json() == before
+        assert c.post(f"/api/projects/{pid}/assess").status_code == 200
+        assert c.get(f"/api/projects/{pid}/report.pdf").content[:4] == b"%PDF"
+        assert c.put(f"/api/projects/{pid}", json=base | {"client_other": "x" * 121}).status_code == 422
+    finally:
+        c.delete(f"/api/projects/{pid}")
+
+
 def test_action_tracking_needs_named_signoff():
     c = TestClient(app)
     pid = c.post("/api/demo").json()["id"]

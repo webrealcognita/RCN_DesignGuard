@@ -1,5 +1,5 @@
-"""The AI jobs: read redlines from a sheet, check a change against original + revised sheets, and the
-text-only plan-tasks and handover jobs.
+"""The AI jobs: read redlines from a sheet, check a change against original + revised sheets, read candidate
+quantities from a sheet for an estimate, and the text-only plan-tasks and handover jobs.
 
 Guards run in a fixed order and every refusal or failure is logged in `calls` (hashes, counts, cost only).
 check-change and plan-tasks may carry reviewed Realcognita knowledge (`knowledge`, reference only); without it their
@@ -113,6 +113,24 @@ class PlanRequest(_Base):
         return self
 
 
+class QuantityField(BaseModel):
+    key: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,39}$")
+    label: str = Field(min_length=1, max_length=120)
+    unit: str = Field(min_length=1, max_length=12)
+
+
+class QuantityRequest(_Base, FileRef):
+    """read-quantities: one sheet and the estimate's allowed fields (the estimating engine sends them)."""
+    fields: list[QuantityField] = Field(min_length=1, max_length=80)
+
+    @model_validator(mode="after")
+    def _unique_keys(self):
+        keys = [f.key for f in self.fields]
+        if len(set(keys)) != len(keys):
+            raise ValueError("field keys must be unique")
+        return self
+
+
 class HandoverCheck(BaseModel):
     ref: str = Field(min_length=1, max_length=10)
     description: str = Field(max_length=2000)
@@ -218,6 +236,20 @@ def read_redlines(body: dict, user: dict | None) -> dict:
         return {"items": validate.clean_items(r.data)}
 
     return _run(b, "read-redlines", user, [b], calls)
+
+
+def read_quantities(body: dict, user: dict | None) -> dict:
+    req = QuantityRequest(**body)
+    b = req.model_dump()
+    units = {f["key"]: f["unit"] for f in b["fields"]}
+
+    def calls(p, images, results):
+        r = p.run(prompts.SYSTEM, prompts.quantity_prompt(req.filename, req.page, b["fields"]), images,
+                  prompts.quantity_schema(list(units)))
+        results.append(r)
+        return validate.clean_quantities(r.data, units)
+
+    return _run(b, "read-quantities", user, [b], calls)
 
 
 def check_change(body: dict, user: dict | None) -> dict:

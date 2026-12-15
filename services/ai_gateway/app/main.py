@@ -62,6 +62,11 @@ def read_redlines(body: jobs.ReadRequest, request: Request):
     return _job(jobs.read_redlines, body, request)
 
 
+@app.post("/api/jobs/read-quantities")
+def read_quantities(body: jobs.QuantityRequest, request: Request):
+    return _job(jobs.read_quantities, body, request)
+
+
 @app.post("/api/jobs/check-change")
 def check_change(body: jobs.CheckRequest, request: Request):
     return _job(jobs.check_change, body, request)

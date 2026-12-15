@@ -144,8 +144,8 @@ test("the job page summary shows the outcome and status tags after an assessment
   await expect(main.getByRole("link", { name: /^Results/ })).toHaveAttribute("aria-current", "step");
 });
 
-test("estimator cannot open the workspace", async ({ page }) => {
-  await signInAs(page, "estimator@rcn.test");
+test("intake coordinator cannot open the workspace", async ({ page }) => {
+  await signInAs(page, "intake@rcn.test");
   await page.goto(workspace("A1-0001-26"));
   await expect(page.getByText("You don't have access to this page.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "DesignGuard assessment" })).toHaveCount(0);

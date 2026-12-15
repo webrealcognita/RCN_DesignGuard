@@ -4,14 +4,10 @@ import { shellReady, signInAs } from "./helpers";
 test("reviewer menu lists every module, coming-soon ones disabled", async ({ page }) => {
   await signInAs(page, "reviewer@rcn.test");
   const nav = page.getByRole("navigation", { name: "Main" });
-  for (const name of ["Jobs", "DesignGuard", "Quality Gate"]) {
+  for (const name of ["Jobs", "DesignGuard", "Quality Gate", "AI Estimating", "AI Rapid Estimate"]) {
     await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   }
-  await expect(nav.getByRole("button", { name: /Soon/, disabled: true })).toHaveText([
-    /AI Estimating/,
-    /AI Rapid Estimate/,
-    /AI Intelligence Engine/,
-  ]);
+  await expect(nav.getByRole("button", { name: /Soon/, disabled: true })).toHaveText([/AI Intelligence Engine/]);
   await nav.getByRole("link", { name: "Quality Gate", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Markup rounds", level: 1 })).toBeVisible();
 });

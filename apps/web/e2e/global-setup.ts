@@ -28,7 +28,9 @@ export async function resetEngineTables(url: string): Promise<void> {
         "IF to_regclass('quality_gate.rounds') IS NOT NULL THEN TRUNCATE quality_gate.rounds, quality_gate.events RESTART IDENTITY CASCADE; END IF; " +
         "IF to_regclass('quality_gate.accuracy_runs') IS NOT NULL THEN TRUNCATE quality_gate.accuracy_runs CASCADE; END IF; " +
         "IF to_regclass('quality_gate.kb_entries') IS NOT NULL THEN TRUNCATE quality_gate.kb_entries CASCADE; END IF; " +
-        "IF to_regclass('quality_gate.measure_targets') IS NOT NULL THEN TRUNCATE quality_gate.measure_targets; END IF; END $$;",
+        "IF to_regclass('quality_gate.measure_targets') IS NOT NULL THEN TRUNCATE quality_gate.measure_targets; END IF; " +
+        "IF to_regclass('estimating.estimates') IS NOT NULL THEN TRUNCATE estimating.estimates, estimating.rate_libraries, " +
+        "estimating.rapid_projects CASCADE; END IF; END $$;",
     );
   } finally {
     await client.end();
