@@ -24,7 +24,7 @@ const JOB = {
   ref: "A1-0108-26", title: "Single storey home, Lot 108 (training)", customer: "Demo Builder Co (training)",
   address: "Lot 108 Example Court", suburb: "Riverbend", postcode: "3999", lot: "108",
 };
-const DRAWING = `${JOB.ref}.pdf`; // the uploaded file keeps the demo's name
+const DRAWING = "Lot-108-drawings.pdf"; // not the job number: that is only known once the job exists
 // The rule change: wording of a corrective action only (never a limit), alternating between two takes.
 const RULE = { library: "demo-builder", id: "DB-02" };
 const WORDING = [
@@ -77,16 +77,19 @@ async function prepare(browser: Browser, password: string): Promise<string> {
   await p.getByRole("button", { name: "Sign in" }).click();
   await p.waitForURL((u) => u.pathname !== "/signin");
 
-  await p.goto(`/jobs/${JOB.ref}`);
-  const pm = p.getByRole("main");
-  const missing = pm.getByRole("heading", { name: "No job with that reference." });
-  const h1el = pm.getByRole("heading", { level: 1 }).first();
-  await expect(missing.or(h1el)).toBeVisible();
-  if (!(await missing.isVisible())) {
-    const h1 = (await h1el.textContent())?.trim();
-    if (h1 !== JOB.title) throw new Error(`${JOB.ref} exists and is not the walkthrough job ("${h1}"); not deleting it.`);
-    const del = await p.request.delete(`/api/jobs/${JOB.ref}`);
-    expect(del.ok(), "delete the walkthrough job from the last take").toBe(true);
+  // The job number is generated, so find last take's job by its customer, then check its title before deleting.
+  await p.goto(`/jobs?q=${encodeURIComponent(JOB.customer)}`);
+  const refs = new Set(
+    (await p.getByRole("main").locator('a[href^="/jobs/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? "")))
+      .map((h) => h.split("/")[2])
+      .filter((r): r is string => !!r && /^[A-Z0-9]+-\d{4}-\d{2}$/.test(r)),
+  );
+  for (const ref of refs) {
+    await p.goto(`/jobs/${ref}`);
+    const h1 = (await p.getByRole("main").getByRole("heading", { level: 1 }).first().textContent())?.trim();
+    if (h1 !== JOB.title) continue; // not the walkthrough job: leave it alone
+    const del = await p.request.delete(`/api/jobs/${ref}`);
+    expect(del.ok(), `delete the walkthrough job ${ref} from the last take`).toBe(true);
   }
 
   const api = `/api/designguard/rules/${RULE.library}/${RULE.id}`;
@@ -202,6 +205,20 @@ test("DesignGuard walkthrough for the CEO: roles, intro and outro", async ({ bro
   await d.settle();
   await previewOut(page);
   await hold(page, 500);
+
+  // Guide accuracy: DesignGuard scored against the reviewers' confirmed rows and decisions.
+  await glideClick(page, main.getByRole("link", { name: "Compliance guides" }).first());
+  await expect(main.getByRole("heading", { level: 1, name: "Compliance guides" })).toBeVisible();
+  await glideClick(page, main.getByRole("link", { name: "Guide accuracy" }));
+  await expect(main.getByRole("heading", { level: 1, name: "Guide accuracy" })).toBeVisible();
+  await d.say("manager-guide-accuracy");
+  await glideTo(page, main.getByText("Read correctly", { exact: true }).first());
+  await hold(page, 1500);
+  await glideTo(page, main.getByText("False matches", { exact: true }).first());
+  await hold(page, 1500);
+  await smoothScroll(page, 520, 1600);
+  await shot("06b-guide-accuracy");
+  await d.settle();
 
   // Drafting Team: upload, run, findings, VERIFY, redline -----------------------------------------------------
   await glideClick(page, page.getByRole("button", { name: "Sign out" }));

@@ -18,7 +18,7 @@ const PATHS = videoPaths(NAME);
 const { narration: NARRATION, text: TEXT } = loadNarration(NAME);
 
 // The closed demo round (fictional data); its page and client link are found at run time.
-const ROUND = { ref: "A1-9884-26", label: "A1-9884-26 · R1", title: "QG demo — Lot 14 Sample Estate" };
+const ROUND = { ref: "A1-0108-26", label: "A1-0108-26 · R1", title: "QG demo — Lot 14 Sample Estate (training)" };
 const KB = { draft: "Revision cloud and next revision letter on every changed sheet", reviewed: "Garage door width dimensioned on every floor plan" };
 const USERS = {
   intake: { email: "intake@rcn.test", name: "Intake (training)" },
@@ -116,7 +116,8 @@ test("Quality Gate walkthrough for the CEO: roles, intro and outro", async ({ br
   const glideAll = async (id: string, steps: [string, Locator][]) => {
     for (const [word, target] of steps) {
       await d.cue(id, word);
-      await glideText(page, target);
+      // The demo round's AI output varies from run to run: a target it did not produce is skipped, not failed.
+      if (await target.count()) await glideText(page, target);
     }
   };
 
@@ -180,7 +181,7 @@ test("Quality Gate walkthrough for the CEO: roles, intro and outro", async ({ br
   const table = plan.getByRole("table", { name: "AI task plan by change" });
   await glideText(page, table.getByRole("columnheader", { name: "Instruction" }));
   await hold(page, 500);
-  await glideText(page, table.getByText(/^Move bedroom 2 door opening 250 mm east on floor plan/).first());
+  await glideText(page, table.getByRole("row").nth(1).getByRole("cell").nth(3));
   await glideAll("manager-plan", [
     ["reviewed knowledge", plan.getByText(/^Reviewed knowledge sent as reference/).first()],
     ["asks a question", table.getByRole("columnheader", { name: "Question" })],
