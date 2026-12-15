@@ -146,6 +146,19 @@ export async function signInQuietly(
   return { ctx, page };
 }
 
+/** On the jobs list, hide every row that is not sample data ("(training)" or "(fictional)"): videos show sample data only. */
+async function installSampleOnly(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const hide = () => {
+      if (location.pathname !== "/jobs") return;
+      for (const tr of document.querySelectorAll<HTMLTableRowElement>("main tbody tr")) {
+        if (!/\((training|fictional)\)/.test(tr.textContent ?? "")) tr.style.display = "none";
+      }
+    };
+    new MutationObserver(hide).observe(document, { childList: true, subtree: true });
+  });
+}
+
 /** A recorded 1920×1080 context on the blank walkthrough page, with the cursor and overlays installed. */
 export async function startRecording(browser: Browser, name: VideoName): Promise<{ ctx: BrowserContext; page: Page; videoStart: number }> {
   const p = videoPaths(name);
@@ -156,6 +169,7 @@ export async function startRecording(browser: Browser, name: VideoName): Promise
   await page.route("**/__walkthrough", (r) => r.fulfill({ contentType: "text/html", body: BLANK_PAGE }));
   await installCursor(page);
   await installOverlay(page);
+  await installSampleOnly(page);
   await page.goto("/__walkthrough");
   return { ctx, page, videoStart };
 }
