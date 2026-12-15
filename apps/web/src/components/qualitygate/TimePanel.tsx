@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import { ago, hours } from "@/lib/qgFormat";
 import { has, type PanelProps } from "./types";
 
@@ -14,7 +14,7 @@ export default function TimePanel({ round, perms }: PanelProps) {
   const entries = [...round.time_entries].sort((a, b) => b.started_at.localeCompare(a.started_at));
   return (
     <Box sx={{ display: "grid", gap: 2.5 }}>
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
+      <Box sx={kpiGridSx(3)}>
         <KpiTile label="Time captured" value={hours(total)} hint="Stopped timers on this round" />
         <KpiTile label="Entries" value={round.time_entries.length} hint={`${people} ${people === 1 ? "person" : "people"}`} />
         <KpiTile label="RDMS job id" value={round.rdms_job_id ?? "—"} hint="Time is queued against this id" />

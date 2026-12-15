@@ -27,7 +27,7 @@ export default function NewAssessmentForm({ jobs, initialJob }: { jobs: JobOptio
   }
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
       {error && <Alert severity="error">{error}</Alert>}
       <Box sx={grid(240)}>
         <Field id="new-title" label="Lot or enquiry" value={title} onChange={setTitle} maxLength={150} placeholder="Lot 214 Example Estate" />

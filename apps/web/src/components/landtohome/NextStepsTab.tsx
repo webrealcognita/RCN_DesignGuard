@@ -30,10 +30,10 @@ export default function NextStepsTab({ a, canEdit, canRapid, canCreateJob, jobs,
   const [linkRef, setLinkRef] = useState("");
   const set = (k: keyof NewJob) => (v: string) => setJob((j) => ({ ...j, [k]: v }));
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <SectionCard title="Chosen design" subtitle="A preliminary feasibility result. Not a planning approval, a quote or a contract price.">
         {!c ? <Muted>No design chosen yet: match designs, then choose one.</Muted> : (
-          <Box sx={{ display: "grid", gap: 1 }}>
+          <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr)" }}>
             {a.chosen_stale && <Alert severity="warning">Chosen from an older match: match again and choose before handing over.</Alert>}
             <Box sx={{ fontWeight: 700, color: "var(--heading)" }}>{c.name}</Box>
             <Muted>
@@ -75,9 +75,9 @@ export default function NextStepsTab({ a, canEdit, canRapid, canCreateJob, jobs,
         {a.job_ref ? (
           <Row><Muted>This assessment belongs to job</Muted><Link href={`/jobs/${a.job_ref}`}>{a.job_ref}</Link></Row>
         ) : a.training ? <Muted>Training examples stay off jobs.</Muted> : !canEdit ? <Muted>Not linked to a job.</Muted> : (
-          <Box sx={{ display: "grid", gap: 3 }}>
+          <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
             {canCreateJob && (
-              <Box sx={{ display: "grid", gap: 2 }}>
+              <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
                 <Box sx={{ fontWeight: 700 }}>Create a job from this lot</Box>
                 <Box sx={grid()}>
                   <Field id="job-customer" label="Customer name" value={job.customer} onChange={set("customer")} maxLength={120} required />

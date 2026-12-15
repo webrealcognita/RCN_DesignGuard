@@ -10,7 +10,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import KpiTile from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { tableSx } from "@/components/ui/TableScroll";
-import { fieldSx } from "@/components/ui/fields";
+import { nativeFieldSx } from "@/components/ui/fields";
 import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { actingUser } from "@/lib/engine";
@@ -57,7 +57,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
   const activity = can(s, "audit.view") ? await recentActivity() : null;
 
   return (
-    <Box sx={{ minWidth: 0, display: "grid", gap: 3 }}>
+    <Box sx={{ minWidth: 0, display: "grid", gap: 3, "& > header": { mb: { xs: 0, sm: 1 } } }}>
       <PageHeader
         eyebrow="RCN AI Intelligence Engine"
         title="Shared knowledge"
@@ -97,13 +97,15 @@ function Overview({ o }: { o: IntelOverview }) {
   );
 }
 
-const selectSx = { ...fieldSx, height: 40, px: 1.25, bgcolor: "var(--surface)", font: "inherit" };
+
+/** Label wrapped round its control, in the form label style (FieldLabel). */
+const labelSx = { display: "grid", gap: 1, minWidth: 0, fontSize: 13, fontWeight: 650, letterSpacing: ".01em", color: "var(--heading)" } as const;
 
 function Select({ name, label, value, options }: { name: string; label: string; value?: string; options: [string, string][] }) {
   return (
-    <Box component="label" sx={{ display: "grid", gap: 0.5, fontSize: 13, fontWeight: 600, color: "var(--muted)" }}>
+    <Box component="label" sx={labelSx}>
       {label}
-      <Box component="select" name={name} defaultValue={value ?? ""} sx={selectSx}>
+      <Box component="select" name={name} defaultValue={value ?? ""} sx={nativeFieldSx}>
         <option value="">All</option>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </Box>
@@ -115,13 +117,13 @@ function SearchCard({ f, found, filtered }: { f: SearchFilters; found: IntelSear
   return (
     <SectionCard title="Search" subtitle="Words, clause numbers or rule codes. Name a client to see only general entries and that client's own.">
       <Box component="form" method="get" role="search" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "2fr 1fr 1fr 1fr 1fr auto" }, alignItems: "end", mb: 2.5 }}>
-        <Box component="label" sx={{ display: "grid", gap: 0.5, fontSize: 13, fontWeight: 600, color: "var(--muted)" }}>
+        <Box component="label" sx={labelSx}>
           Search for
-          <Box component="input" type="search" name="q" defaultValue={f.q ?? ""} maxLength={200} placeholder="e.g. front setback, title block, R-Codes" sx={selectSx} />
+          <Box component="input" type="search" name="q" defaultValue={f.q ?? ""} maxLength={200} placeholder="e.g. front setback, title block, R-Codes" sx={nativeFieldSx} />
         </Box>
-        <Box component="label" sx={{ display: "grid", gap: 0.5, fontSize: 13, fontWeight: 600, color: "var(--muted)" }}>
+        <Box component="label" sx={labelSx}>
           Client
-          <Box component="input" name="client" defaultValue={f.client ?? ""} maxLength={150} placeholder="Any" sx={selectSx} />
+          <Box component="input" name="client" defaultValue={f.client ?? ""} maxLength={150} placeholder="Any" sx={nativeFieldSx} />
         </Box>
         <Select name="category" label="Kind of knowledge" value={f.category} options={INTEL_CATEGORIES.map((c) => [c, CATEGORY_TEXT[c]])} />
         <Select name="kind" label="Type" value={f.kind} options={INTEL_KINDS.map((k) => [k, KIND_TEXT[k]])} />

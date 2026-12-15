@@ -5,7 +5,7 @@ import Box from "@mui/material/Box";
 import { useEffect, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { fmtValue, plural } from "@/lib/dgFormat";
@@ -105,7 +105,7 @@ export default function RevisionCompare({
           )}
           {data.missing_results.length === 0 && (
             <>
-              <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
+              <Box sx={kpiGridSx(3)}>
                 <KpiTile label="New issues" value={f.new.length} tone={f.new.length > 0 ? "FAIL" : "neutral"} />
                 <KpiTile label="Resolved" value={f.resolved.length} tone={f.resolved.length > 0 ? "PASS" : "neutral"} />
                 <KpiTile label="Status changed" value={f.changed.length} />

@@ -47,7 +47,7 @@ export default async function LandToHomePage({ searchParams }: { searchParams: {
       {!items ? (
         <Alert severity="warning">Land-to-Home engine not reachable. Try again in a minute.</Alert>
       ) : (
-        <Box sx={{ display: "grid", gap: 3 }}>
+        <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
           {canEdit && (
             <SectionCard title="Start a lot assessment">
               <NewAssessmentForm jobs={jobs} initialJob={searchParams.job} />

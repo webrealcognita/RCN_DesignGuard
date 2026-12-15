@@ -33,7 +33,7 @@ export default function SiteTab({ doc, edit, onBad, meta, training, canEdit, lib
   const t = doc.terrain;
   const [lib, setLib] = useState("");
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <SectionCard title="Site cost allowances" subtitle="Allowances added to each design's base price. Give their source; they are indicative, not a quote.">
         <Box sx={grid()}>
           {COSTS.map(([k, label]) => (

@@ -26,7 +26,7 @@ export default function LotTab({ doc, edit, onBad, meta, ranges, rangeId, setRan
     : [{ value: "", label: "Choose a reviewed range…" }, ...ranges.filter((r) => !r.training && r.status === "REVIEWED")
       .map((r) => ({ value: r.id, label: `${r.name}${r.client ? ` · ${r.client}` : ""} (v${r.version})` }))];
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <SectionCard title="The lot" subtitle="From the title, plan of subdivision or the developer's lot details. Tick confirmed only after checking them.">
         <Box sx={grid()}>
           <Field id="lot-address" label="Address" value={lot.address} disabled={off} maxLength={200} onChange={(v) => edit((d) => { d.lot.address = v; })} />

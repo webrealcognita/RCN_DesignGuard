@@ -23,7 +23,7 @@ export default function DesignsTab({ a, canEdit, dirty, busy, ai, onRun, onChoos
   const r = a.result;
   const note = a.ai_note;
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <SectionCard
         title="Match designs to the lot"
         subtitle="Every design in the range is placed on the lot (and mirrored where allowed), checked against the limits and priced with the site allowances."
@@ -34,7 +34,7 @@ export default function DesignsTab({ a, canEdit, dirty, busy, ai, onRun, onChoos
         {dirty && <Alert severity="info">Save your changes first, then match.</Alert>}
         {r && a.result_stale && <Alert severity="warning">The lot changed since this match. Match again before relying on it.</Alert>}
         {!r ? <Muted>No match yet.</Muted> : (
-          <Box sx={{ display: "grid", gap: 2 }}>
+          <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
             {a.summary && (
               <Box>
                 <Box sx={{ fontWeight: 700, color: "var(--heading)", mb: 0.5 }}>{a.summary.headline}</Box>
@@ -44,7 +44,7 @@ export default function DesignsTab({ a, canEdit, dirty, busy, ai, onRun, onChoos
             <TableScroll minWidth={820} label="Designs">
               <Box component="table" sx={tableSx}>
                 <thead>
-                  <tr><th>Design</th><th>Result</th><th style={R}>Indicative build</th><th style={R}>Earthworks</th><th style={R}>Coverage</th><th>Why</th><th /></tr>
+                  <tr><th style={{ minWidth: 170 }}>Design</th><th>Result</th><th style={R}>Indicative build</th><th style={R}>Earthworks</th><th style={R}>Coverage</th><th>Why</th><th /></tr>
                 </thead>
                 <tbody>
                   {r.results.map((d) => {
@@ -82,7 +82,7 @@ export default function DesignsTab({ a, canEdit, dirty, busy, ai, onRun, onChoos
 
       <SectionCard title="AI explanation" subtitle="An AI opinion on the trade-offs, from the numbers above only (no address, no client name). People decide.">
         {!ai?.ready ? <Muted>{ai?.reason ?? "AI is not connected."}</Muted> : (
-          <Box sx={{ display: "grid", gap: 2 }}>
+          <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
             <Row>
               <Box sx={{ minWidth: 300 }}>
                 <EstSelect id="l2h-consent" label="AI use agreed with the client" value={a.ai_consent_scope} disabled={!canEdit}

@@ -21,7 +21,7 @@ export default function JobRoundsCard({
       title="Quality Gate"
       subtitle="Client markup rounds for this job: change register, client approval, drafting and sign-off."
       actions={canStart && (
-        <AppButton variant="primary" size="small" component={Link} href={`/quality-gate/new?job=${encodeURIComponent(jobRef)}`}
+        <AppButton component={Link} href={`/quality-gate/new?job=${encodeURIComponent(jobRef)}`}
           startIcon={<Icon name="upload" size={16} />}>
           Start markup round
         </AppButton>

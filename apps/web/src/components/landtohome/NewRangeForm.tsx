@@ -20,7 +20,7 @@ export default function NewRangeForm() {
     if (out) router.push(`/land-to-home/ranges/${out.id}`);
   }
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
       {error && <Alert severity="error">{error}</Alert>}
       <Box sx={grid(260)}>
         <Field id="range-name" label="Range name" value={name} onChange={setName} maxLength={120} />

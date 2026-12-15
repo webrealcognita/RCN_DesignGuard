@@ -70,6 +70,7 @@ issue, rule/clause, design value, location on drawing and corrective action.
 - Change a rule's value/title/clause/etc. through rule versions (web: Rules → rule page), never by editing a validated library file; review actions send `expected_log` so stale pages get a 409.
 - Gate 2: new demo drawings need an entry in `samples/demo/expected.json`; the accuracy page must stay at zero false passes.
 - Keep functions small, typed where useful; no new heavy dependencies without a reason.
+- Web UI (`apps/web/src/components/ui`): page title + actions in `PageHeader` (it brings its own bottom margin: don't also put it in a grid gap), sections in `SectionCard`, KPI rows `sx={kpiGridSx(n)}` (2 a row on phones, balanced rows), wide tables in `TableScroll`, one-column stacks `gridTemplateColumns: "minmax(0, 1fr)"` (so a wide child cannot widen the page). Buttons: `AppButton`; one primary per view; a destructive button that opens a confirmation is `dangerSoft`, the confirming click `danger`. Plain GET forms style native fields with `nativeFieldSx`. No page may scroll sideways at 390px.
 
 ## Backlog (priority order)
 1. Auth (Microsoft Entra ID SSO), roles (drafter / reviewer / admin), audit log

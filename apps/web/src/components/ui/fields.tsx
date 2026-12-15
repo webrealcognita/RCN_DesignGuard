@@ -24,6 +24,31 @@ export const fieldSx = {
   "& .MuiSelect-select.MuiOutlinedInput-input": { pr: 5 },
 };
 
+const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7C80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
+
+/** The same field look on a plain <input> or <select>, for forms that work without JavaScript (GET search forms). */
+export const nativeFieldSx = {
+  height: 44,
+  width: "100%",
+  minWidth: 0,
+  px: 1.75,
+  borderRadius: "12px",
+  border: "1px solid var(--border)",
+  bgcolor: "var(--subtle)",
+  color: "var(--text)",
+  font: "inherit",
+  fontSize: 15,
+  outline: "none",
+  transition: "border-color .2s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease)",
+  "&:hover": { borderColor: "var(--border-strong)" },
+  "&:focus": { bgcolor: "var(--surface)", borderColor: "var(--teal)", boxShadow: "0 0 0 4px color-mix(in srgb, var(--teal) 14%, transparent)" },
+  "&::placeholder": { color: "var(--muted)", opacity: 0.7 },
+  "&:is(select)": {
+    appearance: "none", pr: 5, cursor: "pointer", textOverflow: "ellipsis",
+    backgroundImage: CHEVRON, backgroundRepeat: "no-repeat", backgroundPosition: "right 14px center", backgroundSize: "18px",
+  },
+} as const;
+
 /** Select whose chosen value wraps onto a second line instead of being cut off; one line keeps the 44px height. */
 export const wrapSelectSx = {
   ...fieldSx,

@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import { fieldSx, FormField, menuProps } from "@/components/ui/fields";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { dgCall } from "@/lib/dgGuides";
@@ -242,7 +242,7 @@ export default function SourcesRegister({
 
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-      <Box component="section" aria-label="Source totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
+      <Box component="section" aria-label="Source totals" sx={kpiGridSx(4)}>
         <KpiTile label="Sources" value={sources.length} />
         <KpiTile label="Current" value={current} hint="Rules citing these can stay validated" tone="PASS" />
         <KpiTile label="Superseded" value={sources.length - current} hint="Rules citing these are stale" tone="VERIFY" />
@@ -274,15 +274,15 @@ export default function SourcesRegister({
         {shown.length === 0 ? (
           <EmptyState icon="rules" title="No sources in this view" body="Try another status or jurisdiction." />
         ) : (
-          <TableScroll minWidth={{ xs: 0, sm: 860 }} label="Sources">
+          <TableScroll minWidth={{ xs: 0, sm: 980 }} label="Sources">
             <Box component="table" sx={tableSx}>
               <Box component="thead" sx={{ display: { xs: "none", sm: "table-header-group" } }}>
                 <tr>
-                  <th>Source · edition</th>
-                  <th>Issuer · dates</th>
+                  <Box component="th" sx={{ minWidth: 260 }}>Source · edition</Box>
+                  <Box component="th" sx={{ minWidth: 170 }}>Issuer · dates</Box>
                   <th>Last checked</th>
                   <th style={{ width: 1 }}>Status</th>
-                  {(canEdit || canValidate) && <th style={{ width: 1 }}>Actions</th>}
+                  {(canEdit || canValidate) && <Box component="th" sx={{ width: 1, minWidth: 250 }}>Actions</Box>}
                 </tr>
               </Box>
               <tbody>

@@ -30,7 +30,7 @@ export default function RulePacksCard({ packs }: { packs: RulePack[] | null }) {
             <tbody>
               {packs.map((p) => (
                 <tr key={p.file}>
-                  <td><Box component="code" sx={{ fontSize: 13, overflowWrap: "anywhere" }}>{p.file}</Box></td>
+                  <td><Box component="code" sx={{ fontSize: 13, overflowWrap: "break-word" }}>{p.file}</Box></td>
                   <td>{p.client ?? "—"}</td>
                   <td>{p.region ?? "—"}</td>
                   <td>{p.version ?? "None"}</td>

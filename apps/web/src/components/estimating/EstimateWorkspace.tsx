@@ -11,7 +11,7 @@ import RatesTab from "@/components/estimating/RatesTab";
 import { Count, TabBar, useEstCall } from "@/components/estimating/shared";
 import SuggestionsTab from "@/components/estimating/SuggestionsTab";
 import VariationsTab from "@/components/estimating/VariationsTab";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import { money, moneyDelta, stateText } from "@/lib/estFormat";
 import type { EstAiStatus, EstimateDetail, EstMetaInfo, RateLibrary } from "@/lib/estTypes";
 
@@ -73,7 +73,7 @@ export default function EstimateWorkspace({
 
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-      <Box component="section" aria-label="Totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))" }}>
+      <Box component="section" aria-label="Totals" sx={kpiGridSx(r.delta !== null ? 4 : 3)}>
         <KpiTile label="Direct cost" value={money(r.direct)} hint={`${r.rows.length} BOQ lines`} />
         <KpiTile label="Total incl. tax" value={money(r.total)} hint={r.total === null ? "Set margin and tax on Details" : `Sell ex tax ${money(r.sell)}`} />
         {r.delta !== null && <KpiTile label="Change from master" value={moneyDelta(r.delta)} hint={`Master direct ${money(r.baseCost)}`} />}

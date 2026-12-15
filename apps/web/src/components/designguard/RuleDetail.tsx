@@ -47,9 +47,9 @@ type Run = ReturnType<typeof useGuideAction>["run"];
 
 function Fact({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <Box sx={{ minWidth: 0, ...(wide ? { gridColumn: "1 / -1" } : {}) }}>
+    <Box sx={{ minWidth: 0, display: "grid", gap: 0.5, alignContent: "start", ...(wide ? { gridColumn: "1 / -1" } : {}) }}>
       <Box sx={{ fontSize: 12, fontWeight: 650, letterSpacing: ".04em", color: "var(--muted)" }}>{label.toUpperCase()}</Box>
-      <Box sx={{ fontSize: 14.5, overflowWrap: "anywhere", color: "var(--text)" }}>{children}</Box>
+      <Box sx={{ fontSize: 14.5, lineHeight: 1.5, overflowWrap: "anywhere", color: "var(--text)" }}>{children}</Box>
     </Box>
   );
 }
@@ -80,7 +80,8 @@ function Header({ detail, today, meta }: { detail: DgRuleDetail; today: string; 
           <Alert severity="warning">This rule is treated as a draft until it is re-verified. {rule.stale_reason}</Alert>
         )}
         {rule.archived && <Alert severity="info">This rule is archived. It is no longer applied to jobs; its history is kept.</Alert>}
-        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
+        {/* Dense: short facts share a row instead of each sitting alone between full-width ones. */}
+        <Box sx={{ display: "grid", columnGap: 3, rowGap: 2.25, gridAutoFlow: "row dense", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))" }}>
           <Fact label="Library">{layerLabel(rule.layer)} · {rule.library}</Fact>
           <Fact label="Clause" wide>{rule.clause ?? "No clause"}</Fact>
           {rule.source && <Fact label="Citation" wide>{rule.source}</Fact>}

@@ -22,7 +22,7 @@ export default function PlanTab({ a, doc, edit, onBad, canEdit, dirty, busy, onC
   const off = !canEdit;
   const res = a.plan_result;
   return (
-    <Box sx={{ display: "grid", gap: 3 }}>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <SectionCard title="Floor plan" subtitle="The plan's outline as rectangles (house, garage, alfresco), in metres from the plan's front left corner.">
         <Box sx={grid()}>
           <Field id="plan-name" label="Plan name" value={p.name} disabled={off} maxLength={120} onChange={(v) => edit((d) => { d.plan.name = v; })} />
@@ -74,7 +74,7 @@ export default function PlanTab({ a, doc, edit, onBad, canEdit, dirty, busy, onC
         {dirty && <Alert severity="info">Save your changes first, then check.</Alert>}
         {res && a.plan_stale && <Alert severity="warning">The lot or plan changed since this check. Check again.</Alert>}
         {!res ? <Muted>Not checked yet.</Muted> : (
-          <Box sx={{ display: "grid", gap: 2 }}>
+          <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
             <Alert severity={res.outcome === "ACTION_REQUIRED" ? "error" : res.outcome === "REVIEW_REQUIRED" ? "warning" : "success"}>{res.outcome_text}</Alert>
             <TableScroll minWidth={760} label="Plan check">
               <Box component="table" sx={tableSx}>

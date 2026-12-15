@@ -7,7 +7,7 @@ import NextLink from "next/link";
 import { useMemo, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import { fieldSx, menuProps } from "@/components/ui/fields";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { formatStamp, libraryStatusNote, plural } from "@/lib/dgFormat";
@@ -149,7 +149,7 @@ export default function RuleLibrary({
   const selectSx = { ...fieldSx, height: 36, width: 180, fontSize: 14, borderRadius: "999px" };
   return (
     <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-      <Box component="section" aria-label="Rule totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
+      <Box component="section" aria-label="Rule totals" sx={kpiGridSx(4)}>
         <KpiTile label="Rules loaded" value={rules.length} />
         <KpiTile label="Validated" value={validated} hint="Can raise a FAIL" tone="PASS" />
         <KpiTile label="Draft · awaiting reviewer" value={rules.length - validated} hint="Can only raise REVIEW" tone="REVIEW" />

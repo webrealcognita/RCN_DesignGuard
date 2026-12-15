@@ -98,6 +98,8 @@ function JobTable({ jobs }: { jobs: JobRow[] }) {
   );
 }
 
+const SUBTITLE = "RDMS jobs. Open one to see its details, revisions and DesignGuard assessment.";
+
 export default async function JobsPage({ searchParams }: { searchParams: { q?: string | string[] } }) {
   const s = await requireSession("/jobs");
   if (!can(s, "jobs.view")) return <NoAccess permission="jobs.view" />;
@@ -107,8 +109,7 @@ export default async function JobsPage({ searchParams }: { searchParams: { q?: s
 
   return (
     <Box>
-      <PageHeader title="Jobs" subtitle="RDMS jobs. Open one to see its details, revisions and DesignGuard assessment." />
-      {can(s, "jobs.create") && <NewJobPanel />}
+      {can(s, "jobs.create") ? <NewJobPanel title="Jobs" subtitle={SUBTITLE} /> : <PageHeader title="Jobs" subtitle={SUBTITLE} />}
       <SectionCard
         title={q ? `Jobs matching “${q}”` : "All jobs"}
         subtitle={jobs.length === PAGE ? `Showing the first ${PAGE}. Refine the search to narrow the list.` : plural(jobs.length, "job")}
@@ -127,7 +128,7 @@ export default async function JobsPage({ searchParams }: { searchParams: { q?: s
             }
             sx={{ ...fieldSx, flex: "1 1 160px" }}
           />
-          <AppButton type="submit" variant="primary">Search</AppButton>
+          <AppButton type="submit">Search</AppButton>
           {q && <AppButton component={NextLink} href="/jobs">Clear</AppButton>}
         </Box>
         {jobs.length === 0 ? (

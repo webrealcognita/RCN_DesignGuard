@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import GradingLegend from "@/components/designguard/GradingLegend";
 import RecentAssessments from "@/components/designguard/RecentAssessments";
 import Icon from "@/components/ui/Icon";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { engineJson } from "@/lib/designguard";
@@ -78,7 +78,7 @@ export default async function DesignGuardPage() {
     <Box>
       {header}
       <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-        <Box component="section" aria-label="Totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
+        <Box component="section" aria-label="Totals" sx={kpiGridSx(5)}>
           <KpiTile label="Jobs assessed" value={t.assessed} hint={`${t.notAssessed} not assessed yet`} />
           <KpiTile label="FAIL" value={t.fail} hint="Breaches of validated rules" tone="FAIL" />
           <KpiTile label="VERIFY" value={t.verify} hint="Missing or conflicting evidence" tone="VERIFY" />
@@ -100,7 +100,14 @@ export default async function DesignGuardPage() {
                 <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 1.75 }}>
                   {data.activity.map((a, i) => (
                     <Box component="li" key={`${a.ts}-${i}`} sx={{ display: "grid", gap: 0.25, minWidth: 0 }}>
-                      <Box sx={{ fontSize: 13.5, lineHeight: 1.45, color: "var(--text)", overflowWrap: "anywhere" }}>
+                      {/* Two lines each, so the column stays level with its neighbours; the full entry shows on hover. */}
+                      <Box
+                        title={`${a.actor} ${a.text}`}
+                        sx={{
+                          fontSize: 13.5, lineHeight: 1.45, color: "var(--text)", overflowWrap: "anywhere",
+                          display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden",
+                        }}
+                      >
                         <Box component="span" sx={{ fontWeight: 700, color: "var(--heading)" }}>{a.actor}</Box> {a.text}
                       </Box>
                       <Box sx={{ fontSize: 12, color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>{formatStamp(a.ts)}</Box>

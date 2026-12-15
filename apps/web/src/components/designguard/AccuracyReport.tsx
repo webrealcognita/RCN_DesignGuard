@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { phoneOnly, smUpCell, tableSx } from "@/components/ui/TableScroll";
 import { formatStamp, gateBlockers, plural, type TagTone } from "@/lib/dgFormat";
@@ -210,7 +210,7 @@ export default function AccuracyReport({ runs: initial, latest, canRun = true }:
       ) : (
         <>
           <Banner run={shown} latest={shown.id === runs[0]?.id} />
-          <Box component="section" aria-label="Run totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
+          <Box component="section" aria-label="Run totals" sx={kpiGridSx(7)}>
             {tile("Checks", s.checks, undefined, plural(s.cases, "case"))}
             {tile("False passes", s.false_passes, s.false_passes > 0 ? "FAIL" : undefined, "Must be zero")}
             {tile("Missed", s.missed, s.missed > 0 ? "FAIL" : undefined, "Must be zero")}

@@ -5,7 +5,7 @@ import Box from "@mui/material/Box";
 import NextLink from "next/link";
 import { useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import { guideCells, guideLocks, guideNext, isDecided } from "@/lib/dgGuides";
 import type { DgGuide } from "@/lib/dgTypes";
 import NextStepBanner from "../NextStepBanner";
@@ -59,7 +59,7 @@ export default function GuideView({
         <EmptyState icon="alert" role="alert" title="No guide table found" body="DesignGuard reads tables whose columns are density codes (R20, R40), lot types with a code range (R40–R60) or a key rule. Re-export the guide with one of those layouts, or check it against the PDF directly." />
       ) : (
         <>
-          <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+          <Box sx={kpiGridSx(6)}>
             <KpiTile label="Matches R-Codes" value={count("match")} tone="PASS" />
             <KpiTile label="Differs" value={count("mismatch")} tone="FAIL" />
             <KpiTile label="Source needed" value={count("source_needed")} tone="VERIFY" />

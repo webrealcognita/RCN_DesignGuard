@@ -11,7 +11,7 @@ import RdmsSyncCard from "@/components/qualitygate/RdmsSyncCard";
 import AppButton from "@/components/ui/AppButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
-import KpiTile from "@/components/ui/KpiTile";
+import KpiTile, { kpiGridSx } from "@/components/ui/KpiTile";
 import SectionCard from "@/components/ui/SectionCard";
 import { requireSession } from "@/lib/auth/session";
 import { actingUser } from "@/lib/engine";
@@ -86,7 +86,7 @@ export default async function QualityGatePage() {
     <Box>
       {header}
       <Box sx={{ display: "grid", gap: 3, minWidth: 0 }}>
-        <Box component="section" aria-label="Totals" sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))" }}>
+        <Box component="section" aria-label="Totals" sx={kpiGridSx(5)}>
           <KpiTile label="Open rounds" value={metrics.active} hint={`${metrics.closed_30d} closed in the last 30 days`} />
           <KpiTile label="Awaiting client" value={metrics.awaiting_client} hint="Change lists out for approval" tone="VERIFY" />
           <KpiTile label="In drafting" value={metrics.drafting} hint="Approved and being drafted" />
