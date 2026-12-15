@@ -1,9 +1,11 @@
 /** Quality Gate upload limits (same as the engine): checked in the browser and again on the server. */
 export const QG_MAX_FILES = 12;
-export const QG_MAX_MB = 20;
+export const QG_MAX_MB = 100;
+export const QG_MAX_TOTAL_MB = 300;
+export const QG_MAX_PAGES = 300;
 export const QG_EXTENSIONS = [".pdf", ".png", ".jpg", ".jpeg", ".csv", ".xlsx"] as const;
 export const QG_ACCEPT = QG_EXTENSIONS.join(",");
-export const QG_LIMITS_TEXT = `PDF, PNG, JPG, CSV or XLSX · up to ${QG_MAX_FILES} files · ${QG_MAX_MB} MB each · PDFs up to 80 pages`;
+export const QG_LIMITS_TEXT = `PDF, PNG, JPG, CSV or XLSX · up to ${QG_MAX_FILES} files · ${QG_MAX_MB} MB each, ${QG_MAX_TOTAL_MB} MB together · PDFs up to ${QG_MAX_PAGES} pages`;
 
 type FileLike = { name: string; size: number };
 
@@ -27,6 +29,8 @@ export function checkUploads(files: FileLike[]): string | null {
     if (seen.has(key)) return `Two files are named ${f.name}. Rename one so every file name is different.`;
     seen.add(key);
   }
+  const total = files.reduce((n, f) => n + f.size, 0);
+  if (total > QG_MAX_TOTAL_MB * 1024 * 1024) return `The files are larger than ${QG_MAX_TOTAL_MB} MB together. Upload them in two goes.`;
   return null;
 }
 

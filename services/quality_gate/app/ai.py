@@ -90,10 +90,24 @@ def _latest(conn, rid: str, kind: str) -> dict | None:
                        .order_by(RU.c.started_at.desc()).limit(1)).mappings().first()
     if row is None:
         return None
-    return {"id": row["id"], "kind": row["kind"], "status": row["status"], "total": row["total"],
-            "done": row["done"], "provider": row["provider"], "model": row["model"], "error": row["error"],
-            "started_by": row["started_by"], "started_at": rounds._iso(row["started_at"]),
-            "finished_at": rounds._iso(row["finished_at"])}
+    out = {"id": row["id"], "kind": row["kind"], "status": row["status"], "total": row["total"],
+           "done": row["done"], "provider": row["provider"], "model": row["model"], "error": row["error"],
+           "started_by": row["started_by"], "started_at": rounds._iso(row["started_at"]),
+           "finished_at": rounds._iso(row["finished_at"])}
+    if kind == READ:
+        out["not_read"] = _not_read(_read_steps(conn, rid)[row["total"]:])
+    return out
+
+
+def _not_read(steps: list[tuple[dict, int]]) -> list[dict]:
+    """Pages past the run's page limit, one range per file: [{file, first, last}]."""
+    out: list[dict] = []
+    for doc, page in steps:
+        if out and out[-1]["file"] == doc["filename"] and out[-1]["last"] == page - 1:
+            out[-1]["last"] = page
+        else:
+            out.append({"file": doc["filename"], "first": page, "last": page})
+    return out
 
 
 def _confidence(value: str | None) -> float | None:
@@ -121,9 +135,8 @@ def _pages(doc: dict) -> int:
 
 
 def _read_steps(conn, rid: str) -> list[tuple[dict, int]]:
-    """(original doc, page): upload order, then page order, at most QG_AI_MAX_PAGES."""
-    steps = [(d, p) for d in rounds._docs(conn, rid, "ORIGINAL") for p in range(1, _pages(d) + 1)]
-    return steps[:config.ai_max_pages()]
+    """Every (original doc, page) AI could read: upload order, then page order. A run takes the first `total`."""
+    return [(d, p) for d in rounds._docs(conn, rid, "ORIGINAL") for p in range(1, _pages(d) + 1)]
 
 
 def _change_checks(conn, rid: str) -> list[dict]:
@@ -133,7 +146,8 @@ def _change_checks(conn, rid: str) -> list[dict]:
 
 def start_read(conn, user: dict | None, rnd: dict, auto: bool) -> str | None:
     """Read the original pages with AI, replacing the undecided suggestions. Returns the run id."""
-    return _start(conn, user, rnd, READ, len(_read_steps(conn, rnd["id"])), auto)
+    limit = config.ai_max_pages(ai_client.status().get("location"))
+    return _start(conn, user, rnd, READ, min(len(_read_steps(conn, rnd["id"])), limit), auto)
 
 
 def start_check(conn, user: dict | None, rnd: dict, auto: bool) -> str | None:
@@ -312,7 +326,7 @@ def _execute(run_id: str) -> None:
 def _work(conn, run: dict, rnd: dict) -> list:
     """The run's steps; each is called with (gateway, actor) and returns its write(conn)."""
     if run["kind"] == READ:
-        return _read_work(conn, run["id"], rnd)
+        return _read_work(conn, run, rnd)
     if run["kind"] == CHECK:
         return _check_work(conn, rnd)
     from . import ai_notes
@@ -366,8 +380,9 @@ def _bytes(doc: dict) -> bytes:
 
 # Read steps: one original page each, written as PENDING suggestions.
 
-def _read_work(conn, run_id: str, rnd: dict) -> list:
-    return [partial(_read_page, run_id, rnd, doc, page) for doc, page in _read_steps(conn, rnd["id"])]
+def _read_work(conn, run: dict, rnd: dict) -> list:
+    steps = _read_steps(conn, rnd["id"])[:run["total"]]
+    return [partial(_read_page, run["id"], rnd, doc, page) for doc, page in steps]
 
 
 def _read_page(run_id: str, rnd: dict, doc: dict, page: int, gw, actor: dict):

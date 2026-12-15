@@ -10,7 +10,9 @@ test("valid set passes", () => {
 test("count, size, type and duplicate names are refused with a sentence", () => {
   expect(checkUploads([])).toMatch(/at least one/);
   expect(checkUploads(Array.from({ length: 13 }, (_, i) => f(`${i}.pdf`)))).toMatch(/at most 12/);
-  expect(checkUploads([f("big.pdf", 21)])).toMatch(/larger than 20 MB/);
+  expect(checkUploads([f("full_set.pdf", 100)])).toBeNull();
+  expect(checkUploads([f("big.pdf", 101)])).toMatch(/larger than 100 MB/);
+  expect(checkUploads([f("a.pdf", 100), f("b.pdf", 100), f("c.pdf", 100), f("d.pdf", 1)])).toMatch(/larger than 300 MB together/);
   expect(checkUploads([f("tool.exe")])).toMatch(/only PDF/);
   expect(checkUploads([f("noext")])).toMatch(/only PDF/);
   expect(checkUploads([f("A.pdf"), f("a.pdf")])).toMatch(/Two files are named a\.pdf/);

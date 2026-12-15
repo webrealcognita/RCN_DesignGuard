@@ -6,13 +6,13 @@ import { engineErr, err } from "@/lib/dgRoute";
 import { actingUser } from "@/lib/engine";
 import { can } from "@/lib/permissions";
 import { getRound, jsonBody, qgJson } from "@/lib/qg";
-import { checkUploads, QG_MAX_FILES, QG_MAX_MB } from "@/lib/qgFiles";
+import { checkUploads, QG_MAX_TOTAL_MB } from "@/lib/qgFiles";
 import type { RoundDetail } from "@/lib/qgTypes";
 import { discardUploads, formFiles, storeUploads, type StoredUpload } from "@/lib/qgUpload";
 
 export const dynamic = "force-dynamic";
 
-const MAX_BODY = QG_MAX_FILES * QG_MAX_MB * 1024 * 1024 + 1024 * 1024;
+const MAX_BODY = QG_MAX_TOTAL_MB * 1024 * 1024 + 1024 * 1024;
 
 /** Revised drawings for a round in drafting: stored on the job, then registered with the engine (it supersedes the last set). */
 export async function POST(req: Request, { params }: { params: { id: string } }) {

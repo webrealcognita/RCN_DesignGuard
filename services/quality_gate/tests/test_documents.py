@@ -39,15 +39,16 @@ def test_empty_file_rejected():
         documents.validate(b"", "plan.pdf")
 
 
-def test_21mb_file_rejected():
-    with pytest.raises(ValueError, match="larger than 20 MB"):
-        documents.validate(b"%PDF-" + b"0" * (21 * 1024 * 1024), "big.pdf")
+def test_101mb_file_rejected():
+    with pytest.raises(ValueError, match="larger than 100 MB"):
+        documents.validate(b"%PDF-" + b"0" * (101 * 1024 * 1024), "big.pdf")
 
 
-def test_81_page_pdf_rejected():
-    assert documents.validate(blank_pdf(80), "eighty.pdf")["pages"] == 80
-    with pytest.raises(ValueError, match="80 pages"):
-        documents.validate(blank_pdf(81), "long.pdf")
+def test_301_page_pdf_rejected():
+    """A full drawing set (about 250 pages) fits; the limit is 300 pages."""
+    assert documents.validate(blank_pdf(300), "full_set.pdf")["pages"] == 300
+    with pytest.raises(ValueError, match="300 pages"):
+        documents.validate(blank_pdf(301), "long.pdf")
 
 
 def test_encrypted_pdf_rejected():

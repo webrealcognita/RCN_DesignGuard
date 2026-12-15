@@ -49,7 +49,7 @@ def test_create_rejects_bad_email(platform, store_file):
 
 
 def test_create_rejects_bad_file_and_saves_nothing(platform, store_file):
-    files = [("ok.pdf", make_pdf([MARKUP])), ("long.pdf", blank_pdf(81))]
+    files = [("ok.pdf", make_pdf([MARKUP])), ("long.pdf", blank_pdf(301))]
     r = platform.post("/api/rounds", json=round_body(store_file, files=files))
     assert r.status_code == 422 and r.json()["detail"].startswith("long.pdf:")
     assert platform.get("/api/rounds").json() == []

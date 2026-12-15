@@ -38,6 +38,8 @@ export type AiRun = {
   started_by: string;
   started_at: string;
   finished_at: string | null;
+  /** READ_REDLINES only: markup pages past the run's page limit, one range per file. */
+  not_read?: { file: string; first: number; last: number }[];
 };
 
 export type AiSuggestion = {

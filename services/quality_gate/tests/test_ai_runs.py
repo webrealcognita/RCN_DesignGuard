@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import sqlalchemy as sa
 
 from app import ai, ai_client, ai_worker, db
-from qg_fixtures import JOB, create_round, make_pdf, sample
+from qg_fixtures import JOB, blank_pdf, create_round, make_pdf, sample
 
 ORIGINAL = sample("original_markup_DEMO.pdf")
 REVISED = sample("revised_DEMO.pdf")
@@ -101,6 +101,7 @@ def test_scan_starts_read_when_allowed(platform, store_file, fake_gateway):
     assert run["kind"] == "READ_REDLINES" and run["status"] == "DONE"
     assert run["total"] == run["done"] == 2 and run["finished_at"] and run["error"] is None
     assert run["started_by"] == "Riley Reviewer (training)" and ai_block["runs"]["check"] is None
+    assert run["not_read"] == []
     pending = _pending(rnd)
     assert len(pending) == 2 * 2
     assert [(s["source_file"], s["page"]) for s in pending] == [("markup_a.pdf", 1)] * 2 + [("markup_b.pdf", 1)] * 2
@@ -119,7 +120,25 @@ def test_scan_starts_read_when_allowed(platform, store_file, fake_gateway):
 def test_read_stops_at_max_pages(platform, store_file, fake_gateway, monkeypatch):
     monkeypatch.setenv("QG_AI_MAX_PAGES", "1")
     rnd = _scanned(platform, store_file, files=TWO)
-    assert rnd["ai"]["runs"]["read"]["total"] == 1 and len(fake_gateway.calls) == 1
+    run = rnd["ai"]["runs"]["read"]
+    assert run["total"] == 1 and len(fake_gateway.calls) == 1
+    assert run["not_read"] == [{"file": "markup_b.pdf", "first": 1, "last": 1}]
+
+
+def test_local_model_reads_12_pages_and_names_the_rest(platform, store_file, fake_gateway):
+    """The local model is slow: it reads the first 12 pages, and the round says which pages it did not read."""
+    rnd = _scanned(platform, store_file, files=[("full_set.pdf", blank_pdf(14)), ("extra.pdf", blank_pdf(2))])
+    run = rnd["ai"]["runs"]["read"]
+    assert run["total"] == run["done"] == 12 and len(fake_gateway.calls) == 12
+    assert run["not_read"] == [{"file": "full_set.pdf", "first": 13, "last": 14},
+                               {"file": "extra.pdf", "first": 1, "last": 2}]
+
+
+def test_claude_reads_every_page_of_a_full_set(platform, store_file, fake_gateway):
+    fake_gateway.location = "EXTERNAL"
+    rnd = _scanned(platform, store_file, files=[("full_set.pdf", blank_pdf(14))], scope="EXTERNAL")
+    run = rnd["ai"]["runs"]["read"]
+    assert run["total"] == run["done"] == 14 and run["not_read"] == []
 
 
 def test_scan_no_read_without_consent(platform, store_file, fake_gateway):

@@ -17,8 +17,9 @@ from pypdf import PdfReader
 
 from .config import RULE_PACKS_DIR
 
-MAX_FILE_BYTES = 20 * 1024 * 1024
-MAX_PDF_PAGES = 80
+MAX_FILE_MB = 100   # a full drawing set (about 250 sheets) fits; same limits in apps/web/src/lib/qgFiles.ts
+MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024
+MAX_PDF_PAGES = 300
 MAX_SHEET_ROWS = 10000
 MAX_SHEET_COLS = 100
 ALLOWED = (".pdf", ".png", ".jpg", ".jpeg", ".csv", ".xlsx")
@@ -31,7 +32,7 @@ def validate(data: bytes, filename: str) -> dict:
     if not data:
         raise ValueError("The file is empty.")
     if len(data) > MAX_FILE_BYTES:
-        raise ValueError("The file is larger than 20 MB.")
+        raise ValueError(f"The file is larger than {MAX_FILE_MB} MB.")
     ext = Path(filename).suffix.lower()
     if ext not in ALLOWED:
         raise ValueError("Only PDF, PNG, JPG, CSV and XLSX files are accepted.")

@@ -67,6 +67,15 @@ export function checkProgress(run: AiRun, checks: Pick<QgCheck, "id" | "kind">[]
 
 export const isRunning = (run: AiRun | null | undefined): boolean => run?.status === "RUNNING";
 
+/** Markup pages a read run leaves out (its page limit), as one sentence asking a person to check them; null when none. */
+export function notReadText(run: AiRun | null | undefined): string | null {
+  const gaps = run?.kind === "READ_REDLINES" ? run.not_read ?? [] : [];
+  if (!run || gaps.length === 0) return null;
+  const part = (g: { file: string; first: number; last: number }) =>
+    g.first === g.last ? `${g.file} page ${g.first}` : `${g.file} pages ${g.first}–${g.last}`;
+  return `AI reads at most ${run.total} pages a run and did not read ${gaps.map(part).join(" and ")}. Check those sheets yourself.`;
+}
+
 /** The run's own reason, shortened for one line: no trailing full stop, at most 200 characters. */
 function shortReason(error: string | null): string {
   const why = (error ?? "").replace(/\s+/g, " ").trim().replace(/[\s.]+$/, "");
