@@ -3,7 +3,7 @@
  * under which action key and label, and which also publish a job event for RDMS.
  * Routine edits (task fields, timers) are not listed: the engines keep their own detailed history.
  */
-export type ModuleName = "designguard" | "quality_gate" | "estimating" | "intelligence";
+export type ModuleName = "designguard" | "quality_gate" | "estimating" | "intelligence" | "land_to_home";
 export type ModuleAction = { action: string; label: string; event: boolean };
 
 type Entry = [method: string, path: string, action: string, label: string, event?: true];
@@ -91,15 +91,40 @@ const EST: Entry[] = [
 /** AI Intelligence Engine paths relative to `/api/intelligence/`. */
 const INTEL: Entry[] = [["POST", "sync", "intel.sync", "Refreshed the AI Intelligence Engine from the modules"]];
 
+/** Land-to-Home paths relative to `/api/land-to-home/` (the proxy, plus the concept-estimate and job routes). */
+const A = `assessments/${S}`;
+const L2H: Entry[] = [
+  ["POST", "assessments", "l2h.create", "Started a lot assessment"],
+  ["DELETE", A, "l2h.delete", "Deleted a lot assessment"],
+  ["POST", `${A}/run`, "l2h.match", "Matched designs to a lot"],
+  ["POST", `${A}/plan-review`, "l2h.plan", "Reviewed a floor plan against a lot"],
+  ["POST", `${A}/choose`, "l2h.choose", "Chose a design for a lot", true],
+  ["POST", `${A}/limits/designguard`, "l2h.limits", "Took a lot's limits from DesignGuard"],
+  ["POST", `${A}/rates/from-library`, "l2h.rates", "Took earthworks rates from an AI Estimating rate library"],
+  ["PUT", `${A}/consent`, "l2h.consent", "Set AI consent for a lot assessment"],
+  ["POST", `${A}/ai/explain`, "l2h.ai.request", "Asked the AI to explain a design match"],
+  ["GET", `${A}/report\\.pdf`, "l2h.report", "Exported a preliminary feasibility report", true],
+  ["POST", `${A}/rapid`, "l2h.rapid", "Started a concept estimate from a lot assessment", true],
+  ["POST", `${A}/job`, "l2h.job", "Created a job from a lot assessment", true],
+  ["PUT", `${A}/job`, "l2h.job.link", "Linked a lot assessment to a job", true],
+  ["POST", "catalogues", "l2h.range.create", "Started a product range"],
+  ["POST", `catalogues/${S}/review`, "l2h.range.review", "Reviewed a product range"],
+  ["DELETE", `catalogues/${S}`, "l2h.range.delete", "Deleted a product range"],
+  ["POST", "batch", "l2h.batch", "Ran an estate batch assessment"],
+];
+
 const compile = (list: Entry[]) => list.map(([method, path, action, label, event]) => ({
   method, re: new RegExp(`^${path}$`), a: { action, label, event: !!event },
 }));
-const TABLES = { dgJob: compile(DG_JOB), dgGlobal: compile(DG_GLOBAL), qg: compile(QG), est: compile(EST), intel: compile(INTEL) };
+const TABLES = {
+  dgJob: compile(DG_JOB), dgGlobal: compile(DG_GLOBAL), qg: compile(QG), est: compile(EST), intel: compile(INTEL),
+  l2h: compile(L2H),
+};
 export type ActionTable = keyof typeof TABLES;
 
 /** Labels for the activity feed, keyed by action. */
 export const MODULE_LABELS: Record<string, string> = Object.fromEntries(
-  [...DG_JOB, ...DG_GLOBAL, ...QG, ...EST, ...INTEL].map(([, , action, label]) => [action, label]),
+  [...DG_JOB, ...DG_GLOBAL, ...QG, ...EST, ...INTEL, ...L2H].map(([, , action, label]) => [action, label]),
 );
 MODULE_LABELS["designguard.check"] = "Ran a DesignGuard check";
 

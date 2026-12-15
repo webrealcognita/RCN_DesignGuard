@@ -98,7 +98,7 @@ def start_background() -> None:
 # Who may see which entries: the permission that opens them in their own module.
 SEES = {("designguard", "RULE"): "designguard.library.view", ("designguard", "SOURCE"): "designguard.library.view",
         ("designguard", "GUIDE"): "designguard.view", ("quality_gate", "KNOWLEDGE"): "qg.view",
-        ("estimating", "RATE_LIBRARY"): "est.view"}
+        ("estimating", "RATE_LIBRARY"): "est.view", ("land_to_home", "PRODUCT_RANGE"): "l2h.view"}
 
 
 def visible(permissions: list[str] | None) -> list[tuple[str, str]] | None:

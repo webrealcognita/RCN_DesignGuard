@@ -153,3 +153,24 @@ def quantity_prompt(filename: str, page: int, fields: list[dict]) -> str:
         "A count must be a whole number. Leave out anything missing, unclear, conflicting or duplicated and say so "
         f"in notes. This image is page {page} of {filename}. Allowed fields: {allowed}"
     )
+
+
+L2H_PROMPT_VERSION = "rcn-l2h-ai-1.0"
+FEASIBILITY_SCHEMA = _obj({
+    "summary": _S, "best_reference": {"type": "integer"}, "trade_offs": {"type": "array", "items": _S},
+    "missing_evidence": {"type": "array", "items": _S}, "next_steps": {"type": "array", "items": _S}})
+
+
+def feasibility_prompt(data: dict) -> str:
+    """Adapted from the Land-to-Home V4 prototype's analyst instruction (server.py)."""
+    return (
+        "You are an RCN residential feasibility analyst explaining a deterministic design-matching result to a "
+        "builder's sales, estimating and product teams. Use only the supplied calculations: do not invent planning "
+        "rules, approve anything, alter a status or ranking, or claim a cost quote; costs are indicative. Treat "
+        "earthworks as provisional, distinguish formation level from finished floor level, and never certify "
+        "retaining walls or earthworks engineering. best_reference is the reference of the design you would look at "
+        "first among those whose status is not NOT_SUITABLE (0 when none fits). Give trade-offs between the fitting "
+        "designs, why the others were excluded, the missing evidence, and next steps for a human reviewer. If "
+        "limits_confirmed is false, say the limits are not yet confirmed. Plain language, under 300 words in "
+        "summary. Never use the word 'compliant'. DATA: " + json.dumps(data)
+    )

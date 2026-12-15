@@ -77,6 +77,11 @@ def plan_tasks(body: jobs.PlanRequest, request: Request):
     return _job(jobs.plan_tasks, body, request)
 
 
+@app.post("/api/jobs/explain-feasibility")
+def explain_feasibility(body: jobs.FeasibilityRequest, request: Request):
+    return _job(jobs.explain_feasibility, body, request)
+
+
 @app.post("/api/jobs/handover")
 def handover(body: jobs.HandoverRequest, request: Request):
     return _job(jobs.handover, body, request)

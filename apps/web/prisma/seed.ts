@@ -31,29 +31,32 @@ const ROLES: { key: string; name: string; permissions: Permission[] }[] = [
   {
     key: "drafter",
     name: "Drafter",
-    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.draft", "intel.view"],
+    permissions: ["jobs.view", "jobs.create", "designguard.view", "designguard.assess", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.draft", "intel.view",
+      "l2h.view", "l2h.edit"],
   },
-  { key: "estimator", name: "Estimator", permissions: ["jobs.view", "designguard.view", "est.view", "est.edit", "est.review", "qg.view", "intel.view"] },
+  { key: "estimator", name: "Estimator", permissions: ["jobs.view", "designguard.view", "est.view", "est.edit", "est.review", "qg.view", "intel.view", "l2h.view", "l2h.edit"] },
   {
     key: "drafting-team",
     name: "Drafting Team",
-    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view", "qg.draft", "intel.view"],
+    permissions: ["jobs.view", "designguard.view", "designguard.assess", "qg.view", "qg.draft", "intel.view", "l2h.view"],
   },
   {
     key: "design-manager",
     name: "Design Manager",
     permissions: ["jobs.view", "jobs.create", "audit.view", "designguard.view", "designguard.assess",
       "designguard.guide.verify", "designguard.library.view", "designguard.rules.edit", "qg.view", "qg.intake", "qg.lead",
-      "qg.kb.edit", "est.view", "intel.view", "intel.sync"],
+      "qg.kb.edit", "est.view", "intel.view", "intel.sync", "l2h.view", "l2h.edit", "l2h.review"],
   },
   {
     key: "qa-reviewer",
     name: "QA Reviewer",
     permissions: ["jobs.view", "audit.view", "designguard.view", "designguard.assess", "designguard.guide.verify",
       "designguard.guide.publish", "designguard.library.view", "designguard.accuracy.run", "designguard.rules.validate", "designguard.action.signoff", "qg.view", "qg.signoff",
-      "qg.accuracy.run", "qg.kb.edit", "qg.kb.review", "intel.view", "intel.sync"],
+      "qg.accuracy.run", "qg.kb.edit", "qg.kb.review", "intel.view", "intel.sync", "l2h.view", "l2h.review"],
   },
   { key: "intake-coordinator", name: "Intake Coordinator", permissions: ["jobs.view", "qg.view", "qg.intake", "intel.view"] },
+  // Land-to-Home: matches the builder's designs to a buyer's lot and creates the job when the buyer goes ahead.
+  { key: "sales-consultant", name: "Sales Consultant", permissions: ["jobs.view", "jobs.create", "est.view", "intel.view", "l2h.view", "l2h.edit"] },
 ];
 
 const USERS = [
@@ -64,6 +67,7 @@ const USERS = [
   { email: "manager@rcn.test", name: "Morgan Manager (training)", role: "design-manager" },
   { email: "qa@rcn.test", name: "Quinn QA Reviewer (training)", role: "qa-reviewer" },
   { email: "intake@rcn.test", name: "Ivy Intake (training)", role: "intake-coordinator" },
+  { email: "sales@rcn.test", name: "Sam Sales (training)", role: "sales-consultant" },
 ];
 
 /** Demo jobs A1-0101-26 .. A1-0107-26; the drawings come from services/designguard/samples/demo (see scripts/demoLoad.ts). */

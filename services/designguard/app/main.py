@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import activity, annotate, identity, engine, extraction, filestore, gate, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, source_watch, sources, state_guide, storage
+from . import activity, annotate, identity, engine, limits, extraction, filestore, gate, guide_pdf, guide_sources, guides, issue, rcodes_ref, reporting, revisions, rule_fields, rule_versions, rules, service_auth, source_watch, sources, state_guide, storage
 from . import guide_report as guide_report_mod
 from .identity import actor, require, reviewer_name
 from .config import (BUILDING_CLASSES, BUILDING_TYPES, MAX_UPLOAD_MB, OVERLAYS, SAMPLES_DIR, STATES,
@@ -403,6 +403,34 @@ def demo(user=require("designguard.assess")):
 
 
 # ------------------------------------------------------------------ rule library and rule review
+class LimitsIn(BaseModel):
+    """A lot before any drawing exists (Land-to-Home): where it is and its size."""
+    state: str
+    council: str = Field("", pattern=SLUG, max_length=80)
+    estate: str = Field("", pattern=SLUG, max_length=80)
+    client: str = Field("", pattern=SLUG, max_length=80)
+    zone: str = Field("", max_length=20)
+    density_code: str = Field("", pattern=r"^(R-MD\d+|R\d+(\.\d)?)?$", max_length=10)
+    overlays: list[str] = Field(default_factory=list, max_length=20)
+    building_type: str = Field("", max_length=40)
+    building_class: str = Field("", max_length=10)
+    site_area_m2: Optional[float] = Field(None, gt=0, le=1_000_000)
+    frontage_m: Optional[float] = Field(None, gt=0, le=10_000)
+
+    @field_validator("state")
+    @classmethod
+    def _state(cls, v):
+        if v not in STATES:
+            raise ValueError(f"state must be one of {', '.join(STATES)}")
+        return v
+
+
+@app.post("/api/limits")
+def lot_limits(body: LimitsIn, user=require("designguard.view")):
+    """Setback, height, storeys, coverage and permeability limits for a lot from the applicable rules."""
+    return limits.limits_for(body.model_dump())
+
+
 @app.get("/api/rules")
 def all_rules(user=require("designguard.library.view")):
     return [{k: r.get(k) for k in RULE_LIST_FIELDS} for r in rules.load_all()]

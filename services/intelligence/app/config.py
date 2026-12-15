@@ -10,6 +10,7 @@ MODULE_URL_KEYS = {
     "designguard": "INTEL_DESIGNGUARD_URL",
     "quality_gate": "INTEL_QUALITY_GATE_URL",
     "estimating": "INTEL_ESTIMATING_URL",
+    "land_to_home": "INTEL_LAND_TO_HOME_URL",
 }
 
 

@@ -1,0 +1,14 @@
+# RCN Land-to-Home V3 — Volume builder workspace
+
+Open the standalone HTML in a desktop browser (download first). The separate developer package can be run via `python3 server.py`, then http://127.0.0.1:8765. Maps require internet and approved provider access. Optional AI review requires the local server, OPENAI_API_KEY and RCN_AI_MODEL, and user consent. See V2_README.md for calculation details and limitations.
+
+## Workflow
+1. Begin in a blank project. For training only, select Training example. All demo products and prices are fictional. For real assessments, import or edit your builder catalogue in Product library and explicitly confirm it. Catalogue confirmation is reset after changes.
+2. Enter lot address, dimensions, state, street orientation, land and buyer requirements. Storey preference filters products. A zero budget/land price means unspecified.
+3. Enter applicable planning limits, sources and known exclusion zones. Confirm what is known; a lack of reported constraints is not proof of compliance.
+4. Select terrain source. Upload a rectangular elevation CSV or enter a coarse four-corner approximation with source information. Without terrain use generic fall allowance. Four-corner levels are interpolated, not survey-grade. Supply costs and assumptions; illustrative default rates must be reviewed. Expand GIS layers or advanced rates as needed. Maps do not automatically populate boundaries or elevations.
+5. Find suitable homes. Rank by overall suitability, build cost or earthworks/slope allowance; retaining review candidates remain lower priority. View selected product, site cost, budget variance, envelope, earthworks and wall schedule. Every output is preliminary. Printed report, CSV shortlist and technical handoff JSON are available. Handoff acknowledgment is not an approval. Editing assessment data invalidates previous outputs until recalculated. Save/open project JSON for manual handoff, including catalogue and input data; no cloud storage is implemented.
+6. Batch estate assessment accepts complete lot JSON records; each real lot needs its own full constraints, cost inputs, obstacles and terrain mode. The prototype's batch tool does not verify title or planning data automatically.
+
+## Validation
+37 existing numerical assertions passed (16 engine, 21 terrain). Chromium offline smoke test loaded blank mode, ran training example, checked shortlist summary, changed a lot input and checked stale export disabled, reset to blank mode. Live maps and AI calls not tested. Real builder workflows, mobile/iPad usability, saved-project imports and estate-scale performance need further acceptance testing. Do not use outputs as fixed-price quotes or approvals. UI sections are not access-controlled roles. Central catalogue/rates, address and parcel lookup, automatic elevation extraction, RDMS/CRM integration, SSO and approval routing remain future production work.

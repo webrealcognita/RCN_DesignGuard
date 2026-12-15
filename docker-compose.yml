@@ -119,6 +119,7 @@ services:
       INTEL_DESIGNGUARD_URL: http://designguard:8765
       INTEL_QUALITY_GATE_URL: http://quality_gate:8770
       INTEL_ESTIMATING_URL: http://estimating:8790
+      INTEL_LAND_TO_HOME_URL: http://land_to_home:8800
     depends_on:
       db:
         condition: service_healthy
@@ -128,7 +129,30 @@ services:
         condition: service_started
       estimating:
         condition: service_started
+      land_to_home:
+        condition: service_started
     # No ports: reads the module engines with view permissions only; only the web service reaches it.
+
+  land_to_home:
+    build: ./services/land_to_home
+    environment:
+      L2H_HOST: 0.0.0.0
+      L2H_PORT: "8800"
+      L2H_SERVICE_TOKEN: ${ENGINE_SERVICE_TOKEN:?set ENGINE_SERVICE_TOKEN in .env}
+      L2H_DATABASE_URL: postgresql://rcn:${POSTGRES_PASSWORD}@db:5432/rcn
+      L2H_DESIGNGUARD_URL: http://designguard:8765
+      L2H_ESTIMATING_URL: http://estimating:8790
+      L2H_AI_GATEWAY_URL: http://ai_gateway:8780
+    depends_on:
+      db:
+        condition: service_healthy
+      designguard:
+        condition: service_started
+      estimating:
+        condition: service_started
+      ai_gateway:
+        condition: service_started
+    # No ports, no file store: limits come from DesignGuard, rates from AI Estimating; only the web service reaches it.
 
   web:
     build: ./apps/web
@@ -140,6 +164,7 @@ services:
       QUALITY_GATE_URL: http://quality_gate:8770
       ESTIMATING_URL: http://estimating:8790
       INTELLIGENCE_URL: http://intelligence:8795
+      LAND_TO_HOME_URL: http://land_to_home:8800
       # RDMS events feed (/api/events/*): off until set; 16+ characters, kept in .env / Secrets Manager
       EVENTS_API_TOKEN: ${EVENTS_API_TOKEN:-}
       JOB_REF_PREFIX: ${JOB_REF_PREFIX:-A1}
@@ -160,6 +185,8 @@ services:
       estimating:
         condition: service_started
       intelligence:
+        condition: service_started
+      land_to_home:
         condition: service_started
 
   # One-shot demo loader: `docker compose --profile demo run --rm demo` (seeds, then loads the DesignGuard demo jobs).

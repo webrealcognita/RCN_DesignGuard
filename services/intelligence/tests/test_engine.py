@@ -54,6 +54,14 @@ EST_LIBS = [
 ]
 
 
+L2H_RANGES = [
+    {"id": "c1", "name": "Acme range", "client": "Acme Homes", "training": False, "status": "REVIEWED", "version": 2,
+     "reviewed_by": "Pat Product", "designs": 12},
+    {"id": "c2", "name": "RCN demo range (fictional)", "client": "", "training": True, "status": "DRAFT", "version": 1,
+     "designs": 5},
+]
+
+
 def _fake_fetch(fail=()):
     def fetch(module):
         if module in fail:
@@ -64,6 +72,8 @@ def _fake_fetch(fail=()):
                     + [collect.guide_entry(g) for g in DG_GUIDES])
         if module == "quality_gate":
             return [collect.kb_entry(k) for k in QG_KB]
+        if module == "land_to_home":
+            return [collect.product_range_entry(c) for c in L2H_RANGES]
         return [collect.rate_library_entry(lib, TODAY) for lib in EST_LIBS]
     return fetch
 
@@ -185,3 +195,11 @@ def test_service_token_required(as_user):
     bare = TestClient(app.main.app)
     assert bare.get("/api/overview").status_code == 401
     assert bare.get("/api/health").status_code == 200
+
+
+def test_land_to_home_product_ranges(synced):
+    assert _status("land_to_home:product_range:c1") == "REVIEWED"
+    assert _status("land_to_home:product_range:c2") == "DRAFT", "fictional training range is never fact"
+    assert store.get("land_to_home:product_range:c1")["link"] == "/land-to-home/ranges/c1"
+    assert ("land_to_home", "PRODUCT_RANGE") in store.visible(["l2h.view"])
+    assert ("land_to_home", "PRODUCT_RANGE") not in store.visible(["est.view"])

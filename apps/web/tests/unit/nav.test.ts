@@ -5,7 +5,8 @@ import { PERMISSION_KEYS } from "@/lib/permissions";
 const labels = (g: NavGroup[]) => g.flatMap((x) => x.items.map((i) => i.label));
 test("menu shows only permitted modules", () => {
   expect(labels(navFor(["jobs.view"]))).toEqual(["Jobs"]);
-  expect(labels(navFor([...PERMISSION_KEYS]))).toEqual(["Jobs", "DesignGuard", "Quality Gate", "AI Estimating", "AI Rapid Estimate", "AI Intelligence Engine"]);
+  expect(labels(navFor([...PERMISSION_KEYS]))).toEqual(["Jobs", "DesignGuard", "Quality Gate", "AI Estimating", "AI Rapid Estimate", "AI Intelligence Engine", "Land-to-Home"]);
+  expect(labels(navFor(["jobs.view", "l2h.view"]))).toEqual(["Jobs", "Land-to-Home"]);
   expect(labels(navFor(["jobs.view", "est.view", "intel.view"]))).toEqual(["Jobs", "AI Estimating", "AI Rapid Estimate", "AI Intelligence Engine"]);
 });
 
