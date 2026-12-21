@@ -54,6 +54,11 @@ services:
       AI_PRICE_IN_PER_MTOK: ${AI_PRICE_IN_PER_MTOK:-0.10}
       AI_PRICE_OUT_PER_MTOK: ${AI_PRICE_OUT_PER_MTOK:-0.50}
       AWS_REGION: ${AWS_REGION:-}
+      # Claude on Bedrock (AI_CLAUDE_VIA=bedrock): an IAM user allowed bedrock-mantle:CreateInference only.
+      # Keys live in the root .env (never in the repo); empty = Bedrock unavailable.
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
     volumes:
       - files:/data/files:ro
       # The Quality Gate's synthetic test set (fictional) for the AI accuracy check, read-only.
