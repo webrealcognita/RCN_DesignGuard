@@ -56,3 +56,16 @@ test("estimator has no activity feed", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Activity/ })).toHaveCount(0);
   expect((await page.request.get("/api/activity")).status()).toBe(403);
 });
+
+test("a missing page gives a friendly message with a way home", async ({ page, request }) => {
+  await signInAs(page, "reviewer@rcn.test");
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "Page not found." })).toBeVisible();
+  await page.goto("/estimating/no-such-estimate");
+  await expect(page.getByRole("heading", { name: "Page not found." })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expect(page).not.toHaveURL(/no-such/);
+  // The image optimizer (unused, known security flaws in Next 14) stays off.
+  expect((await request.get("/_next/image?url=%2Fbrand%2Frealcognita-mark.png&w=64&q=75")).status()).toBe(404);
+});

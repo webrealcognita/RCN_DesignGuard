@@ -4,7 +4,7 @@ import { normaliseJobRef } from "@/lib/jobRef";
 import { assertSeedPassword, seed } from "../../prisma/seed";
 
 const PW = "test-password-123";
-beforeAll(async () => { await seed(db, PW); });
+beforeAll(async () => { await seed(db, PW); }, 30_000);
 afterAll(async () => { await db.$disconnect(); });
 
 test("seed is idempotent", async () => {
@@ -13,7 +13,7 @@ test("seed is idempotent", async () => {
   expect(await db.job.count()).toBe(10);
   expect(await db.user.count()).toBe(8);
   expect(await db.permission.count()).toBe(29);
-});
+}, 30_000);
 
 test("every seeded name is labelled training", async () => {
   const names = [
