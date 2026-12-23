@@ -1,4 +1,5 @@
 """PostgreSQL access for the engine: SQLAlchemy Core tables in schema `designguard`, migrated by Alembic."""
+import json
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -120,9 +121,31 @@ def _env_url() -> str:
     return url
 
 
+def _storable(v):
+    """PostgreSQL text and JSON cannot hold NUL characters or lone surrogates. Text read from a PDF with damaged fonts
+    or pasted into a form can contain them: NULs are dropped and lone surrogates become "?"."""
+    if isinstance(v, str):
+        return v if v.isascii() and "\x00" not in v else v.replace("\x00", "").encode("utf-8", "replace").decode("utf-8")
+    if isinstance(v, dict):
+        return {_storable(k): _storable(x) for k, x in v.items()}
+    if type(v) in (list, tuple):
+        return type(v)(_storable(x) for x in v)
+    return v
+
+
+def _create_engine(url: str) -> sa.Engine:
+    engine = sa.create_engine(normalise_url(url), pool_pre_ping=True, json_serializer=lambda o: json.dumps(_storable(o)))
+
+    @sa.event.listens_for(engine, "before_cursor_execute", retval=True)
+    def _clean(conn, cursor, statement, parameters, context, executemany):
+        return statement, _storable(parameters)
+
+    return engine
+
+
 @lru_cache(maxsize=None)
 def _engine_for(url: str) -> sa.Engine:
-    return sa.create_engine(normalise_url(url), pool_pre_ping=True)
+    return _create_engine(url)
 
 
 def get_engine() -> sa.Engine:
