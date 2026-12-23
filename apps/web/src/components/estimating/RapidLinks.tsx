@@ -23,7 +23,9 @@ export default function RapidLinks({ p, canEdit, canDesignGuard, label, onUse }:
   const [items, setItems] = useState<SuggestionItem[] | null>(null);
   const [used, setUsed] = useState<string[]>([]);
   const priced = p.results.map((r, i) => ({ r, i })).filter(({ r }) => !r.issues.length);
-  const [pick, setPick] = useState(String(priced[0]?.i ?? ""));
+  const [chosen, setPick] = useState("");
+  // Worked out on every save: an option can gain or lose its price while the page is open.
+  const pick = priced.some(({ i }) => String(i) === chosen) ? chosen : String(priced[0]?.i ?? "");
 
   if (!canEdit) return null;
   if (!p.job_ref) {

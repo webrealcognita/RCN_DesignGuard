@@ -87,7 +87,7 @@ export default function LotTab({ doc, edit, onBad, meta, ranges, rangeId, setRan
             </tbody>
           </Box>
         </TableScroll>
-        <Muted>A blank limit is not checked and says so. Only a validated DesignGuard rule can turn a breach into a fail; everything else needs a person to review it.</Muted>
+        <Muted>All four setbacks are needed to match designs. Any other blank limit is not checked and says so. Only a validated DesignGuard rule can turn a breach into a fail; everything else needs a person to review it.</Muted>
       </SectionCard>
 
       <SectionCard title="No-build zones" subtitle="Easements and other areas the house must keep out of, in metres from the front left corner.">

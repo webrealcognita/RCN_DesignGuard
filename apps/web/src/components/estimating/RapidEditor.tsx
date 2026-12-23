@@ -14,6 +14,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import TableScroll, { tableSx } from "@/components/ui/TableScroll";
 import { money, moneyDelta, parseNum, qty } from "@/lib/estFormat";
 import type { EstMetaInfo, RapidDetail, RapidDoc } from "@/lib/estTypes";
+import { rapidIssueText } from "@/lib/rapidIssues";
 
 const TEXT = ["client", "region", "currency", "rateSource", "rateDate", "marketSource"] as const;
 const NUMS = ["margin", "tax", "overhead", "contingency", "low", "high", "rateFactor", "target", "market"] as const;
@@ -131,7 +132,7 @@ export default function RapidEditor({ initial, info, canEdit, canDesignGuard }: 
                 <tr key={i}>
                   <td><Box component="button" type="button" onClick={() => setPick(i)} sx={{ all: "unset", cursor: "pointer", color: "var(--link)", fontWeight: i === pick ? 700 : 500 }}>{r.name}</Box></td>
                   {r.issues.length ? (
-                    <td colSpan={6} style={{ color: "var(--review)" }}>{r.issues.join(" ")}</td>
+                    <td colSpan={6} style={{ color: "var(--review)" }}>{rapidIssueText(r.issues)}</td>
                   ) : (
                     <>
                       <td style={{ textAlign: "right" }}>{money(r.cost)}</td>
