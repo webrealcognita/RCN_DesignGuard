@@ -172,6 +172,10 @@ def test_screening_blank_limit_is_not_checked_but_warned():
 def test_screening_needs_setbacks():
     with pytest.raises(InputError):
         run({"front": None})
+    # Everything missing is named at once, not one at a time.
+    with pytest.raises(InputError, match="lot width, street direction, front setback, rear setback"):
+        run({"width": None, "facing": "", "front": None, "rear": " "})
+    assert run({"front": 0, "left": 0})  # zero is a value, not a blank
 
 
 def test_no_word_compliant_anywhere():

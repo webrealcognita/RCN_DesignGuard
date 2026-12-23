@@ -39,6 +39,10 @@ def _m(v: float) -> str:
 def lot_inputs(lot: dict) -> tuple[dict, list[str]]:
     """The checked lot, and warnings for inputs left blank."""
     lo = dict(lot)
+    need = {"width": "lot width", "depth": "lot depth", "facing": "street direction"} | {k: f"{k} setback" for k in SETBACKS}
+    missing = [label for k, label in need.items() if lo.get(k) is None or not str(lo[k]).strip()]
+    if missing:
+        raise InputError("Enter these first: " + ", ".join(missing) + ".")
     for k in ("width", "depth"):
         lo[k] = num(lo.get(k), f"lot {k}", 0.01, 1e9)
     if lo.get("facing") not in BEARINGS:

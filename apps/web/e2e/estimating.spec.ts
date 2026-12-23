@@ -59,3 +59,27 @@ test("a concept option from a job starts the measured estimate's suggestions", a
   await expect(main.getByText("Concept estimate").first()).toBeVisible();
   await expect(main.getByText(/Concept estimate '.+' v\d+, option/).first()).toBeVisible();
 });
+
+test("an option priced on the page can be handed over without a reload", async ({ page }) => {
+  await signInAs(page, "estimator@rcn.test");
+  await page.goto("/rapid-estimate?job=A1-0001-26");
+  const main = page.getByRole("main");
+  await page.locator("#new-training").click();
+  await page.getByRole("option", { name: /Training example/ }).click();
+  await main.getByRole("button", { name: "Start concept estimate" }).click();
+  await expect(page).toHaveURL(/\/rapid-estimate\/[0-9a-f]{32}$/);
+
+  const kitchens = main.getByLabel(/: Kitchens$/);
+  await expect(kitchens.first()).toBeVisible();
+  const setAll = async (v: string) => {
+    for (const box of await kitchens.all()) await box.fill(v);
+    await main.getByRole("button", { name: "Save and recalculate" }).click();
+  };
+  await setAll("");
+  await expect(main.getByText("Not priced yet. Still to enter: 1 option input (Kitchens).").first()).toBeVisible();
+  await page.reload();
+  const start = main.getByRole("button", { name: "Start the measured estimate" });
+  await expect(main.getByText(/^Price an option first/)).toBeVisible();
+  await setAll("1");
+  await expect(start).toBeEnabled();
+});

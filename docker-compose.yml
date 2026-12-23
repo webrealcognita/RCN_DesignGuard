@@ -219,6 +219,7 @@ services:
       DESIGNGUARD_URL: http://designguard:8765
       QUALITY_GATE_URL: http://quality_gate:8770
       ESTIMATING_URL: http://estimating:8790
+      LAND_TO_HOME_URL: http://land_to_home:8800
       FILE_STORE_DIR: /data/files
       DEMO_DRAWINGS: /demo-drawings
       DEMO_ARGS: ${DEMO_ARGS:-}
@@ -233,6 +234,8 @@ services:
       quality_gate:
         condition: service_started
       estimating:
+        condition: service_started
+      land_to_home:
         condition: service_started
 
 volumes:
